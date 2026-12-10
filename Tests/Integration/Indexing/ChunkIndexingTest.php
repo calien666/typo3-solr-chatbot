@@ -266,7 +266,7 @@ final class ChunkIndexingTest extends AbstractFunctionalTestCase
         }
 
         $this->assertNotNull($english, 'No chunk status for core_en.');
-        $this->assertSame(ContextualFeedbackSeverity::WARNING, $english->getSeverity(), $english->getMessage());
+        $this->assertSame(ContextualFeedbackSeverity::INFO, $english->getSeverity(), $english->getMessage());
         $this->assertSame('1', $english->getValue(), $english->getMessage());
         $this->assertStringContainsString('/empty', $english->getMessage());
         $this->assertStringNotContainsString('/contracts', $english->getMessage());
