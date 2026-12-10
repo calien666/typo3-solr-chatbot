@@ -60,3 +60,5 @@ their templates are EXT:solr's, so this extension can neither extend nor overrid
   EXT:solr, so an update that renames it fails CI.
 - A user with page access can read the chunk texts of restricted pages in the backend → the same user can already
   read those pages' content elements; the module adds no access beyond the page tree.
+- The documentation has no screenshot of the module → a screenshot needs a backend with a reachable Solr, which
+  neither CI instance has; it can be added to `Documentation/` later from a real instance.

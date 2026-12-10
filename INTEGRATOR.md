@@ -110,6 +110,22 @@ with up to five of their URLs:
 - **Warning** when at most a tenth of the indexed pages have chunks, which means the content elements of the site
   package are not detected: check `elementAttribute` and `elementPattern`, then reindex.
 
+Info and warning link to the chunk overview of the site.
+
+### Chunk overview
+
+The backend module "Apache Solr" → "Chatbot chunks" shows what was indexed for the chatbot. It uses EXT:solr's page
+tree and only reads; select a page, and a language in the docheader:
+
+- **Page.** Every page document of the page in the core of the language, one per combination of frontend user groups
+  that sees different content, with its `access` value and its chunks: link anchor, heading path, number of
+  characters. A page document without chunks names the detection settings; a
+  page without page document is not indexed in that language.
+- **Site root.** Additionally, per Solr core of the site, the number of page documents, chunks and page documents
+  without chunks, and the page documents without chunks of the selected language, 20 per page.
+
+Backend users see the module like EXT:solr's own modules, and only pages they may read.
+
 ### Reindexing
 
 Each indexing run of a page replaces all of its chunks. Reindex the site with EXT:solr's index queue (backend

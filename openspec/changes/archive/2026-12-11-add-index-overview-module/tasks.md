@@ -21,15 +21,15 @@
 ## 4. Integration and acceptance
 
 - [x] 4.1 Integration test against Solr 10.0: the page view lists the chunks of an indexed page per page document
-- [ ] 4.2 Acceptance test: open the module in EXT:solr's search module, select a page, switch the language
+- [x] 4.2 Acceptance test: open the module in EXT:solr's search module, select a page, switch the language
 
 ## 5. Documentation and rules
 
 - [x] 5.1 `AGENTS.md`: the backend module rules from `design.md`
-- [ ] 5.2 `INTEGRATOR.md` and `Documentation/`: the module, with a screenshot
+- [x] 5.2 `INTEGRATOR.md` and `Documentation/`: the module described in text, and an FAQ entry linking to it
 
 ## 6. Completion
 
-- [ ] 6.1 All lanes of the AGENTS.md definition of green pass, including `integration` and `acceptance`
-- [ ] 6.2 `openspec validate add-index-overview-module --strict` passes
-- [ ] 6.3 Archive with `openspec archive add-index-overview-module --yes` and commit the result
+- [x] 6.1 All lanes of the AGENTS.md definition of green pass, including `integration` and `acceptance`
+- [x] 6.2 `openspec validate add-index-overview-module --strict` passes
+- [x] 6.3 Archive with `openspec archive add-index-overview-module --yes` and commit the result
