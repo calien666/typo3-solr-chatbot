@@ -13,9 +13,9 @@
 
 ## 2. Test runner
 
-- [ ] 2.1 Create `Build/Scripts/runTests.sh` with TYPO3 14 only, PHP switch `-p`, DBMS switch `-d`, no TTY
+- [x] 2.1 Create `Build/Scripts/runTests.sh` with TYPO3 14 only, PHP switch `-p`, DBMS switch `-d`, no TTY
       requirement, and the code-quality suites (`cgl`, `lintPhp`, `phpstan`, `phpstanGenerateBaseline`)
-- [ ] 2.2 Add PHPUnit configurations for unit and functional tests with `failOnDeprecation`, `failOnWarning`,
+- [x] 2.2 Add PHPUnit configurations for unit and functional tests with `failOnDeprecation`, `failOnWarning`,
       `failOnNotice` and `failOnRisky`; prove both suites run with one placeholder test each
 - [ ] 2.3 Add the integrity suites (`checkExceptionCodes`, `checkBom`, `checkIntegrityXliff`, `checkRst`,
       `checkTestMethodsPrefix`, `lintTypoScript`) and prove each fails on a deliberately broken sample
