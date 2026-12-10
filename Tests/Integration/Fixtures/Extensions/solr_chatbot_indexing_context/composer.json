@@ -1,0 +1,18 @@
+{
+    "name": "calien/solr-chatbot-indexing-context",
+    "type": "typo3-cms-extension",
+    "description": "Indexing context - Lets EXT:solr's indexing sub-requests pass the testing framework's middlewares",
+    "license": "GPL-2.0-or-later",
+    "require": {
+        "typo3/cms-core": "^14.3"
+    },
+    "extra": {
+        "typo3/cms": {
+            "extension-key": "solr_chatbot_indexing_context",
+            "Package": {
+                "providesPackages": {}
+            },
+            "version": "1.0.0"
+        }
+    }
+}

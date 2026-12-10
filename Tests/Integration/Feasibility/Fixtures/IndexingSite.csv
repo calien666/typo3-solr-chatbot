@@ -1,0 +1,17 @@
+"pages",,,,,,,,
+,"uid","pid","tstamp","sorting","doktype","is_siteroot","slug","title"
+,1,0,1765000000,256,1,1,"/","Home"
+,2,1,1765000000,256,1,0,"/contracts","Contracts"
+"sys_template",,,,,,,
+,"uid","pid","root","clear","title","constants","config"
+,1,1,1,3,"Indexing site","@import 'EXT:solr/Configuration/Sets/Solr/constants.typoscript'","@import 'EXT:solr/Configuration/Sets/Solr/setup.typoscript'
+config.index_enable = 1
+page = PAGE
+page.10 = TEXT
+page.10.value = <!--TYPO3SEARCH_begin-->The notice period of the contract is three months to the end of a quarter.<!--TYPO3SEARCH_end-->
+plugin.tx_solr.enabled = 1
+plugin.tx_solr.index.queue.pages = 1
+plugin.tx_solr.search.query.type = 0
+[request && (request.getNormalizedParams() === null || request.getNormalizedParams().getRemoteAddress() == '')]
+plugin.tx_solr.search.query.type = 1
+[END]"
