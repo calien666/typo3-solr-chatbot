@@ -3,7 +3,7 @@
 ## 1. Fusion (unit tested)
 
 - [x] 1.1 Unit tests for the fusion scenarios, then `ReciprocalRankFusion`
-- [ ] 1.2 Site settings and `RetrievalConfigurationFactory` building a `RetrievalConfiguration` (result count,
+- [x] 1.2 Site settings and `RetrievalConfigurationFactory` building a `RetrievalConfiguration` (result count,
       minimum score, k, vector topK), with unit tests first
 
 ## 2. Retrieval service

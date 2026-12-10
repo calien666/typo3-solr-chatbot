@@ -6,6 +6,7 @@ namespace Calien\SolrChatbot\Tests\Functional\Configuration;
 
 use Calien\SolrChatbot\Configuration\ChatbotConfigurationFactory;
 use Calien\SolrChatbot\Configuration\ChunkingConfigurationFactory;
+use Calien\SolrChatbot\Configuration\RetrievalConfigurationFactory;
 use Calien\SolrChatbot\Domain\ContentElementDetection;
 use Calien\SolrChatbot\Tests\Functional\AbstractFunctionalTestCase;
 use PHPUnit\Framework\Attributes\Test;
@@ -78,5 +79,18 @@ final class ChatbotSiteSettingsTest extends AbstractFunctionalTestCase
         $this->assertSame('contentElements', $configuration->pageSource);
         $this->assertSame([0, 2], $configuration->colPos);
         $this->assertSame(['faq' => ['question', 'answer']], $configuration->typeFields);
+    }
+
+    #[Test]
+    public function siteSetProvidesRetrievalDefaults(): void
+    {
+        $settings = $this->get(SiteSettingsFactory::class)->composeSettings([], ['calien/solr-chatbot']);
+
+        $configuration = $this->get(RetrievalConfigurationFactory::class)->fromSiteSettings($settings);
+
+        $this->assertSame(5, $configuration->resultCount);
+        $this->assertSame(0.0, $configuration->minimumScore);
+        $this->assertSame(60, $configuration->rankConstant);
+        $this->assertSame(20, $configuration->vectorTopK);
     }
 }
