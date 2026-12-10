@@ -59,6 +59,12 @@ ordered by fused score.
 - **WHEN** a chunk is ranked 1st lexically and 3rd by vector similarity
 - **THEN** its fused score is 1/61 + 1/63 and it ranks above a chunk found by only one query at rank 1
 
+#### Scenario: Same chunk for several user groups
+
+- **WHEN** both lists contain copies of the same chunk from the page documents of several frontend user groups
+  (same URL and content)
+- **THEN** the result contains that chunk once, scored with its best rank in each list
+
 #### Scenario: Limit
 
 - **WHEN** the fusion yields more chunks than the configured limit
