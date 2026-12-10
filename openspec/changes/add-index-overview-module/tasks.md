@@ -20,7 +20,7 @@
 
 ## 4. Integration and acceptance
 
-- [ ] 4.1 Integration test against Solr 10.0: the page view lists the chunks of an indexed page per page document
+- [x] 4.1 Integration test against Solr 10.0: the page view lists the chunks of an indexed page per page document
 - [ ] 4.2 Acceptance test: open the module in EXT:solr's search module, select a page, switch the language
 
 ## 5. Documentation and rules

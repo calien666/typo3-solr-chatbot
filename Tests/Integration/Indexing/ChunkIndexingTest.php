@@ -10,6 +10,8 @@ use ApacheSolrForTypo3\Solr\IndexQueue\IndexingService;
 use ApacheSolrForTypo3\Solr\IndexQueue\Queue;
 use ApacheSolrForTypo3\Solr\System\Cache\TwoLevelCache;
 use ApacheSolrForTypo3\Solr\System\Util\SiteUtility;
+use Calien\SolrChatbot\Domain\OverviewSelection;
+use Calien\SolrChatbot\Overview\IndexOverviewService;
 use Calien\SolrChatbot\Report\ChunkCoverageStatus;
 use Calien\SolrChatbot\Tests\Functional\AbstractFunctionalTestCase;
 use PHPUnit\Framework\Attributes\Test;
@@ -17,6 +19,7 @@ use SBUERK\TYPO3\Testing\SiteHandling\SiteBasedTestTrait;
 use TYPO3\CMS\Core\Configuration\SiteConfiguration;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Http\RequestFactory;
+use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
@@ -287,6 +290,31 @@ final class ChunkIndexingTest extends AbstractFunctionalTestCase
         $german = $this->chunks('core_de', 'uid:2');
         $this->assertContains('c11', $this->anchors($german), $this->dump($german));
         $this->assertNotContains('c21', $this->anchors($german), $this->dump($german));
+    }
+
+    #[Test]
+    public function overviewListsTheChunksOfEveryPageDocument(): void
+    {
+        $this->indexPage(2);
+        $site = $this->get(SiteFinder::class)->getSiteByIdentifier('chunks');
+
+        $overview = $this->get(IndexOverviewService::class)->page($site, new OverviewSelection(2, 0, '', 1, 1));
+
+        $this->assertNotNull($overview);
+        $this->assertSame('core_en', $overview->coreName);
+        $this->assertCount(2, $overview->documents, $this->dump($this->chunks('core_en', 'uid:2')));
+        $anchorsByAccess = [];
+        foreach ($overview->documents as $item) {
+            $this->assertNotSame([], $item->document->access);
+            $anchorsByAccess[implode(',', $item->document->access)] = array_map(static fn($chunk): string => $chunk->anchor, $item->chunks->chunks);
+            $this->assertSame(count($item->chunks->chunks), $item->chunks->total);
+        }
+        $this->assertCount(2, $anchorsByAccess, 'Both page documents have the same access.');
+        $withMemberChunk = array_filter($anchorsByAccess, static fn(array $anchors): bool => in_array('c12', $anchors, true));
+        $this->assertCount(1, $withMemberChunk, json_encode($anchorsByAccess, JSON_THROW_ON_ERROR));
+        foreach ($anchorsByAccess as $anchors) {
+            $this->assertContains('c11', $anchors);
+        }
     }
 
     #[Test]
