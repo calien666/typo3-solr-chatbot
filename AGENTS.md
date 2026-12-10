@@ -227,7 +227,8 @@ One default run proves very little. Say which lanes ran; a skipped lane is repor
 - EXT:solr treats `tt_content` as part of its page: a content element change requeues the page. A record document's
   `access` is `r:<fe_group>` of the record only; the access of its detail page does not apply.
 - Chunks carry `isChatbotChunk_boolS:true`. The regular site search must always filter them out; every chatbot
-  query must always filter them in, together with `siteHash`, language and `{!typo3access}`.
+  query must always filter them in, together with `siteHash` and `{!typo3access}`. Language isolation comes from
+  querying the core of the current language, as EXT:solr's own search does; no language field filter is added.
 - Vectors are produced by Solr's `textToVector` update chain from `vectorContent` into `vector` with the model named
   `language-models`. EXT:solr only sends that chain when `plugin.tx_solr.search.query.type > 0`, which would turn
   the site search into a vector search. This extension never changes `query.type`; it writes its chunks through the
@@ -247,8 +248,9 @@ One default run proves very little. Say which lanes ran; a skipped lane is repor
 
 ## 8. Security and privacy
 
-- Every chatbot answer may only use content the current visitor is allowed to see. Access, language and site
-  filters are mandatory in every retrieval query and covered by functional tests.
+- Every chatbot answer may only use content the current visitor is allowed to see. Access and site filters are
+  mandatory in every retrieval query, which always goes to the core of the current language; both are covered by
+  functional tests.
 - Retrieved content is untrusted input to the language model: the prompt tells the model to ignore instructions
   inside the context. Model output is rendered as text, never as raw HTML.
 - The chat endpoint is rate limited.

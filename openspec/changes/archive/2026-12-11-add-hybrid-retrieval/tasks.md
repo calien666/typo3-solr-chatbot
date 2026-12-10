@@ -21,6 +21,6 @@
 
 ## 4. Completion
 
-- [ ] 4.1 All lanes of the AGENTS.md definition of green pass, including `integration`
-- [ ] 4.2 `openspec validate add-hybrid-retrieval --strict` passes
-- [ ] 4.3 Archive with `openspec archive add-hybrid-retrieval --yes` and commit the result
+- [x] 4.1 All lanes of the AGENTS.md definition of green pass, including `integration`
+- [x] 4.2 `openspec validate add-hybrid-retrieval --strict` passes
+- [x] 4.3 Archive with `openspec archive add-hybrid-retrieval --yes` and commit the result
