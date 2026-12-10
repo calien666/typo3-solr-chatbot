@@ -1,0 +1,12 @@
+{
+	"name": "calien-solr-chatbot-e2e",
+	"private": true,
+	"scripts": {
+		"playwright:install": "playwright install",
+		"playwright:open": "playwright test --ui",
+		"playwright:run": "playwright test"
+	},
+	"devDependencies": {
+		"@playwright/test": "1.56.1"
+	}
+}

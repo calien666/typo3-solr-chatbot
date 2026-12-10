@@ -1,0 +1,13 @@
+import { test as setup, expect } from '@playwright/test';
+import config from '../config';
+
+// Taken from Build/tests/playwright/helper/login.setup.ts of the TYPO3 core.
+setup('authenticate as admin', async ({ page }) => {
+  await page.goto(`${config.baseUrl}`);
+  await page.getByLabel('Username').fill(config.login.admin.username);
+  await page.getByLabel('Password').fill(config.login.admin.password);
+  await page.getByRole('button', { name: 'Login' }).click();
+  await page.waitForLoadState('networkidle');
+  await expect(page.locator('typo3-backend-sidebar-toggle')).toBeVisible();
+  await page.context().storageState({ path: './.auth/login.json' });
+});
