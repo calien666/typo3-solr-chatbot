@@ -16,7 +16,7 @@
 
 ## 3. Chunk status
 
-- [ ] 3.1 Functional tests against WireMock for OK, INFO and WARNING, then the page count query and the new severities
+- [x] 3.1 Functional tests against WireMock for OK, INFO and WARNING, then the page count query and the new severities
       in `ChunkCoverageStatus`
 
 ## 4. Integration

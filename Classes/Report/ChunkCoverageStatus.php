@@ -47,7 +47,7 @@ final readonly class ChunkCoverageStatus implements StatusProviderInterface
             foreach ($this->solrCoreResolver->forSite($site) as $core) {
                 $title = sprintf('Site %s, core %s: pages without chunks', $site->getIdentifier(), $core->name);
                 try {
-                    $statuses[] = $this->coverageStatus($title, $this->client->pagesWithoutChunks($core, $siteHash));
+                    $statuses[] = $this->coverageStatus($title, $this->client->coverage($core, $siteHash));
                 } catch (SolrCoreNotReachableException|SolrQueryFailedException $exception) {
                     $statuses[] = new Status($title, 'unknown', $exception->getMessage(), ContextualFeedbackSeverity::ERROR);
                 }
@@ -61,14 +61,30 @@ final readonly class ChunkCoverageStatus implements StatusProviderInterface
         if ($coverage->pagesWithoutChunks === 0) {
             return new Status($title, '0', 'Every indexed page has chunks.', ContextualFeedbackSeverity::OK);
         }
+        $pagesWithChunks = $coverage->pageDocuments - $coverage->pagesWithoutChunks;
+        if ($pagesWithChunks * 10 <= $coverage->pageDocuments) {
+            return new Status(
+                $title,
+                (string)$coverage->pagesWithoutChunks,
+                sprintf(
+                    'Only %d of %d indexed pages have chunks, so the chatbot can hardly answer. Pages without chunks: %s. Check that solrChatbot.chunking.elementAttribute and solrChatbot.chunking.elementPattern match the content elements the site renders, then reindex.',
+                    $pagesWithChunks,
+                    $coverage->pageDocuments,
+                    implode(', ', $coverage->sampleUrls)
+                ),
+                ContextualFeedbackSeverity::WARNING
+            );
+        }
         return new Status(
             $title,
             (string)$coverage->pagesWithoutChunks,
             sprintf(
-                'These indexed pages have no chunks, so the chatbot cannot answer from them: %s. Check that the site renders content elements with ids matching solrChatbot.chunking.elementPattern, then reindex.',
+                '%d of %d indexed pages have no chunks, for example pages with only a plugin, a form or images: %s.',
+                $coverage->pagesWithoutChunks,
+                $coverage->pageDocuments,
                 implode(', ', $coverage->sampleUrls)
             ),
-            ContextualFeedbackSeverity::WARNING
+            ContextualFeedbackSeverity::INFO
         );
     }
 }
