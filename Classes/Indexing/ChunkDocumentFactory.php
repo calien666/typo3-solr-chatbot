@@ -53,6 +53,7 @@ final class ChunkDocumentFactory
             $document->setField('id', sprintf('%s/chunk/%d', $pageFields['id'] ?? '', $index + 1));
             $document->setField('isChatbotChunk_boolS', true);
             $document->setField('chunkAnchor_stringS', $chunk->anchor);
+            $document->setField('chunkPageDocument_stringS', (string)($pageFields['id'] ?? ''));
             $document->setField('pageTitle_stringS', $pageTitle);
             $document->setField('title', $headingPath !== '' ? $headingPath : $pageTitle);
             $document->setField('content', $chunk->text);

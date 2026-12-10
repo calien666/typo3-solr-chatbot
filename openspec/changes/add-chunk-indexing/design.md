@@ -23,7 +23,7 @@ and dispatches `AfterPageDocumentIsCreatedForIndexingEvent`, `BeforePageDocument
 - **Capturing the HTML with an inner middleware.** `IndexingResponseCaptureMiddleware` runs after
   `apache-solr-for-typo3/indexing` and before `typo3/cms-frontend/content-length-headers`, only for requests with
   `solr.indexingInstructions` and the action `indexPage`. It stores the response body in the runtime cache for the
-  listener on `BeforePageDocumentIsProcessedForIndexingEvent`.
+  listener on `BeforeDocumentsAreIndexedEvent`.
 - **Content element detection by id pattern.** Elements whose `id` matches a regular expression, default
   `/^c[0-9]+$/` as rendered by fluid_styled_content; configurable for site packages with other markup. A CSS
   selector would need `symfony/css-selector`, which TYPO3 core does not ship. Nested content elements (containers)
@@ -31,14 +31,19 @@ and dispatches `AfterPageDocumentIsCreatedForIndexingEvent`, `BeforePageDocument
   heading path.
 - **Sizing.** Elements below a minimum length are appended to the previous chunk of the same page; elements above a
   maximum length are split at headings, then paragraphs, with a configurable overlap.
-- **The extension writes the chunks.** The listener on `BeforePageDocumentIsProcessedForIndexingEvent` builds the
-  chunks and writes them with `VectorDocumentWriter` to the core of the page's language instead of adding them to the
-  event, because EXT:solr writes the event's documents without the `textToVector` chain while `query.type = 0`.
+- **The extension writes the chunks.** The listener on `BeforeDocumentsAreIndexedEvent` builds the chunks and
+  writes them with `VectorDocumentWriter` to the core of the page's language instead of adding them to the event,
+  because EXT:solr writes the event's documents without the `textToVector` chain while `query.type = 0`. It runs
+  after EXT:solr's `fieldProcessingInstructions`: the `textToVector` chain has no date parsing, and Solr rejects the
+  integer timestamps that `created` and `changed` hold before that processing.
 - **Document identity.** `id` = page document id + `/chunk/<n>`; `type`, `uid`, `siteHash`, language, `access`,
   `url` and rootline are copied from the page document, so EXT:solr's garbage collection removes chunks with their
   page.
-- **Stale chunks.** Before the documents are written, all chunks with the same page `uid`, `siteHash` and language
-  are deleted by query, so removed content elements disappear on the next indexing run.
+- **Stale chunks.** Every chunk carries the id of its page document in `chunkPageDocument_stringS`. Before the
+  documents are written, the chunks with that page document id are deleted by query, so removed content elements
+  disappear on the next indexing run. EXT:solr indexes a page once per language and combination of frontend user
+  groups, each with its own page document id; deleting by page `uid` would let the last of these runs remove the
+  chunks of the others.
 - **Failure isolation.** A failure while building or writing chunks is logged and leaves the page document
   untouched; the page is still indexed.
 

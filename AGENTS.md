@@ -209,7 +209,8 @@ One default run proves very little. Say which lanes ran; a skipped lane is repor
 ## 6. Solr and EXT:solr facts this code relies on
 
 - Chunks are extra documents written by this extension while EXT:solr indexes the page
-  (`BeforePageDocumentIsProcessedForIndexingEvent`). They keep `type=pages`, the
+  (`BeforeDocumentsAreIndexedEvent`, after EXT:solr's `fieldProcessingInstructions` ran, so the copied page fields
+  such as `created`, `changed` and `rootline` are already in their Solr format). They keep `type=pages`, the
   page `uid`, `siteHash`, language and `access` of the page document, so EXT:solr's garbage collection
   (`type:<table> AND uid:<uid> AND siteHash:<hash>`) removes them with the page.
 - Chunks carry `isChatbotChunk_boolS:true`. The regular site search must always filter them out; every chatbot

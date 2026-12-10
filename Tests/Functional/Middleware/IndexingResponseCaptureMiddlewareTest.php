@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Calien\SolrChatbot\Tests\Functional\Middleware;
 
+use ApacheSolrForTypo3\Solr\System\Cache\TwoLevelCache;
+use ApacheSolrForTypo3\Solr\System\Util\SiteUtility;
 use Calien\SolrChatbot\Indexing\CapturedPageHtml;
 use Calien\SolrChatbot\Tests\Functional\AbstractFunctionalTestCase;
 use PHPUnit\Framework\Attributes\Test;
 use SBUERK\TYPO3\Testing\SiteHandling\SiteBasedTestTrait;
+use TYPO3\CMS\Core\Utility\GeneralUtility;
 use TYPO3\TestingFramework\Core\Functional\Framework\Frontend\InternalRequest;
 
 /**
@@ -34,6 +37,13 @@ final class IndexingResponseCaptureMiddlewareTest extends AbstractFunctionalTest
             $this->buildSiteConfiguration(1, 'http://localhost/'),
             [$this->buildDefaultLanguageConfiguration('EN', '/')]
         );
+    }
+
+    protected function tearDown(): void
+    {
+        GeneralUtility::makeInstance(TwoLevelCache::class, 'runtime')->flush();
+        SiteUtility::reset();
+        parent::tearDown();
     }
 
     #[Test]

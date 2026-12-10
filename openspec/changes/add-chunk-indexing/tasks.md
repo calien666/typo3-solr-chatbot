@@ -20,10 +20,10 @@
 ## 4. EXT:solr integration (functional tests)
 
 - [x] 4.1 Tests, then `IndexingResponseCaptureMiddleware`
-- [ ] 4.2 Tests, then the listener on `BeforePageDocumentIsProcessedForIndexingEvent` writing chunks with
-      `VectorDocumentWriter`
-- [ ] 4.3 Tests against WireMock, then `StaleChunkRemover`
-- [ ] 4.4 Test that chunking failures are logged and the page document is still indexed
+- [x] 4.2 Tests, then the listener on `BeforeDocumentsAreIndexedEvent` writing chunks with
+      `VectorDocumentWriter`, after EXT:solr's field processing
+- [x] 4.3 Tests against WireMock, then `StaleChunkRemover`
+- [x] 4.4 Test that chunking failures are logged and the page document is still indexed
 
 ## 5. Site search exclusion
 

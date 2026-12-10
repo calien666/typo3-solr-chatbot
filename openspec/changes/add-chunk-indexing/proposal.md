@@ -34,7 +34,7 @@ None.
 
 - Relies on EXT:solr 14's `SolrIndexingMiddleware` (`apache-solr-for-typo3/indexing`, request attribute
   `solr.indexingInstructions`), `AfterPageDocumentIsCreatedForIndexingEvent`,
-  `BeforePageDocumentIsProcessedForIndexingEvent` and its garbage collection by `type`, `uid` and `siteHash`.
+  `BeforeDocumentsAreIndexedEvent` and its garbage collection by `type`, `uid` and `siteHash`.
 - Relies on change `add-embedding-model-setup` for vectors and for `VectorDocumentWriter`; chunks are useful for
   lexical retrieval without a model.
 - Uses `masterminds/html5`, which TYPO3 core already requires; no new dependency.

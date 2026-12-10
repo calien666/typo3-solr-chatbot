@@ -32,7 +32,7 @@ trait WireMockTrait
 
     /**
      * @param string $matcher WireMock's URL matcher: "url" compares path and query, "urlPath" the path only
-     * @return list<array{body: string, loggedDate: int}>
+     * @return list<array{url: string, body: string, loggedDate: int}>
      */
     private function findRequests(string $method, string $url, string $matcher = 'url'): array
     {
@@ -49,6 +49,7 @@ trait WireMockTrait
         foreach ($decoded['requests'] as $request) {
             $this->assertIsArray($request);
             $requests[] = [
+                'url' => (string)($request['url'] ?? ''),
                 'body' => (string)($request['body'] ?? ''),
                 'loggedDate' => (int)($request['loggedDate'] ?? 0),
             ];

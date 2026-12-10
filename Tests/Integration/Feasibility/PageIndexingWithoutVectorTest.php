@@ -8,6 +8,7 @@ use ApacheSolrForTypo3\Solr\Domain\Site\SiteRepository;
 use ApacheSolrForTypo3\Solr\IndexQueue\IndexingService;
 use ApacheSolrForTypo3\Solr\IndexQueue\Queue;
 use ApacheSolrForTypo3\Solr\System\Cache\TwoLevelCache;
+use ApacheSolrForTypo3\Solr\System\Util\SiteUtility;
 use Calien\SolrChatbot\Tests\Functional\AbstractFunctionalTestCase;
 use PHPUnit\Framework\Attributes\Test;
 use SBUERK\TYPO3\Testing\SiteHandling\SiteBasedTestTrait;
@@ -79,6 +80,7 @@ final class PageIndexingWithoutVectorTest extends AbstractFunctionalTestCase
             ]);
         }
         GeneralUtility::makeInstance(TwoLevelCache::class, 'runtime')->flush();
+        SiteUtility::reset();
         parent::tearDown();
     }
 
