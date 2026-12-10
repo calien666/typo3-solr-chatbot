@@ -1,0 +1,65 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Calien\SolrChatbot\Indexing;
+
+use ApacheSolrForTypo3\Solr\System\Solr\Document\Document;
+use Calien\SolrChatbot\Domain\Chunk;
+
+/**
+ * Builds the Solr documents of the chunks of a page. Every chunk keeps the fields that decide where and for whom
+ * the page is found (site, type, uid, access, rootline, …), so EXT:solr's garbage collection and access
+ * filters treat it like its page.
+ */
+final class ChunkDocumentFactory
+{
+    private const INHERITED_FIELDS = [
+        'site',
+        'typo3Context',
+        'siteHash',
+        'domain',
+        'appKey',
+        'type',
+        'uid',
+        'pid',
+        'variantId',
+        'typeNum',
+        'created',
+        'changed',
+        'rootline',
+        'access',
+        'endtime',
+    ];
+
+    /**
+     * @param list<Chunk> $chunks
+     * @return list<Document>
+     */
+    public function create(Document $page, array $chunks): array
+    {
+        $pageFields = $page->getFields();
+        $pageTitle = (string)($pageFields['title'] ?? '');
+        $pageUrl = explode('#', (string)($pageFields['url'] ?? ''), 2)[0];
+        $documents = [];
+        foreach ($chunks as $index => $chunk) {
+            $document = new Document();
+            foreach (self::INHERITED_FIELDS as $name) {
+                if (array_key_exists($name, $pageFields)) {
+                    $document->setField($name, $pageFields[$name]);
+                }
+            }
+            $headingPath = implode(' › ', $chunk->headingPath);
+            $document->setField('id', sprintf('%s/chunk/%d', $pageFields['id'] ?? '', $index + 1));
+            $document->setField('isChatbotChunk_boolS', true);
+            $document->setField('chunkAnchor_stringS', $chunk->anchor);
+            $document->setField('pageTitle_stringS', $pageTitle);
+            $document->setField('title', $headingPath !== '' ? $headingPath : $pageTitle);
+            $document->setField('content', $chunk->text);
+            $document->setField('url', $pageUrl . '#' . $chunk->anchor);
+            $document->setField('vectorContent', implode(' › ', [$pageTitle, ...$chunk->headingPath]) . ': ' . $chunk->text);
+            $documents[] = $document;
+        }
+        return $documents;
+    }
+}
