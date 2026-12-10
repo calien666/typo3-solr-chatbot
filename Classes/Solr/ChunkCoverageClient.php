@@ -6,10 +6,6 @@ namespace Calien\SolrChatbot\Solr;
 
 use Calien\SolrChatbot\Domain\ChunkCoverage;
 use Calien\SolrChatbot\Domain\SolrCore;
-use Calien\SolrChatbot\Exception\SolrCoreNotReachableException;
-use Calien\SolrChatbot\Exception\SolrQueryFailedException;
-use Psr\Http\Client\ClientExceptionInterface;
-use TYPO3\CMS\Core\Http\RequestFactory;
 
 /**
  * Counts the indexed page documents of a site in one core and finds those without chunk, returning at most five of
@@ -20,7 +16,7 @@ final readonly class ChunkCoverageClient
     private const SAMPLE_SIZE = 5;
 
     public function __construct(
-        private RequestFactory $requestFactory,
+        private SolrSelectClient $client,
     ) {}
 
     public function coverage(SolrCore $core, string $siteHash): ChunkCoverage
@@ -30,8 +26,9 @@ final readonly class ChunkCoverageClient
             ['fq', sprintf('siteHash:"%s"', addcslashes($siteHash, '"\\'))],
             ['fq', '-isChatbotChunk_boolS:true'],
         ];
-        $pages = $this->select($core, [...$pageFilters, ['rows', '0']]);
-        $withoutChunks = $this->select($core, [
+        $pages = $this->client->select($core, [['q', '*:*'], ...$pageFilters, ['rows', '0']]);
+        $withoutChunks = $this->client->select($core, [
+            ['q', '*:*'],
             ...$pageFilters,
             ['fq', '-_query_:"{!join from=chunkPageDocument_stringS to=id}isChatbotChunk_boolS:true"'],
             ['fl', 'url'],
@@ -44,31 +41,5 @@ final readonly class ChunkCoverageClient
             }
         }
         return new ChunkCoverage((int)($pages['numFound'] ?? 0), (int)($withoutChunks['numFound'] ?? 0), $urls);
-    }
-
-    /**
-     * @param list<array{string, string}> $parameters
-     * @return array<mixed> Solr's response object
-     */
-    private function select(SolrCore $core, array $parameters): array
-    {
-        $parameters = [['defType', 'lucene'], ['q', '*:*'], ...$parameters, ['wt', 'json']];
-        $query = implode('&', array_map(static fn(array $pair): string => rawurlencode($pair[0]) . '=' . rawurlencode($pair[1]), $parameters));
-        $options = [
-            'http_errors' => false,
-        ];
-        if ($core->username !== '') {
-            $options['auth'] = [$core->username, $core->password];
-        }
-        try {
-            $response = $this->requestFactory->request($core->coreUri . 'select?' . $query, 'GET', $options);
-        } catch (ClientExceptionInterface $exception) {
-            throw new SolrCoreNotReachableException(sprintf('Solr core %s did not answer: %s', $core->name, $exception->getMessage()), 1796944028, $exception);
-        }
-        $result = json_decode((string)$response->getBody(), true);
-        if ($response->getStatusCode() !== 200 || !is_array($result) || !is_array($result['response'] ?? null)) {
-            throw new SolrQueryFailedException(sprintf('Solr core %s could not count pages and chunks (HTTP %d).', $core->name, $response->getStatusCode()), 1796944029);
-        }
-        return $result['response'];
     }
 }
