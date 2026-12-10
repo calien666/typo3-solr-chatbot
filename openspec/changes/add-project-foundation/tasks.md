@@ -25,15 +25,15 @@
 - [x] 2.6 Add `renderDocumentation` (`--fail-on-log`)
 - [ ] 2.7 Add the `integration` suite: Solr 10.0 with the EXT:solr 14 configset and `language-models` enabled,
       Ollama with a pinned embedding and chat model; prove a sample test can reach both
-- [ ] 2.8 Add the `acceptance` suite (Playwright) with a minimal TYPO3 instance
+- [x] 2.8 Add the `acceptance` suite (Playwright) with a minimal TYPO3 instance
 - [x] 2.9 Add `openspecGate` with a pinned OpenSpec CLI; prove it fails for an unarchived change whose tasks are
       all checked, for an archived change with unchecked tasks and for an invalid spec, and passes otherwise
 
 ## 3. Continuous integration
 
-- [ ] 3.1 Add GitHub Actions workflows for every lane of the AGENTS.md definition of green, including the PHP and
+- [x] 3.1 Add GitHub Actions workflows for every lane of the AGENTS.md definition of green, including the PHP and
       DBMS matrix
-- [ ] 3.2 Add the built-assets check (fresh `buildJs`, then fail on `git status --porcelain` differences)
+- [x] 3.2 Add the built-assets check (fresh `buildJs`, then fail on `git status --porcelain` differences)
 - [ ] 3.3 Run `openspecGate` on every pull request against `main` as a required check
 
 ## 4. Completion

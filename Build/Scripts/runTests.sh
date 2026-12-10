@@ -76,6 +76,64 @@ waitFor() {
     fi
 }
 
+# Waits until an HTTP URL answers with a 2xx status, for services whose port opens before
+# they are usable (Solr loads its cores after it listens).
+waitForHttp() {
+    local URL=${1}
+    ${CONTAINER_BIN} run ${CONTAINER_COMMON_PARAMS} --name wait-for-http-${SUFFIX} ${IMAGE_PHP} /bin/sh -c "
+        COUNT=0;
+        while ! curl -sf -o /dev/null ${URL}; do
+            if [ \"\${COUNT}\" -gt 120 ]; then
+                echo \"${URL} did not answer. Aborting.\";
+                exit 1;
+            fi;
+            sleep 1;
+            COUNT=\$((COUNT + 1));
+        done;
+    "
+    if [[ $? -gt 0 ]]; then
+        SUITE_EXIT_CODE=1
+        printSummary
+    fi
+}
+
+# Starts Solr 10.0 with the configset and the English and German cores shipped by EXT:solr,
+# whose solr.xml enables the language-models module. The data lives in a tmpfs, so nothing
+# is written below the repository.
+startSolr() {
+    local SOLR_SOURCE=${ROOT_DIR}/.Build/vendor/apache-solr-for-typo3/solr/Resources/Private/Solr
+    if [ ! -d "${SOLR_SOURCE}" ]; then
+        echo "EXT:solr is not installed, run \"Build/Scripts/runTests.sh -s composerInstall\" first." >&2
+        SUITE_EXIT_CODE=1
+        printSummary
+    fi
+    ${CONTAINER_BIN} run --rm ${CI_PARAMS} -d --name solr-${SUFFIX} --network ${NETWORK} \
+        -v ${SOLR_SOURCE}:/opt/ext-solr:ro --tmpfs /var/solr/data:rw,mode=1777 \
+        ${IMAGE_SOLR} /bin/sh -c "cp -r /opt/ext-solr/solr.xml /opt/ext-solr/configsets /opt/ext-solr/typo3lib /var/solr/data/ \
+            && mkdir -p /var/solr/data/cores /var/solr/data/data \
+            && cp -r /opt/ext-solr/cores/english /opt/ext-solr/cores/german /var/solr/data/cores/ \
+            && exec solr-foreground --user-managed" >/dev/null
+    waitForHttp "http://solr-${SUFFIX}:8983/solr/core_de/admin/ping"
+}
+
+# Starts Ollama and pulls the pinned models. Models are kept in .Build/.cache/ollama, so only
+# the first run downloads them.
+startOllama() {
+    mkdir -p ${ROOT_DIR}/.Build/.cache/ollama
+    local OLLAMA_ENV="-e HOME=${ROOT_DIR}/.Build/.cache -e OLLAMA_MODELS=${ROOT_DIR}/.Build/.cache/ollama"
+    ${CONTAINER_BIN} run --rm ${CI_PARAMS} -d --name ollama-${SUFFIX} --network ${NETWORK} ${USERSET} \
+        -v ${ROOT_DIR}:${ROOT_DIR} ${OLLAMA_ENV} ${IMAGE_OLLAMA} serve >/dev/null
+    waitForHttp "http://ollama-${SUFFIX}:11434/api/version"
+    for MODEL in ${OLLAMA_EMBEDDING_MODEL} ${OLLAMA_CHAT_MODEL}; do
+        ${CONTAINER_BIN} run ${CONTAINER_COMMON_PARAMS} --name ollama-pull-${SUFFIX} -e OLLAMA_HOST=http://ollama-${SUFFIX}:11434 \
+            ${IMAGE_OLLAMA} pull ${MODEL}
+        if [[ $? -gt 0 ]]; then
+            SUITE_EXIT_CODE=1
+            printSummary
+        fi
+    done
+}
+
 # Starts the WireMock server shared by all tests of third-party HTTP APIs and sets
 # MOCK_PARAMS, which passes its base URL into the test container.
 startWireMock() {
@@ -581,6 +639,13 @@ IMAGE_MYSQL="docker.io/mysql:${DBMS_VERSION}"
 IMAGE_POSTGRES="docker.io/postgres:${DBMS_VERSION}-alpine"
 IMAGE_RSTRENDERING="ghcr.io/typo3-documentation/render-guides:0.40"
 IMAGE_WIREMOCK="docker.io/wiremock/wiremock:3.13.2"
+# Solr 10.0 only: 10.1 renamed the language-models classes the EXT:solr 14 configset uses.
+IMAGE_SOLR="docker.io/solr:10.0.0"
+IMAGE_OLLAMA="docker.io/ollama/ollama:0.40.21"
+# Pinned models of the integration suite; the embedding model must return 768 dimensions,
+# the default of solr.vector.dimension.
+OLLAMA_EMBEDDING_MODEL="embeddinggemma:300m"
+OLLAMA_CHAT_MODEL="qwen3:0.6b"
 # PostgreSQL 18 moved `PGDATA` and refuses to start with a mount at the old location.
 POSTGRES_TMPFS_MOUNT="/var/lib/postgresql/data"
 if [ "${DBMS}" = "postgres" ] && [ "${DBMS_VERSION}" -ge 18 ]; then
@@ -728,6 +793,15 @@ case ${TEST_SUITE} in
     buildJs)
         COMMAND="[ -e node_modules/.bin/tsc ] || npm ci || exit 1; npm run build"
         ${CONTAINER_BIN} run ${CONTAINER_COMMON_PARAMS} -w ${ROOT_DIR}/Build -e HOME=${ROOT_DIR}/.Build/.cache --name build-js-${SUFFIX} ${IMAGE_NODEJS} /bin/sh -c "${COMMAND}"
+        SUITE_EXIT_CODE=$?
+        ;;
+    integration)
+        startSolr
+        startOllama
+        mkdir -p "${ROOT_DIR}/.Build/Web/typo3temp/var/tests/functional-sqlite-dbs/"
+        CONTAINERPARAMS="-e typo3DatabaseDriver=pdo_sqlite --tmpfs ${ROOT_DIR}/.Build/Web/typo3temp/var/tests/functional-sqlite-dbs/:${TMPFS_MOUNT_OPTIONS}"
+        INTEGRATION_PARAMS="-e SOLR_HOST=solr-${SUFFIX} -e SOLR_PORT=8983 -e OLLAMA_URL=http://ollama-${SUFFIX}:11434 -e OLLAMA_EMBEDDING_MODEL=${OLLAMA_EMBEDDING_MODEL} -e OLLAMA_CHAT_MODEL=${OLLAMA_CHAT_MODEL}"
+        ${CONTAINER_BIN} run ${CONTAINER_COMMON_PARAMS} --name integration-${SUFFIX} ${XDEBUG_MODE} -e XDEBUG_CONFIG="${XDEBUG_CONFIG}" ${CONTAINERPARAMS} ${INTEGRATION_PARAMS} ${IMAGE_PHP} .Build/bin/phpunit -c Build/phpunit/IntegrationTests.xml "$@"
         SUITE_EXIT_CODE=$?
         ;;
     lintJs)
