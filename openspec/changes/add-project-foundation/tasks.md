@@ -9,7 +9,7 @@
       `description`, `extra.typo3/cms.version`, `providesPackages` object); a unit test guards it
 - [x] 1.3 Add `LICENSE`, `.editorconfig`, `.gitignore`, `Configuration/Services.yaml` with folder-based registration
 - [x] 1.4 Add the empty site set `Configuration/Sets/SolrChatbot/` (`config.yaml`, `settings.definitions.yaml`)
-- [ ] 1.5 Add `README.md`, `INTEGRATOR.md`, `DEVELOPER.md` and the `Documentation/` skeleton
+- [x] 1.5 Add `README.md`, `INTEGRATOR.md`, `DEVELOPER.md` and the `Documentation/` skeleton
 
 ## 2. Test runner
 
@@ -22,7 +22,7 @@
 - [x] 2.4 Add the shared WireMock container and `MOCK_BASE_URL` for functional tests; prove a sample test skips
       without it and passes with it
 - [ ] 2.5 Add the `npm`, `npmInstall`, `lintJs` and `buildJs` suites (`tsc` 1:1, no bundler)
-- [ ] 2.6 Add `renderDocumentation` (`--fail-on-log`)
+- [x] 2.6 Add `renderDocumentation` (`--fail-on-log`)
 - [ ] 2.7 Add the `integration` suite: Solr 10.0 with the EXT:solr 14 configset and `language-models` enabled,
       Ollama with a pinned embedding and chat model; prove a sample test can reach both
 - [ ] 2.8 Add the `acceptance` suite (Playwright) with a minimal TYPO3 instance
