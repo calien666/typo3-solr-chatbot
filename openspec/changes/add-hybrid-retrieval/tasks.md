@@ -2,8 +2,9 @@
 
 ## 1. Fusion (unit tested)
 
-- [ ] 1.1 Unit tests for the fusion scenarios, then `ReciprocalRankFusion`
-- [ ] 1.2 Extend `ChatbotConfiguration` (result count, minimum score, k, vector topK) with unit tests first
+- [x] 1.1 Unit tests for the fusion scenarios, then `ReciprocalRankFusion`
+- [ ] 1.2 Site settings and `RetrievalConfigurationFactory` building a `RetrievalConfiguration` (result count,
+      minimum score, k, vector topK), with unit tests first
 
 ## 2. Retrieval service
 
