@@ -26,7 +26,7 @@
 - [ ] 2.7 Add the `integration` suite: Solr 10.0 with the EXT:solr 14 configset and `language-models` enabled,
       Ollama with a pinned embedding and chat model; prove a sample test can reach both
 - [ ] 2.8 Add the `acceptance` suite (Playwright) with a minimal TYPO3 instance
-- [ ] 2.9 Add `openspecGate` with a pinned OpenSpec CLI; prove it fails for an unarchived change whose tasks are
+- [x] 2.9 Add `openspecGate` with a pinned OpenSpec CLI; prove it fails for an unarchived change whose tasks are
       all checked, for an archived change with unchecked tasks and for an invalid spec, and passes otherwise
 
 ## 3. Continuous integration
