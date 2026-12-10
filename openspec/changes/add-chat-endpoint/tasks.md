@@ -8,7 +8,7 @@
 
 ## 2. Prompt and stream building (unit tested)
 
-- [ ] 2.1 Unit tests, then `PromptBuilder` (grounding rules, numbered sources, history)
+- [x] 2.1 Unit tests, then `PromptBuilder` (grounding rules, numbered sources, history)
 - [ ] 2.2 Unit tests, then the NDJSON event encoder
 
 ## 3. Ollama client
