@@ -8,10 +8,11 @@
 
 ## 2. Retrieval service
 
-- [ ] 2.1 Functional tests against WireMock asserting the exact filters of both outgoing Solr queries
+- [x] 2.1 Functional tests against WireMock asserting the exact filters of both outgoing Solr queries
       (chunks only, `siteHash`, core per language, `{!typo3access}` with the visitor's groups)
-- [ ] 2.2 Functional tests for degradation (vector query error) and empty results
-- [ ] 2.3 Implement `RetrievalService` using EXT:solr's connection manager
+- [x] 2.2 Functional tests for degradation (vector query error) and empty results
+- [x] 2.3 Implement `RetrievalService` on the core of EXT:solr's connection that `SolrCoreResolver` returns, with
+      the question passed as a dereferenced parameter so Solr never parses it as local params
 
 ## 3. Integration
 
