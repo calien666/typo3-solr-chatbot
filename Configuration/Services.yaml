@@ -6,3 +6,6 @@ services:
 
   Calien\SolrChatbot\:
     resource: '../Classes/*'
+    exclude:
+      - '../Classes/Domain/*'
+      - '../Classes/Exception/*'

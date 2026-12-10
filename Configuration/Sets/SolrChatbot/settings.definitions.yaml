@@ -1,2 +1,14 @@
-categories: {}
-settings: {}
+categories:
+  solrChatbot: ~
+  solrChatbot.ollama:
+    parent: solrChatbot
+
+settings:
+  solrChatbot.ollama.url:
+    default: 'http://localhost:11434'
+    type: url
+    category: solrChatbot.ollama
+  solrChatbot.ollama.embeddingModel:
+    default: 'embeddinggemma'
+    type: string
+    category: solrChatbot.ollama

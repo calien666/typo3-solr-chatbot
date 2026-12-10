@@ -12,8 +12,8 @@
 
 ## 2. Configuration
 
-- [ ] 2.1 Site settings `solrChatbot.ollama.url` and `solrChatbot.ollama.embeddingModel` in the site set
-- [ ] 2.2 Unit tests, then `ChatbotConfiguration` (readonly DTO) and its factory reading the site settings
+- [x] 2.1 Site settings `solrChatbot.ollama.url` and `solrChatbot.ollama.embeddingModel` in the site set
+- [x] 2.2 Unit tests, then `ChatbotConfiguration` (readonly DTO) and its factory reading the site settings
 
 ## 3. Model definition and upload
 
