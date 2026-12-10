@@ -7,6 +7,13 @@
 - `SolrWriteService` adds `update.chain=textToVector` only when `TypoScriptConfiguration::isVectorSearchEnabled()`
   is true, which is `plugin.tx_solr.search.query.type > 0`. With `query.type = 1` the site search itself becomes a
   pure vector search without highlighting.
+- `SolrWriteService` decides about the chain from the site's Solr configuration, which `ConfigurationManager` builds
+  from a request it creates itself. A TypoScript condition on the indexing request therefore cannot switch on the
+  chain for indexing only: a condition matching that internal request gives `query.type = 1` to every consumer of
+  the site configuration, so EXT:solr embeds all pages and records.
+- The model name differs within EXT:solr 14.0.2: the configset chain uses `language-models`, `QueryBuilder` and
+  the reports module use `llm`. Upstream issue TYPO3-Solr/ext-solr#4650; the fix (TYPO3-Solr/ext-solr#4836) moves
+  the code to `language-models` and is merged after 14.0.2.
 - The `vector` field type is `knn_vector` with `vectorDimension="${solr.vector.dimension:768}"`.
 
 ## Goals / Non-Goals
@@ -31,11 +38,12 @@
 - **Upload replaces.** The command deletes an existing `language-models` model before uploading, so a changed
   embedding model or URL always takes effect. A changed embedding model requires a full reindex; the command says
   so in its output.
-- **Vectors only during indexing.** `query.type = 1` is applied to the indexing sub-request only (TypoScript
-  condition on the indexing request), so `SolrWriteService` sends the chain while the site search keeps
-  `query.type = 0`. Task 1 verifies that `SolrWriteService` reads the configuration of the indexing request. If it
-  does not, the change stops and the maintainer decides whether the site search may become a vector search; the
-  spec is updated before any further work.
+- **The extension writes its documents through the chain itself.** `VectorDocumentWriter` sends documents with
+  `update.chain=textToVector` through the Solarium client of EXT:solr's write service for the core
+  (`SolrConnection::getWriteService()->getClient()`), so host, path and credentials come from the EXT:solr site
+  configuration. `query.type` stays untouched, EXT:solr writes pages without the chain, and only the extension's
+  documents (the chunks of change `add-chunk-indexing`) are embedded. A TypoScript condition was proven to work only
+  through the internal request described above and was rejected by the maintainer.
 - **Recommended default embedding model:** a multilingual model with 768 dimensions (e.g. `embeddinggemma`), so the
   EXT:solr default `solr.vector.dimension` fits. Other models require setting `solr.vector.dimension` and
   recreating the cores; the dimension status check catches a mismatch.

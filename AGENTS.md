@@ -208,13 +208,16 @@ One default run proves very little. Say which lanes ran; a skipped lane is repor
 
 ## 6. Solr and EXT:solr facts this code relies on
 
-- Chunks are extra documents added in `BeforePageDocumentIsProcessedForIndexingEvent`. They keep `type=pages`, the
+- Chunks are extra documents written by this extension while EXT:solr indexes the page
+  (`BeforePageDocumentIsProcessedForIndexingEvent`). They keep `type=pages`, the
   page `uid`, `siteHash`, language and `access` of the page document, so EXT:solr's garbage collection
   (`type:<table> AND uid:<uid> AND siteHash:<hash>`) removes them with the page.
 - Chunks carry `isChatbotChunk_boolS:true`. The regular site search must always filter them out; every chatbot
   query must always filter them in, together with `siteHash`, language and `{!typo3access}`.
 - Vectors are produced by Solr's `textToVector` update chain from `vectorContent` into `vector` with the model named
-  `language-models`. EXT:solr only sends that chain when `plugin.tx_solr.search.query.type > 0`.
+  `language-models`. EXT:solr only sends that chain when `plugin.tx_solr.search.query.type > 0`, which would turn
+  the site search into a vector search. This extension never changes `query.type`; it writes its chunks through the
+  chain itself, with the Solarium client of EXT:solr's write service, so only chunks are embedded.
 - The vector dimension comes from `solr.vector.dimension` (default 768) and must match the embedding model.
 - EXT:solr's configset is owned by EXT:solr. This extension never ships or alters a configset.
 

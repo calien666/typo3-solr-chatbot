@@ -5,8 +5,6 @@
 - [ ] 1.1 Functional test: `IndexingResponseCaptureMiddleware` placed between `apache-solr-for-typo3/indexing` and
       `typo3/cms-frontend/content-length-headers` sees the rendered HTML of an indexing request, and the listener on
       `BeforePageDocumentIsProcessedForIndexingEvent` can read it from the runtime cache
-- [ ] 1.2 Integration test: does Solr's `textToVector` processor skip documents without `vectorContent` without
-      errors? If not, stop and update the spec ("Pages are not embedded") after the maintainer's decision
 
 ## 2. Configuration
 
@@ -22,10 +20,10 @@
 ## 4. EXT:solr integration (functional tests)
 
 - [ ] 4.1 Tests, then `IndexingResponseCaptureMiddleware`
-- [ ] 4.2 Tests, then the listener adding chunks on `BeforePageDocumentIsProcessedForIndexingEvent`
-- [ ] 4.3 Tests, then the listener removing `vectorContent` from page documents
-- [ ] 4.4 Tests against WireMock, then `StaleChunkRemover`
-- [ ] 4.5 Test that chunking failures are logged and the page document is still indexed
+- [ ] 4.2 Tests, then the listener on `BeforePageDocumentIsProcessedForIndexingEvent` writing chunks with
+      `VectorDocumentWriter`
+- [ ] 4.3 Tests against WireMock, then `StaleChunkRemover`
+- [ ] 4.4 Test that chunking failures are logged and the page document is still indexed
 
 ## 5. Site search exclusion
 
@@ -35,7 +33,7 @@
 ## 6. Integration
 
 - [ ] 6.1 Integration tests against Solr 10.0: create, update, delete content element, delete page, access
-      restriction, translation
+      restriction, translation, only chunks have vectors
 
 ## 7. Documentation
 

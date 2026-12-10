@@ -11,7 +11,4 @@ page.10 = TEXT
 page.10.value = <!--TYPO3SEARCH_begin-->The notice period of the contract is three months to the end of a quarter.<!--TYPO3SEARCH_end-->
 plugin.tx_solr.enabled = 1
 plugin.tx_solr.index.queue.pages = 1
-plugin.tx_solr.search.query.type = 0
-[request && (request.getNormalizedParams() === null || request.getNormalizedParams().getRemoteAddress() == '')]
-plugin.tx_solr.search.query.type = 1
-[END]"
+plugin.tx_solr.search.query.type = 0"
