@@ -79,6 +79,9 @@ fluid_styled_content renders `<div id="c123">` around every content element. Sit
 the pattern to their ids, for example `/^content-[0-9]+$/` for `<section id="content-123">`. A page with no
 matching element produces no chunks.
 
+The reports module lists, per site and Solr core, under "Solr Chatbot chunks" how many indexed pages have no chunk,
+with up to five of their URLs. A warning there usually means that the pattern does not match the site's markup.
+
 ### Reindexing
 
 Each indexing run of a page replaces all of its chunks. Reindex the site with EXT:solr's index queue (backend

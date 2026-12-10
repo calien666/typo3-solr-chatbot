@@ -24,6 +24,8 @@
       `VectorDocumentWriter`, after EXT:solr's field processing
 - [x] 4.3 Tests against WireMock, then `StaleChunkRemover`
 - [x] 4.4 Test that chunking failures are logged and the page document is still indexed
+- [x] 4.5 Functional tests against WireMock (query, severities, disabled site), then the reports status for indexed
+      pages without chunks
 
 ## 5. Site search exclusion
 
@@ -32,8 +34,9 @@
 
 ## 6. Integration
 
-- [ ] 6.1 Integration tests against Solr 10.0: create, update, delete content element, delete page, access
+- [x] 6.1 Integration tests against Solr 10.0: create, update, delete content element, delete page, access
       restriction, translation, only chunks have vectors
+- [x] 6.2 Integration test of the pages-without-chunks query against Solr 10.0
 
 ## 7. Documentation
 
@@ -41,6 +44,6 @@
 
 ## 8. Completion
 
-- [ ] 8.1 All lanes of the AGENTS.md definition of green pass, including `integration`
-- [ ] 8.2 `openspec validate add-chunk-indexing --strict` passes
-- [ ] 8.3 Archive with `openspec archive add-chunk-indexing --yes` and commit the result
+- [x] 8.1 All lanes of the AGENTS.md definition of green pass, including `integration`
+- [x] 8.2 `openspec validate add-chunk-indexing --strict` passes
+- [x] 8.3 Archive with `openspec archive add-chunk-indexing --yes` and commit the result

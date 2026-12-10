@@ -49,8 +49,13 @@ and dispatches `AfterPageDocumentIsCreatedForIndexingEvent`, `BeforePageDocument
 
 ## Risks / Trade-offs
 
-- Site packages that do not render `id="c<uid>"` produce no chunks until the selector is configured → status check
-  in the reports module lists pages without chunks.
+- Site packages that do not render `id="c<uid>"` produce no chunks until the pattern is configured → the status
+  "Solr Chatbot chunks" in the reports module lists indexed pages without chunks, with one query per core that
+  excludes pages with chunks through a join on `chunkPageDocument_stringS` and returns at most five documents.
+- Known limitation: when a content element stops being restricted to a user group, the chunks of the page document
+  for that group stay until EXT:solr removes the page's documents. EXT:solr's garbage collection does that whenever
+  the page or its content is changed in the backend; only changes that bypass the DataHandler leave them behind.
+  They stay visible to that group only.
 - More documents per core: index size and HNSW memory grow with the number of chunks (measured in
   `add-embedding-model-setup`, task 1.3).
 - Suggest and facets may not honour the search filter → verified by tests; if not, the spec is updated.

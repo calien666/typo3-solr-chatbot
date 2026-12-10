@@ -13,3 +13,6 @@ services:
   # Only collected by the reports module's tagged iterator.
   Calien\SolrChatbot\Report\EmbeddingSetupStatus:
     public: true
+
+  Calien\SolrChatbot\Report\ChunkCoverageStatus:
+    public: true
