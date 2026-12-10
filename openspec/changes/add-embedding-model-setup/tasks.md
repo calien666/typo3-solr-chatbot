@@ -29,7 +29,7 @@
 
 ## 5. Vector document writer
 
-- [ ] 5.1 Functional tests against WireMock for `VectorDocumentWriter` (scenario "Writing documents": chain
+- [x] 5.1 Functional tests against WireMock for `VectorDocumentWriter` (scenario "Writing documents": chain
       parameter, write connection), then the implementation
 
 ## 6. Documentation

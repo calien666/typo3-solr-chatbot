@@ -217,7 +217,7 @@ One default run proves very little. Say which lanes ran; a skipped lane is repor
 - Vectors are produced by Solr's `textToVector` update chain from `vectorContent` into `vector` with the model named
   `language-models`. EXT:solr only sends that chain when `plugin.tx_solr.search.query.type > 0`, which would turn
   the site search into a vector search. This extension never changes `query.type`; it writes its chunks through the
-  chain itself, with the Solarium client of EXT:solr's write service, so only chunks are embedded.
+  chain itself, to the write endpoint of EXT:solr's connection, so only chunks are embedded.
 - The vector dimension comes from `solr.vector.dimension` (default 768) and must match the embedding model.
 - EXT:solr's configset is owned by EXT:solr. This extension never ships or alters a configset.
 
