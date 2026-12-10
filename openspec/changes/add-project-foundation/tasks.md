@@ -21,7 +21,7 @@
       `checkTestMethodsPrefix`, `lintTypoScript`) and prove each fails on a deliberately broken sample
 - [x] 2.4 Add the shared WireMock container and `MOCK_BASE_URL` for functional tests; prove a sample test skips
       without it and passes with it
-- [ ] 2.5 Add the `npm`, `npmInstall`, `lintJs` and `buildJs` suites (`tsc` 1:1, no bundler)
+- [x] 2.5 Add the `npm`, `npmInstall`, `lintJs` and `buildJs` suites (`tsc` 1:1, no bundler)
 - [x] 2.6 Add `renderDocumentation` (`--fail-on-log`)
 - [ ] 2.7 Add the `integration` suite: Solr 10.0 with the EXT:solr 14 configset and `language-models` enabled,
       Ollama with a pinned embedding and chat model; prove a sample test can reach both
