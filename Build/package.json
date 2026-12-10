@@ -1,0 +1,15 @@
+{
+	"name": "calien-solr-chatbot-build",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"build": "node build.mjs",
+		"lint": "eslint --no-error-on-unmatched-pattern Sources && node build.mjs --check"
+	},
+	"devDependencies": {
+		"@eslint/js": "^9.39.5",
+		"eslint": "^9.39.5",
+		"typescript": "~5.9.0",
+		"typescript-eslint": "^8.75.0"
+	}
+}
