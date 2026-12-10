@@ -50,15 +50,28 @@ final class ChunkIndexingTest extends AbstractFunctionalTestCase
             table = tt_content
             select.orderBy = sorting
             wrap = <!--TYPO3SEARCH_begin-->|<!--TYPO3SEARCH_end-->
-            renderObj = COA
+            renderObj = CASE
             renderObj {
-                stdWrap.dataWrap = <div id="c{field:uid}">|</div>
-                10 = TEXT
-                10.field = header
-                10.wrap = <h2>|</h2>
-                20 = TEXT
-                20.field = bodytext
-                20.wrap = <p>|</p>
+                key.field = frame_class
+                default = COA
+                default {
+                    stdWrap.dataWrap = <div id="c{field:uid}">|</div>
+                    5 = TEXT
+                    5.dataWrap = <a id="c{field:_LOCALIZED_UID}"></a>
+                    5.if.isTrue.field = _LOCALIZED_UID
+                    10 = TEXT
+                    10.field = header
+                    10.wrap = <header><h2>|</h2></header>
+                    20 = TEXT
+                    20.field = bodytext
+                    20.wrap = <p>|</p>
+                }
+                none < .default
+                none {
+                    stdWrap.dataWrap >
+                    1 = TEXT
+                    1.dataWrap = <a id="c{field:uid}"></a>
+                }
             }
         }
         plugin.tx_solr.enabled = 1
@@ -250,6 +263,30 @@ final class ChunkIndexingTest extends AbstractFunctionalTestCase
         $this->assertStringContainsString('Kündigungsfrist', implode(' ', array_map(static fn(array $chunk): string => (string)$chunk['content'], $german)));
         $english = $this->chunks('core_en', 'uid:2');
         $this->assertStringNotContainsString('Kündigungsfrist', implode(' ', array_map(static fn(array $chunk): string => (string)$chunk['content'], $english)));
+    }
+
+    #[Test]
+    public function elementsWithFrameNoneGetChunksInEveryLanguage(): void
+    {
+        $this->indexPage(6);
+
+        $english = $this->chunks('core_en', 'uid:6');
+        $this->assertSame(['c61', 'c62'], $this->anchors($english), $this->dump($english));
+        $this->assertStringContainsString('Monday to Friday', (string)$english[0]['content']);
+        $this->assertStringContainsString('free of charge', (string)$english[1]['content']);
+        $german = $this->chunks('core_de', 'uid:6');
+        $this->assertSame(['c61'], $this->anchors($german), $this->dump($german));
+        $this->assertStringContainsString('Montag bis Freitag', (string)$german[0]['content']);
+    }
+
+    #[Test]
+    public function translatedElementWithFrameKeepsItsWrapperAnchor(): void
+    {
+        $this->indexPage(2);
+
+        $german = $this->chunks('core_de', 'uid:2');
+        $this->assertContains('c11', $this->anchors($german), $this->dump($german));
+        $this->assertNotContains('c21', $this->anchors($german), $this->dump($german));
     }
 
     #[Test]
