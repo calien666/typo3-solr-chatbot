@@ -6,8 +6,11 @@ namespace Calien\SolrChatbot\Solr;
 
 use Calien\SolrChatbot\Domain\ModelDefinition;
 use Calien\SolrChatbot\Domain\SolrCore;
+use Calien\SolrChatbot\Exception\CoreWithoutModelException;
 use Calien\SolrChatbot\Exception\ModelStoreNotAvailableException;
 use Calien\SolrChatbot\Exception\ModelUploadFailedException;
+use Calien\SolrChatbot\Exception\SolrCoreNotReachableException;
+use Psr\Http\Client\ClientExceptionInterface;
 use Psr\Http\Message\ResponseInterface;
 use TYPO3\CMS\Core\Http\RequestFactory;
 
@@ -39,8 +42,15 @@ final readonly class ModelStoreClient
         if ($replaced && !$this->isSuccess($this->send($core, $storeUri . '/' . rawurlencode($definition->name), 'DELETE'))) {
             throw new ModelUploadFailedException(sprintf('Solr core %s refused to remove the old model.', $core->name), 1796940583);
         }
-        if (!$this->isSuccess($this->send($core, $storeUri, 'PUT', ['json' => $definition]))) {
-            throw new ModelUploadFailedException(sprintf('Solr core %s refused to store the model.', $core->name), 1796940584);
+        $stored = $this->store($core, $storeUri, $definition);
+        if (!$stored['success'] && $replaced) {
+            throw new CoreWithoutModelException(
+                sprintf('Solr core %s has no model now: the old one was removed, the new one was not stored (%s). Run the upload again.', $core->name, $stored['reason']),
+                1796942500
+            );
+        }
+        if (!$stored['success']) {
+            throw new ModelUploadFailedException(sprintf('Solr core %s refused to store the model (%s).', $core->name, $stored['reason']), 1796940584);
         }
         $reloadUri = $core->solrUri . 'admin/cores?' . http_build_query([
             'action' => 'RELOAD',
@@ -50,6 +60,25 @@ final readonly class ModelStoreClient
             throw new ModelUploadFailedException(sprintf('Solr core %s could not be reloaded.', $core->name), 1796940585);
         }
         return $replaced;
+    }
+
+    /**
+     * @return array{success: bool, reason: string}
+     */
+    private function store(SolrCore $core, string $storeUri, ModelDefinition $definition): array
+    {
+        try {
+            $response = $this->send($core, $storeUri, 'PUT', ['json' => $definition]);
+        } catch (SolrCoreNotReachableException $exception) {
+            return [
+                'success' => false,
+                'reason' => $exception->getMessage(),
+            ];
+        }
+        return [
+            'success' => $this->isSuccess($response),
+            'reason' => sprintf('HTTP %d', $response->getStatusCode()),
+        ];
     }
 
     /**
@@ -81,6 +110,10 @@ final readonly class ModelStoreClient
         if ($core->username !== '') {
             $options['auth'] = [$core->username, $core->password];
         }
-        return $this->requestFactory->request($uri, $method, $options);
+        try {
+            return $this->requestFactory->request($uri, $method, $options);
+        } catch (ClientExceptionInterface $exception) {
+            throw new SolrCoreNotReachableException(sprintf('Solr core %s did not answer: %s', $core->name, $exception->getMessage()), 1796942441, $exception);
+        }
     }
 }
