@@ -25,7 +25,7 @@
 
 ## 5. Documentation and rules
 
-- [ ] 5.1 `AGENTS.md`: the backend module rules from `design.md`
+- [x] 5.1 `AGENTS.md`: the backend module rules from `design.md`
 - [ ] 5.2 `INTEGRATOR.md` and `Documentation/`: the module, with a screenshot
 
 ## 6. Completion
