@@ -1,0 +1,18 @@
+{
+    "name": "calien/solr-chatbot-capture-probe",
+    "type": "typo3-cms-extension",
+    "description": "Capture probe - Copies the captured page HTML into the page document, so tests can read it from the Solr update",
+    "license": "GPL-2.0-or-later",
+    "require": {
+        "typo3/cms-core": "^14.3"
+    },
+    "extra": {
+        "typo3/cms": {
+            "extension-key": "solr_chatbot_capture_probe",
+            "Package": {
+                "providesPackages": {}
+            },
+            "version": "1.0.0"
+        }
+    }
+}

@@ -2,7 +2,7 @@
 
 ## 1. Feasibility (blocks all further tasks)
 
-- [ ] 1.1 Functional test: `IndexingResponseCaptureMiddleware` placed between `apache-solr-for-typo3/indexing` and
+- [x] 1.1 Functional test: `IndexingResponseCaptureMiddleware` placed between `apache-solr-for-typo3/indexing` and
       `typo3/cms-frontend/content-length-headers` sees the rendered HTML of an indexing request, and the listener on
       `BeforePageDocumentIsProcessedForIndexingEvent` can read it from the runtime cache
 
@@ -19,7 +19,7 @@
 
 ## 4. EXT:solr integration (functional tests)
 
-- [ ] 4.1 Tests, then `IndexingResponseCaptureMiddleware`
+- [x] 4.1 Tests, then `IndexingResponseCaptureMiddleware`
 - [ ] 4.2 Tests, then the listener on `BeforePageDocumentIsProcessedForIndexingEvent` writing chunks with
       `VectorDocumentWriter`
 - [ ] 4.3 Tests against WireMock, then `StaleChunkRemover`
