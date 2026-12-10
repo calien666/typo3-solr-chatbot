@@ -1,0 +1,33 @@
+name: build assets
+
+# "-b docker": see testcore14.yml.
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build-assets:
+    name: "lint and build JavaScript"
+    runs-on: ubuntu-26.04
+    steps:
+      - name: "Checkout"
+        uses: actions/checkout@v6
+
+      - name: "Lint TypeScript"
+        run: "Build/Scripts/runTests.sh -b docker -s lintJs"
+
+      - name: "Build JavaScript"
+        run: "Build/Scripts/runTests.sh -b docker -s buildJs"
+
+      - name: "Ensure the committed JavaScript matches the build"
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git status --porcelain
+            git --no-pager diff
+            echo "The committed files differ from a fresh build. Run \"Build/Scripts/runTests.sh -s buildJs\" and commit the result."
+            exit 1
+          fi

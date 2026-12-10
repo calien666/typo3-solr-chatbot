@@ -1,0 +1,21 @@
+name: openspec
+
+# "-b docker": see testcore14.yml.
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  openspec-gate:
+    name: "openspec gate"
+    runs-on: ubuntu-26.04
+    steps:
+      - name: "Checkout"
+        uses: actions/checkout@v6
+
+      - name: "Validate specs and changes, and fail on implemented changes that are not archived"
+        run: "Build/Scripts/runTests.sh -b docker -s openspecGate"

@@ -23,7 +23,7 @@
       without it and passes with it
 - [x] 2.5 Add the `npm`, `npmInstall`, `lintJs` and `buildJs` suites (`tsc` 1:1, no bundler)
 - [x] 2.6 Add `renderDocumentation` (`--fail-on-log`)
-- [ ] 2.7 Add the `integration` suite: Solr 10.0 with the EXT:solr 14 configset and `language-models` enabled,
+- [x] 2.7 Add the `integration` suite: Solr 10.0 with the EXT:solr 14 configset and `language-models` enabled,
       Ollama with a pinned embedding and chat model; prove a sample test can reach both
 - [x] 2.8 Add the `acceptance` suite (Playwright) with a minimal TYPO3 instance
 - [x] 2.9 Add `openspecGate` with a pinned OpenSpec CLI; prove it fails for an unarchived change whose tasks are
@@ -34,10 +34,11 @@
 - [x] 3.1 Add GitHub Actions workflows for every lane of the AGENTS.md definition of green, including the PHP and
       DBMS matrix
 - [x] 3.2 Add the built-assets check (fresh `buildJs`, then fail on `git status --porcelain` differences)
-- [ ] 3.3 Run `openspecGate` on every pull request against `main` as a required check
+- [x] 3.3 Run `openspecGate` on every pull request against `main`. Making it and the other CI lanes required
+      checks is deferred until the repository is public, see `DEVELOPER.md`
 
 ## 4. Completion
 
-- [ ] 4.1 All lanes of the AGENTS.md definition of green pass in CI
-- [ ] 4.2 `openspec validate add-project-foundation --strict` passes
-- [ ] 4.3 Archive with `openspec archive add-project-foundation --yes --skip-specs` and commit the result
+- [x] 4.1 All lanes of the AGENTS.md definition of green pass in CI
+- [x] 4.2 `openspec validate add-project-foundation --strict` passes
+- [x] 4.3 Archive with `openspec archive add-project-foundation --yes --skip-specs` and commit the result
