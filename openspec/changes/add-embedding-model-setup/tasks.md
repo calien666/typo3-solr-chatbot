@@ -19,8 +19,8 @@
 
 - [x] 3.1 Unit tests for the model definition factory (scenarios "Definition from site settings", "Trailing slash")
 - [x] 3.2 Implement the model definition factory
-- [ ] 3.3 Functional tests against WireMock for `solr-chatbot:model:upload` (two cores, replace, missing model store)
-- [ ] 3.4 Implement the model store client and the command
+- [x] 3.3 Functional tests against WireMock for `solr-chatbot:model:upload` (two cores, replace, missing model store)
+- [x] 3.4 Implement the model store client and the command
 
 ## 4. Status checks
 
