@@ -30,7 +30,7 @@ final readonly class PageChunkIndexer
     {
         $documents = [];
         if ($configuration->enabled && $html !== null) {
-            $elements = $this->extractor->extract($html, $configuration->elementIdPattern);
+            $elements = $this->extractor->extract($html, $configuration->elementPattern);
             $documents = $this->documentFactory->create($page, $this->sizer->size($elements, $configuration));
         }
         $this->staleChunkRemover->remove($core, (string)$page['id']);

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Calien\SolrChatbot\Configuration;
 
 use Calien\SolrChatbot\Domain\ChunkingConfiguration;
+use Calien\SolrChatbot\Domain\ContentElementDetection;
 use Calien\SolrChatbot\Exception\InvalidSiteSettingException;
 use Calien\SolrChatbot\Exception\MissingSiteSettingException;
 use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
@@ -20,13 +21,25 @@ final class ChunkingConfigurationFactory
     {
         $configuration = new ChunkingConfiguration(
             enabled: (bool)$settings->get('solrChatbot.enabled', false),
-            elementIdPattern: (string)$this->require($settings, 'solrChatbot.chunking.elementIdPattern'),
+            detection: $this->detection($settings),
+            elementAttribute: (string)$this->require($settings, 'solrChatbot.chunking.elementAttribute'),
+            elementPattern: (string)$this->require($settings, 'solrChatbot.chunking.elementPattern'),
+            headingFallback: (bool)$settings->get('solrChatbot.chunking.headingFallback', false),
             minimumLength: (int)$this->require($settings, 'solrChatbot.chunking.minimumLength'),
             maximumLength: (int)$this->require($settings, 'solrChatbot.chunking.maximumLength'),
             overlap: (int)$this->require($settings, 'solrChatbot.chunking.overlap'),
         );
         $this->validate($configuration);
         return $configuration;
+    }
+
+    private function detection(SiteSettings $settings): ContentElementDetection
+    {
+        $value = (string)$this->require($settings, 'solrChatbot.chunking.detection');
+        return ContentElementDetection::tryFrom($value) ?? throw new InvalidSiteSettingException(
+            sprintf('Site setting solrChatbot.chunking.detection "%s" is none of auto, wrapper and anchor.', $value),
+            1796945395
+        );
     }
 
     private function require(SiteSettings $settings, string $identifier): string|int
@@ -40,9 +53,15 @@ final class ChunkingConfigurationFactory
 
     private function validate(ChunkingConfiguration $configuration): void
     {
-        if (@preg_match($configuration->elementIdPattern, '') === false) {
+        if (!in_array($configuration->elementAttribute, ['id', 'class'], true) && preg_match('/^data-[a-z0-9_.-]+$/', $configuration->elementAttribute) !== 1) {
             throw new InvalidSiteSettingException(
-                sprintf('Site setting solrChatbot.chunking.elementIdPattern "%s" is no valid regular expression.', $configuration->elementIdPattern),
+                sprintf('Site setting solrChatbot.chunking.elementAttribute "%s" is neither id, class nor a data-* attribute.', $configuration->elementAttribute),
+                1796945396
+            );
+        }
+        if (@preg_match($configuration->elementPattern, '') === false) {
+            throw new InvalidSiteSettingException(
+                sprintf('Site setting solrChatbot.chunking.elementPattern "%s" is no valid regular expression.', $configuration->elementPattern),
                 1796941464
             );
         }

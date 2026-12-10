@@ -6,6 +6,7 @@ namespace Calien\SolrChatbot\Tests\Functional\Indexing;
 
 use ApacheSolrForTypo3\Solr\System\Solr\Document\Document;
 use Calien\SolrChatbot\Domain\ChunkingConfiguration;
+use Calien\SolrChatbot\Domain\ContentElementDetection;
 use Calien\SolrChatbot\Domain\SolrCore;
 use Calien\SolrChatbot\Indexing\PageChunkIndexer;
 use Calien\SolrChatbot\Tests\Functional\AbstractFunctionalTestCase;
@@ -44,7 +45,7 @@ final class PageChunkIndexerTest extends AbstractFunctionalTestCase
         $written = $this->get(PageChunkIndexer::class)->index(
             $page,
             '<html><body><div id="main"><p>Text without content element ids.</p></div></body></html>',
-            new ChunkingConfiguration(true, '/^c[0-9]+$/', 20, 1500, 150),
+            new ChunkingConfiguration(true, ContentElementDetection::Auto, 'id', '/^c[0-9]+$/', false, 20, 1500, 150),
             $core
         );
 

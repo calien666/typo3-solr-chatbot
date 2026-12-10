@@ -51,14 +51,44 @@
                 <source>Splits the pages of this site into chunks while EXT:solr indexes them. Without chunks the chatbot finds nothing.</source>
             </segment>
         </unit>
-        <unit id="settings.solrChatbot.chunking.elementIdPattern">
+        <unit id="settings.solrChatbot.chunking.detection">
             <segment>
-                <source>Content element id pattern</source>
+                <source>Content element detection</source>
             </segment>
         </unit>
-        <unit id="settings.description.solrChatbot.chunking.elementIdPattern">
+        <unit id="settings.description.solrChatbot.chunking.detection">
             <segment>
-                <source>Regular expression with delimiters. Every element of the indexed page whose id attribute matches it is a content element; the id becomes the anchor of the chunk.</source>
+                <source>Wrapper: a matching element with content is a content element. Anchor: an empty matching element starts a content element that runs up to the next one on the same level. Both cover the frame variants of fluid_styled_content.</source>
+            </segment>
+        </unit>
+        <unit id="settings.solrChatbot.chunking.elementAttribute">
+            <segment>
+                <source>Content element attribute</source>
+            </segment>
+        </unit>
+        <unit id="settings.description.solrChatbot.chunking.elementAttribute">
+            <segment>
+                <source>Attribute whose value marks a content element: id, class (each class name is matched on its own) or a data-* attribute.</source>
+            </segment>
+        </unit>
+        <unit id="settings.solrChatbot.chunking.elementPattern">
+            <segment>
+                <source>Content element pattern</source>
+            </segment>
+        </unit>
+        <unit id="settings.description.solrChatbot.chunking.elementPattern">
+            <segment>
+                <source>Regular expression with delimiters for the value of the content element attribute. Only ids matching it become the link anchor of a chunk.</source>
+            </segment>
+        </unit>
+        <unit id="settings.solrChatbot.chunking.headingFallback">
+            <segment>
+                <source>Split at headings without content elements</source>
+            </segment>
+        </unit>
+        <unit id="settings.description.solrChatbot.chunking.headingFallback">
+            <segment>
+                <source>A page in which no content element is detected is split at its headings instead of getting no chunks.</source>
             </segment>
         </unit>
         <unit id="settings.solrChatbot.chunking.minimumLength">

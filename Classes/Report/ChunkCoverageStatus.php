@@ -17,7 +17,7 @@ use TYPO3\CMS\Reports\StatusProviderInterface;
 
 /**
  * Lists, per site with the chatbot enabled and per Solr core, the indexed pages that have no chunk, in the reports
- * module. A site package that does not render ids matching solrChatbot.chunking.elementIdPattern shows up here.
+ * module. A site package that does not render ids matching solrChatbot.chunking.elementPattern shows up here.
  */
 final readonly class ChunkCoverageStatus implements StatusProviderInterface
 {
@@ -65,7 +65,7 @@ final readonly class ChunkCoverageStatus implements StatusProviderInterface
             $title,
             (string)$coverage->pagesWithoutChunks,
             sprintf(
-                'These indexed pages have no chunks, so the chatbot cannot answer from them: %s. Check that the site renders content elements with ids matching solrChatbot.chunking.elementIdPattern, then reindex.',
+                'These indexed pages have no chunks, so the chatbot cannot answer from them: %s. Check that the site renders content elements with ids matching solrChatbot.chunking.elementPattern, then reindex.',
                 implode(', ', $coverage->sampleUrls)
             ),
             ContextualFeedbackSeverity::WARNING
