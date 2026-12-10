@@ -25,6 +25,10 @@ in the site's `settings.yaml`.
 | `solrChatbot.chunking.minimumLength` | int | `200` | Shorter content elements join the preceding chunk |
 | `solrChatbot.chunking.maximumLength` | int | `1500` | Longer content elements are split; at least `minimumLength + 1` |
 | `solrChatbot.chunking.overlap` | int | `150` | Characters repeated at the start of the next part; less than half the maximum |
+| `solrChatbot.retrieval.resultCount` | int | `5` | Chunks given to the chat model for one question |
+| `solrChatbot.retrieval.vectorTopK` | int | `20` | Candidates of the lexical and of the vector query; at least `resultCount` |
+| `solrChatbot.retrieval.rankConstant` | int | `60` | k of Reciprocal Rank Fusion, at least 1 |
+| `solrChatbot.retrieval.minimumScore` | number | `0` | Chunks with a lower fused score are dropped; `0` keeps all |
 
 ```yaml
 solrChatbot:
@@ -33,9 +37,18 @@ solrChatbot:
     embeddingModel: 'embeddinggemma'
 ```
 
-Further settings arrive with later changes: retrieval result count and minimum score (`add-hybrid-retrieval`); chat
-model, system prompt, input limits and rate limit (`add-chat-endpoint`); what the frontend loads
-(`add-frontend-client`).
+Further settings arrive with later changes: chat model, system prompt, input limits and rate limit
+(`add-chat-endpoint`); what the frontend loads (`add-frontend-client`).
+
+### How chunks are retrieved
+
+For every question two queries run against the chunks of the current site and language that the visitor's frontend
+user groups may see: a lexical query over title and content, which finds exact terms such as article numbers, and a
+vector query, which finds paraphrases. Each returns up to `vectorTopK` chunks. Reciprocal Rank Fusion scores every
+chunk with 1 / (`rankConstant` + rank) per query it appears in; the `resultCount` best chunks above `minimumScore` go
+to the chat model. A chunk ranked first by one query scores 1 / 61 ≈ 0.016 with the default rank constant, so a
+minimum score above that requires both queries to find a chunk. When the vector query fails, for example because
+Ollama is down, the lexical results are used alone and a warning is logged.
 
 ## Solr and Ollama setup
 
