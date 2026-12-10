@@ -1,0 +1,122 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Calien\SolrChatbot\Tests\Unit\Configuration;
+
+use Calien\SolrChatbot\Configuration\ChatConfigurationFactory;
+use Calien\SolrChatbot\Exception\InvalidSiteSettingException;
+use Calien\SolrChatbot\Exception\MissingSiteSettingException;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\TestCase;
+use TYPO3\CMS\Core\Site\Entity\SiteSettings;
+
+final class ChatConfigurationFactoryTest extends TestCase
+{
+    #[Test]
+    public function configurationCarriesTheChatSettingsOfTheSite(): void
+    {
+        $settings = SiteSettings::createFromSettingsTree(self::settings());
+
+        $configuration = (new ChatConfigurationFactory())->fromSiteSettings($settings);
+
+        $this->assertSame('qwen3', $configuration->model);
+        $this->assertSame('You answer questions about our products.', $configuration->systemPrompt);
+        $this->assertSame('', $configuration->noAnswerText);
+        $this->assertSame(500, $configuration->maximumQuestionLength);
+        $this->assertSame(6, $configuration->maximumHistoryTurns);
+        $this->assertSame(60, $configuration->timeout);
+        $this->assertSame(10, $configuration->rateLimit);
+        $this->assertSame(60, $configuration->rateLimitInterval);
+    }
+
+    #[Test]
+    public function missingModelIsRejected(): void
+    {
+        $tree = self::settings();
+        $tree['solrChatbot']['chat']['model'] = ' ';
+
+        $this->expectException(MissingSiteSettingException::class);
+        $this->expectExceptionCode(1796944502);
+
+        (new ChatConfigurationFactory())->fromSiteSettings(SiteSettings::createFromSettingsTree($tree));
+    }
+
+    #[Test]
+    public function missingNumberIsRejected(): void
+    {
+        $tree = self::settings();
+        unset($tree['solrChatbot']['rateLimit']['requests']);
+
+        $this->expectException(MissingSiteSettingException::class);
+        $this->expectExceptionCode(1796944503);
+
+        (new ChatConfigurationFactory())->fromSiteSettings(SiteSettings::createFromSettingsTree($tree));
+    }
+
+    /**
+     * @param array<string, mixed> $tree
+     */
+    #[Test]
+    #[DataProvider('inconsistentSettingsDataProvider')]
+    public function inconsistentSettingsAreRejected(array $tree, int $expectedCode): void
+    {
+        $this->expectException(InvalidSiteSettingException::class);
+        $this->expectExceptionCode($expectedCode);
+
+        (new ChatConfigurationFactory())->fromSiteSettings(SiteSettings::createFromSettingsTree($tree));
+    }
+
+    public static function inconsistentSettingsDataProvider(): \Generator
+    {
+        yield 'question length zero' => [
+            'tree' => self::settings(maximumQuestionLength: 0),
+            'expectedCode' => 1796944504,
+        ];
+        yield 'negative history turns' => [
+            'tree' => self::settings(maximumHistoryTurns: -1),
+            'expectedCode' => 1796944504,
+        ];
+        yield 'timeout zero' => [
+            'tree' => self::settings(timeout: 0),
+            'expectedCode' => 1796944505,
+        ];
+        yield 'no request allowed' => [
+            'tree' => self::settings(rateLimit: 0),
+            'expectedCode' => 1796944506,
+        ];
+        yield 'interval zero' => [
+            'tree' => self::settings(rateLimitInterval: 0),
+            'expectedCode' => 1796944506,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function settings(
+        int $maximumQuestionLength = 500,
+        int $maximumHistoryTurns = 6,
+        int $timeout = 60,
+        int $rateLimit = 10,
+        int $rateLimitInterval = 60,
+    ): array {
+        return [
+            'solrChatbot' => [
+                'chat' => [
+                    'model' => 'qwen3',
+                    'systemPrompt' => 'You answer questions about our products.',
+                    'noAnswerText' => '',
+                    'maximumQuestionLength' => $maximumQuestionLength,
+                    'maximumHistoryTurns' => $maximumHistoryTurns,
+                    'timeout' => $timeout,
+                ],
+                'rateLimit' => [
+                    'requests' => $rateLimit,
+                    'interval' => $rateLimitInterval,
+                ],
+            ],
+        ];
+    }
+}

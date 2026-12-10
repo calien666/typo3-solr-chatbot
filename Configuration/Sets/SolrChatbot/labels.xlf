@@ -196,5 +196,95 @@
                 <source>Chunks the vector query and the lexical query return before fusion. At least the number of chunks.</source>
             </segment>
         </unit>
+        <unit id="categories.solrChatbot.chat">
+            <segment>
+                <source>Chat</source>
+            </segment>
+        </unit>
+        <unit id="categories.solrChatbot.rateLimit">
+            <segment>
+                <source>Rate limit</source>
+            </segment>
+        </unit>
+        <unit id="settings.solrChatbot.chat.model">
+            <segment>
+                <source>Chat model</source>
+            </segment>
+        </unit>
+        <unit id="settings.description.solrChatbot.chat.model">
+            <segment>
+                <source>Name of the Ollama model that writes the answers, for example qwen3. It must be pulled in Ollama.</source>
+            </segment>
+        </unit>
+        <unit id="settings.solrChatbot.chat.systemPrompt">
+            <segment>
+                <source>System prompt</source>
+            </segment>
+        </unit>
+        <unit id="settings.description.solrChatbot.chat.systemPrompt">
+            <segment>
+                <source>Role and tone of the chatbot. The rules to answer only from the sources and to cite them are always added.</source>
+            </segment>
+        </unit>
+        <unit id="settings.solrChatbot.chat.noAnswerText">
+            <segment>
+                <source>No answer text</source>
+            </segment>
+        </unit>
+        <unit id="settings.description.solrChatbot.chat.noAnswerText">
+            <segment>
+                <source>Answer when no content matches the question; the chat model is not asked then. Empty uses a translated default.</source>
+            </segment>
+        </unit>
+        <unit id="settings.solrChatbot.chat.maximumQuestionLength">
+            <segment>
+                <source>Maximum question length</source>
+            </segment>
+        </unit>
+        <unit id="settings.description.solrChatbot.chat.maximumQuestionLength">
+            <segment>
+                <source>Characters. Longer questions are rejected.</source>
+            </segment>
+        </unit>
+        <unit id="settings.solrChatbot.chat.maximumHistoryTurns">
+            <segment>
+                <source>Maximum history entries</source>
+            </segment>
+        </unit>
+        <unit id="settings.description.solrChatbot.chat.maximumHistoryTurns">
+            <segment>
+                <source>Previous questions and answers a client may send with a question. More are rejected.</source>
+            </segment>
+        </unit>
+        <unit id="settings.solrChatbot.chat.timeout">
+            <segment>
+                <source>Chat timeout</source>
+            </segment>
+        </unit>
+        <unit id="settings.description.solrChatbot.chat.timeout">
+            <segment>
+                <source>Seconds an answer of the chat model may take.</source>
+            </segment>
+        </unit>
+        <unit id="settings.solrChatbot.rateLimit.requests">
+            <segment>
+                <source>Questions per client</source>
+            </segment>
+        </unit>
+        <unit id="settings.description.solrChatbot.rateLimit.requests">
+            <segment>
+                <source>Questions one IP address may ask within the interval.</source>
+            </segment>
+        </unit>
+        <unit id="settings.solrChatbot.rateLimit.interval">
+            <segment>
+                <source>Interval</source>
+            </segment>
+        </unit>
+        <unit id="settings.description.solrChatbot.rateLimit.interval">
+            <segment>
+                <source>Seconds of the sliding window of the rate limit.</source>
+            </segment>
+        </unit>
     </file>
 </xliff>

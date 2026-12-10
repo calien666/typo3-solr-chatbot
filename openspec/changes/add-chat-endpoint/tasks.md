@@ -2,8 +2,9 @@
 
 ## 1. Configuration
 
-- [ ] 1.1 Site settings: chat model, system prompt, "no answer" text, maximum question length, maximum history
-      turns, rate limit, Ollama timeout; extend `ChatbotConfiguration` with unit tests first
+- [x] 1.1 Site settings: chat model, system prompt, "no answer" text, maximum question length, maximum history
+      turns, rate limit, Ollama timeout; `ChatConfigurationFactory` building a `ChatConfiguration`, with unit tests
+      first
 
 ## 2. Prompt and stream building (unit tested)
 
