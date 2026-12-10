@@ -23,3 +23,8 @@ parameters:
 
   treatPhpDocTypesAsCertain: false
   reportUnmatchedIgnoredErrors: true
+
+  typo3:
+    # Request attributes set by EXT:solr, which the TYPO3 extension of PHPStan does not know.
+    requestGetAttributeMapping:
+      solr.indexingInstructions: ApacheSolrForTypo3\Solr\IndexQueue\IndexingInstructions|null

@@ -31,14 +31,15 @@ trait WireMockTrait
     }
 
     /**
+     * @param string $matcher WireMock's URL matcher: "url" compares path and query, "urlPath" the path only
      * @return list<array{body: string, loggedDate: int}>
      */
-    private function findRequests(string $method, string $url): array
+    private function findRequests(string $method, string $url, string $matcher = 'url'): array
     {
         $response = $this->get(RequestFactory::class)->request(getenv('MOCK_BASE_URL') . '/__admin/requests/find', 'POST', [
             'json' => [
                 'method' => $method,
-                'url' => $url,
+                $matcher => $url,
             ],
         ]);
         $decoded = json_decode((string)$response->getBody(), true, 512, JSON_THROW_ON_ERROR);
