@@ -2,11 +2,13 @@
 
 ## 1. Extension skeleton
 
-- [ ] 1.1 Decide the composer vendor name; create `composer.json` (`typo3/cms-core ^14.3`,
-      `apache-solr-for-typo3/solr ^14.0`, PSR-4 autoload, dev requirements for testing and analysis)
-- [ ] 1.2 Create `ext_emconf.php` with constraints matching `composer.json` (no `strict_types`, no `autoload`)
-- [ ] 1.3 Add `LICENSE`, `.editorconfig`, `.gitignore`, `Configuration/Services.yaml` with folder-based registration
-- [ ] 1.4 Add the empty site set `Configuration/Sets/SolrChatbot/` (`config.yaml`, `settings.definitions.yaml`)
+- [x] 1.1 Create `composer.json` for `calien/solr-chatbot` (`extra.typo3/cms.extension-key` `solr_chatbot`,
+      `typo3/cms-core ^14.3`, `apache-solr-for-typo3/solr ^14.0`, PSR-4 autoload, dev requirements for testing
+      and analysis)
+- [x] 1.2 Put the classic-mode metadata into `composer.json` instead of an `ext_emconf.php` (title in
+      `description`, `extra.typo3/cms.version`, `providesPackages` object); a unit test guards it
+- [x] 1.3 Add `LICENSE`, `.editorconfig`, `.gitignore`, `Configuration/Services.yaml` with folder-based registration
+- [x] 1.4 Add the empty site set `Configuration/Sets/SolrChatbot/` (`config.yaml`, `settings.definitions.yaml`)
 - [ ] 1.5 Add `README.md`, `INTEGRATOR.md`, `DEVELOPER.md` and the `Documentation/` skeleton
 
 ## 2. Test runner

@@ -1,0 +1,4 @@
+name: calien/solr-chatbot
+label: 'Solr Chatbot'
+dependencies:
+  - apache-solr-for-typo3/solr
