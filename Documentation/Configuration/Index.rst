@@ -28,6 +28,11 @@ the :file:`settings.yaml` of the site:
         minimumLength: 200
         maximumLength: 1500
         overlap: 150
+      retrieval:
+        resultCount: 5
+        vectorTopK: 20
+        rankConstant: 60
+        minimumScore: 0
 
 After changing a setting of this page, reindex the site, see :ref:`indexing-reindex`.
 
@@ -147,3 +152,41 @@ Chunking
 
     Number of characters at the end of a part that the next part of the same content element repeats, so a split
     does not cut a statement off from its context. At least 0 and less than half the maximum length.
+
+Retrieval
+=========
+
+For every question a lexical and a vector query search the chunks of the current site and language that the
+visitor may see. Reciprocal Rank Fusion merges both result lists by rank.
+
+..  confval:: solrChatbot.retrieval.resultCount
+    :name: solrChatbot-retrieval-resultCount
+    :type: int
+    :default: `5`
+
+    Number of chunks given to the chat model for one question, best first. More chunks give the model more context
+    and make the prompt longer.
+
+..  confval:: solrChatbot.retrieval.vectorTopK
+    :name: solrChatbot-retrieval-vectorTopK
+    :type: int
+    :default: `20`
+
+    Number of chunks each of the two queries returns before they are merged. At least
+    :confval:`solrChatbot-retrieval-resultCount`.
+
+..  confval:: solrChatbot.retrieval.rankConstant
+    :name: solrChatbot-retrieval-rankConstant
+    :type: int
+    :default: `60`
+
+    The constant k of Reciprocal Rank Fusion, which scores a chunk 1 / (k + rank) for every query that finds it. At
+    least 1. Smaller values favour the top ranks of each query more strongly.
+
+..  confval:: solrChatbot.retrieval.minimumScore
+    :name: solrChatbot-retrieval-minimumScore
+    :type: number
+    :default: `0`
+
+    Chunks with a lower merged score are dropped. `0` keeps every chunk. With the default rank constant, a chunk
+    that only one query ranks first scores 1 / 61, about 0.016; a higher minimum drops every chunk that only one query finds.
