@@ -8,8 +8,8 @@
 
 ## 2. Configuration
 
-- [ ] 2.1 Site settings: chatbot enabled, content element selector, minimum and maximum chunk length, overlap;
-      extend `ChatbotConfiguration` with unit tests first
+- [x] 2.1 Site settings: chatbot enabled, content element id pattern, minimum and maximum chunk length, overlap;
+      unit tests first, then `ChunkingConfiguration` (readonly DTO) and its factory
 
 ## 3. Chunk building (unit tested)
 
