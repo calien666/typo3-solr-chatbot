@@ -2,19 +2,19 @@
 
 ## 1. Feasibility
 
-- [ ] 1.1 Integration test against Solr 10.0: whether `vector:[* TO *]` counts the chunks with a vector; record the
+- [x] 1.1 Integration test against Solr 10.0: whether `vector:[* TO *]` counts the chunks with a vector; record the
       outcome in `design.md`
 
 ## 2. Solr reads
 
-- [ ] 2.1 Functional tests against WireMock for the page view queries (page documents, chunks per page document,
+- [x] 2.1 Functional tests against WireMock for the page view queries (page documents, chunks per page document,
       pagination, row limits), then `IndexOverviewClient` and its DTOs
-- [ ] 2.2 Functional tests against WireMock for the site counts and the paginated list, then the site view reads
+- [x] 2.2 Functional tests against WireMock for the site counts and the paginated list, then the site view reads
 
 ## 3. Module
 
-- [ ] 3.1 Functional test that the module is registered below `searchbackend`, then `Configuration/Backend/Modules.php`
-- [ ] 3.2 Functional tests for the controller (page view, site view, no page access, page not indexed), then the
+- [x] 3.1 Functional test that the module is registered below `searchbackend`, then `Configuration/Backend/Modules.php`
+- [x] 3.2 Functional tests for the controller (page view, site view, no page access, page not indexed), then the
       controller, templates and labels
 - [ ] 3.3 Functional test, then the link from `ChunkCoverageStatus` to the module
 

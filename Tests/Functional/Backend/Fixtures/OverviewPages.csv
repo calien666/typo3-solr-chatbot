@@ -1,0 +1,7 @@
+"pages",,,,,,,
+,"uid","pid","sorting","doktype","is_siteroot","slug","title"
+,2,1,256,1,0,"/contracts","Contracts"
+"be_users",,,,,
+,"uid","pid","username","admin","deleted"
+,1,0,"admin",1,0
+,2,0,"editor",0,0

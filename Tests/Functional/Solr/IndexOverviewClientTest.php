@@ -73,7 +73,7 @@ final class IndexOverviewClientTest extends AbstractFunctionalTestCase
 
         $this->assertSame(51, $list->total);
         $this->assertSame(2, $list->page);
-        $this->assertSame(2, $list->pageCount());
+        $this->assertSame(2, $list->pageCount);
         $this->assertSame('c11', $list->chunks[0]->anchor);
         $this->assertSame('Contracts › Notice period', $list->chunks[0]->title);
         $this->assertSame(12, $list->chunks[0]->length);

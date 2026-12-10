@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:2.0" version="2.0" srcLang="en">
+    <file id="solr_chatbot-module">
+        <unit id="title">
+            <segment>
+                <source>Chatbot chunks</source>
+            </segment>
+        </unit>
+        <unit id="short_description">
+            <segment>
+                <source>Chunks indexed for the chatbot</source>
+            </segment>
+        </unit>
+        <unit id="description">
+            <segment>
+                <source>Shows the page documents and chunks of a page, and the chunk coverage of a site.</source>
+            </segment>
+        </unit>
+        <unit id="noPage">
+            <segment>
+                <source>Select a page in the page tree.</source>
+            </segment>
+        </unit>
+        <unit id="noSite">
+            <segment>
+                <source>The selected page belongs to no site.</source>
+            </segment>
+        </unit>
+        <unit id="noCore">
+            <segment>
+                <source>No Solr core is configured for the language %s.</source>
+            </segment>
+        </unit>
+        <unit id="solrError">
+            <segment>
+                <source>Solr could not be read: %s</source>
+            </segment>
+        </unit>
+        <unit id="language">
+            <segment>
+                <source>Language</source>
+            </segment>
+        </unit>
+        <unit id="page.heading">
+            <segment>
+                <source>Page %s in core %s</source>
+            </segment>
+        </unit>
+        <unit id="page.notIndexed">
+            <segment>
+                <source>The page is not indexed in the language %s.</source>
+            </segment>
+        </unit>
+        <unit id="page.document">
+            <segment>
+                <source>Page document %s</source>
+            </segment>
+        </unit>
+        <unit id="page.access">
+            <segment>
+                <source>Access</source>
+            </segment>
+        </unit>
+        <unit id="page.url">
+            <segment>
+                <source>URL</source>
+            </segment>
+        </unit>
+        <unit id="page.noChunks">
+            <segment>
+                <source>This page document has no chunks. Check that solrChatbot.chunking.elementAttribute and solrChatbot.chunking.elementPattern match the content elements of the site, then reindex the page.</source>
+            </segment>
+        </unit>
+        <unit id="chunks.count">
+            <segment>
+                <source>%d chunks</source>
+            </segment>
+        </unit>
+        <unit id="chunks.anchor">
+            <segment>
+                <source>Anchor</source>
+            </segment>
+        </unit>
+        <unit id="chunks.title">
+            <segment>
+                <source>Heading path</source>
+            </segment>
+        </unit>
+        <unit id="chunks.length">
+            <segment>
+                <source>Characters</source>
+            </segment>
+        </unit>
+        <unit id="site.heading">
+            <segment>
+                <source>Chunk coverage of site %s</source>
+            </segment>
+        </unit>
+        <unit id="site.core">
+            <segment>
+                <source>Core</source>
+            </segment>
+        </unit>
+        <unit id="site.pageDocuments">
+            <segment>
+                <source>Page documents</source>
+            </segment>
+        </unit>
+        <unit id="site.chunks">
+            <segment>
+                <source>Chunks</source>
+            </segment>
+        </unit>
+        <unit id="site.pagesWithoutChunks">
+            <segment>
+                <source>Page documents without chunks</source>
+            </segment>
+        </unit>
+        <unit id="site.listHeading">
+            <segment>
+                <source>Page documents without chunks in core %s</source>
+            </segment>
+        </unit>
+        <unit id="site.listEmpty">
+            <segment>
+                <source>Every page document has chunks.</source>
+            </segment>
+        </unit>
+        <unit id="site.uid">
+            <segment>
+                <source>Page</source>
+            </segment>
+        </unit>
+        <unit id="site.title">
+            <segment>
+                <source>Title</source>
+            </segment>
+        </unit>
+        <unit id="pagination.previous">
+            <segment>
+                <source>Previous</source>
+            </segment>
+        </unit>
+        <unit id="pagination.next">
+            <segment>
+                <source>Next</source>
+            </segment>
+        </unit>
+        <unit id="pagination.position">
+            <segment>
+                <source>Page %d of %d</source>
+            </segment>
+        </unit>
+    </file>
+</xliff>
