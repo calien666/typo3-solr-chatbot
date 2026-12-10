@@ -57,7 +57,7 @@ final class ChunkDocumentFactory
             $document->setField('pageTitle_stringS', $pageTitle);
             $document->setField('title', $headingPath !== '' ? $headingPath : $pageTitle);
             $document->setField('content', $chunk->text);
-            $document->setField('url', $pageUrl . '#' . $chunk->anchor);
+            $document->setField('url', $chunk->anchor === '' ? $pageUrl : $pageUrl . '#' . $chunk->anchor);
             $document->setField('vectorContent', implode(' › ', [$pageTitle, ...$chunk->headingPath]) . ': ' . $chunk->text);
             $documents[] = $document;
         }
