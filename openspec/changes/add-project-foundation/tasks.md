@@ -19,7 +19,7 @@
       `failOnNotice` and `failOnRisky`; prove both suites run with one placeholder test each
 - [ ] 2.3 Add the integrity suites (`checkExceptionCodes`, `checkBom`, `checkIntegrityXliff`, `checkRst`,
       `checkTestMethodsPrefix`, `lintTypoScript`) and prove each fails on a deliberately broken sample
-- [ ] 2.4 Add the shared WireMock container and `MOCK_BASE_URL` for functional tests; prove a sample test skips
+- [x] 2.4 Add the shared WireMock container and `MOCK_BASE_URL` for functional tests; prove a sample test skips
       without it and passes with it
 - [ ] 2.5 Add the `npm`, `npmInstall`, `lintJs` and `buildJs` suites (`tsc` 1:1, no bundler)
 - [ ] 2.6 Add `renderDocumentation` (`--fail-on-log`)
