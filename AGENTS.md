@@ -196,6 +196,16 @@ One default run proves very little. Say which lanes ran; a skipped lane is repor
 - **Before asserting that a core or EXT:solr API exists, is deprecated or was removed, check the installed source
   and the core changelog** (`vendor/typo3/cms-core/Documentation/Changelog/`), not memory.
 
+### Backend modules
+
+- Plain PSR-7 controllers with `#[AsController]`, registered in `Configuration/Backend/Modules.php`, rendered with
+  `ModuleTemplateFactory` and the core `Module` layout, with a docheader. No Extbase and no TypoScript in the
+  backend.
+- Reads through `QueryBuilder` or the extension's Solr clients, writes through `DataHandler`; records are edited in
+  FormEngine (`record_edit`) with a `returnUrl`, never in custom forms.
+- Core components and CSS classes only; no custom styles where the backend has a component.
+- Every Solr query of a module is bounded (`rows`) and paginated.
+
 ### Packaging
 
 - The extension must work in **classic mode**. It depends on nothing but TYPO3 core and EXT:solr; adding a
