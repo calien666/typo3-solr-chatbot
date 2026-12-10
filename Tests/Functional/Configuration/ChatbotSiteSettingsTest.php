@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Calien\SolrChatbot\Tests\Functional\Configuration;
 
 use Calien\SolrChatbot\Configuration\ChatbotConfigurationFactory;
+use Calien\SolrChatbot\Configuration\ChatConfigurationFactory;
 use Calien\SolrChatbot\Configuration\ChunkingConfigurationFactory;
 use Calien\SolrChatbot\Configuration\RetrievalConfigurationFactory;
 use Calien\SolrChatbot\Domain\ContentElementDetection;
@@ -92,5 +93,22 @@ final class ChatbotSiteSettingsTest extends AbstractFunctionalTestCase
         $this->assertSame(0.0, $configuration->minimumScore);
         $this->assertSame(60, $configuration->rankConstant);
         $this->assertSame(20, $configuration->vectorTopK);
+    }
+
+    #[Test]
+    public function siteSetProvidesChatDefaults(): void
+    {
+        $settings = $this->get(SiteSettingsFactory::class)->composeSettings([], ['calien/solr-chatbot']);
+
+        $configuration = $this->get(ChatConfigurationFactory::class)->fromSiteSettings($settings);
+
+        $this->assertSame('qwen3', $configuration->model);
+        $this->assertStringContainsString('website', $configuration->systemPrompt);
+        $this->assertSame('', $configuration->noAnswerText);
+        $this->assertSame(500, $configuration->maximumQuestionLength);
+        $this->assertSame(6, $configuration->maximumHistoryTurns);
+        $this->assertSame(60, $configuration->timeout);
+        $this->assertSame(10, $configuration->rateLimit);
+        $this->assertSame(60, $configuration->rateLimitInterval);
     }
 }
