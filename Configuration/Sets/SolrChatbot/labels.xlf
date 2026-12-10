@@ -6,5 +6,35 @@
                 <source>Solr Chatbot</source>
             </segment>
         </unit>
+        <unit id="categories.solrChatbot">
+            <segment>
+                <source>Solr Chatbot</source>
+            </segment>
+        </unit>
+        <unit id="categories.solrChatbot.ollama">
+            <segment>
+                <source>Ollama</source>
+            </segment>
+        </unit>
+        <unit id="settings.solrChatbot.ollama.url">
+            <segment>
+                <source>Ollama URL</source>
+            </segment>
+        </unit>
+        <unit id="settings.description.solrChatbot.ollama.url">
+            <segment>
+                <source>Base URL of the Ollama server as Solr reaches it, without /v1, for example http://ollama:11434.</source>
+            </segment>
+        </unit>
+        <unit id="settings.solrChatbot.ollama.embeddingModel">
+            <segment>
+                <source>Embedding model</source>
+            </segment>
+        </unit>
+        <unit id="settings.description.solrChatbot.ollama.embeddingModel">
+            <segment>
+                <source>Ollama model that turns chunks and questions into vectors. Its dimension must match solr.vector.dimension (768 by default). Changing it requires uploading the model again and a full reindex.</source>
+            </segment>
+        </unit>
     </file>
 </xliff>
