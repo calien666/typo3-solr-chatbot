@@ -1,0 +1,63 @@
+# Spec Delta
+
+## Purpose
+
+A dependency-free JavaScript module that talks to the chat endpoint, so integrators can build any user interface
+on top of it without the default widget.
+
+## ADDED Requirements
+
+### Requirement: No runtime dependencies
+
+The client SHALL be a single ES module without runtime dependencies on any library.
+
+#### Scenario: Import in a plain page
+
+- **WHEN** a page imports the client module with `<script type="module">` and no other script
+- **THEN** the client can send a question and receive an answer
+
+### Requirement: Asking a question
+
+The client SHALL send a question together with the stored history to the configured endpoint URL and emit an event
+for every object of the response stream.
+
+#### Scenario: Streamed answer
+
+- **WHEN** the endpoint streams three `token` objects, one `sources` object and `done`
+- **THEN** the client emits three `token` events in order, one `sources` event and one `done` event
+
+#### Scenario: Stream split across network chunks
+
+- **WHEN** a JSON line of the stream arrives split across two network chunks
+- **THEN** the client emits exactly one event for that line
+
+### Requirement: Conversation history
+
+The client SHALL keep the conversation in `sessionStorage`, send at most the configured number of recent turns
+with each question, and allow clearing the conversation.
+
+#### Scenario: Follow-up question
+
+- **WHEN** a visitor asks a second question after a completed answer
+- **THEN** the request contains the first question and its answer as history
+
+#### Scenario: Clearing
+
+- **WHEN** the conversation is cleared
+- **THEN** the next request contains an empty history
+
+### Requirement: Errors and cancellation
+
+The client SHALL emit an `error` event for HTTP errors (including 400, 404, 429 with the `Retry-After` value) and
+stream `error` objects, and SHALL allow cancelling a running request.
+
+#### Scenario: Rate limited
+
+- **WHEN** the endpoint answers with status 429 and `Retry-After: 30`
+- **THEN** the client emits an `error` event with the code `rate_limited` and the retry delay 30
+
+#### Scenario: Cancel
+
+- **WHEN** a running request is cancelled
+- **THEN** the request is aborted, no further `token` events are emitted and the partial answer is not stored in
+  the history

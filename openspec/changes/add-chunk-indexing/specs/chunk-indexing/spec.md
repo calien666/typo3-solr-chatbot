@@ -1,0 +1,124 @@
+# Spec Delta
+
+## Purpose
+
+Create, update and remove chatbot chunks in the Solr index together with the pages they come from, one or more
+chunks per content element.
+
+## ADDED Requirements
+
+### Requirement: Chunks are created while EXT:solr indexes a page
+
+When EXT:solr indexes a page of a site with the chatbot enabled, the system SHALL add chunk documents for the
+content elements rendered inside the page's `TYPO3SEARCH_begin`/`TYPO3SEARCH_end` markers.
+
+#### Scenario: Page with three text elements
+
+- **WHEN** a page with three content elements of sufficient length is indexed
+- **THEN** the index contains the page document and three chunk documents for this page and language
+
+#### Scenario: Content outside the search markers
+
+- **WHEN** a content element is rendered outside the `TYPO3SEARCH_begin`/`TYPO3SEARCH_end` markers
+- **THEN** no chunk is created for it
+
+#### Scenario: Chatbot disabled for the site
+
+- **WHEN** a page of a site with the chatbot disabled is indexed
+- **THEN** no chunk documents are added
+
+### Requirement: Chunks inherit visibility from their page
+
+Every chunk document SHALL carry the same `type`, `uid`, `siteHash`, language, `access` and rootline as the page
+document it was created from.
+
+#### Scenario: Access-restricted page
+
+- **WHEN** a page restricted to a frontend user group is indexed
+- **THEN** each of its chunk documents has the same `access` value as the page document
+
+#### Scenario: Translated page
+
+- **WHEN** the German translation of a page is indexed
+- **THEN** its chunk documents are written to the German core with the German page document's language
+
+### Requirement: Chunk document content
+
+Every chunk document SHALL carry `isChatbotChunk_boolS:true`, the anchor of its content element in
+`chunkAnchor_stringS`, the heading path in `title`, the chunk text in `content`, the page URL plus anchor, and a
+`vectorContent` of the form "page title › heading path: text".
+
+#### Scenario: Content element with a heading
+
+- **WHEN** content element 42 with the heading "Notice period" on the page "Contracts" is chunked
+- **THEN** the chunk has `chunkAnchor_stringS` `c42`, a URL ending in `#c42` and a `vectorContent` starting with
+  "Contracts › Notice period:"
+
+### Requirement: Chunk sizing
+
+The system SHALL merge content elements shorter than the configured minimum length into the preceding chunk and
+split content elements longer than the configured maximum length at headings, then at paragraphs, with the
+configured overlap.
+
+#### Scenario: Very short element
+
+- **WHEN** a content element contains only a heading shorter than the minimum length
+- **THEN** its text is appended to the preceding chunk and no separate chunk is created
+
+#### Scenario: Very long element
+
+- **WHEN** a content element exceeds the maximum length and contains two subheadings
+- **THEN** it is split at the subheadings into chunks that each stay within the maximum length
+
+#### Scenario: Nested content elements
+
+- **WHEN** a container element holds two child content elements with text
+- **THEN** one chunk per child is created and each heading path includes the container's heading
+
+### Requirement: Stale chunks are removed
+
+The system SHALL remove all existing chunks of a page and language before writing the chunks of a new indexing run
+of that page, and chunks SHALL be removed together with their page by EXT:solr's garbage collection.
+
+#### Scenario: Content element deleted
+
+- **WHEN** a content element is deleted and its page is indexed again
+- **THEN** the index no longer contains a chunk with that content element's anchor
+
+#### Scenario: Page deleted
+
+- **WHEN** a page is deleted
+- **THEN** the index contains no chunk documents of that page
+
+### Requirement: Pages are not embedded
+
+The system SHALL remove `vectorContent` from page documents of sites with the chatbot enabled, so that only chunks
+are sent to the embedding model.
+
+#### Scenario: Indexing a page
+
+- **WHEN** a page is indexed
+- **THEN** the page document has no `vectorContent` field and its chunk documents have one
+
+### Requirement: Chunks stay out of the site search
+
+The regular site search, its suggestions and its facets SHALL never return chunk documents.
+
+#### Scenario: Search term matching a chunk
+
+- **WHEN** a visitor searches for a term that occurs in a page and in its chunks
+- **THEN** the result list contains the page document only
+
+#### Scenario: Suggestions
+
+- **WHEN** a visitor types into the search field
+- **THEN** no suggestion is derived from chunk documents
+
+### Requirement: Indexing survives chunking failures
+
+A failure while building chunks SHALL NOT prevent the page document from being indexed.
+
+#### Scenario: Unparseable markup
+
+- **WHEN** the captured HTML of a page cannot be parsed
+- **THEN** the page document is indexed, no chunks are added for this run and an error is logged with the page uid

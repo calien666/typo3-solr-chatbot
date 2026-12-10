@@ -1,0 +1,47 @@
+# Design
+
+## Context
+
+`SolrIndexingMiddleware::handlePageIndexing()` renders the page in a frontend sub-request, builds the page document
+and dispatches `AfterPageDocumentIsCreatedForIndexingEvent`, `BeforePageDocumentIsProcessedForIndexingEvent`
+(`addDocuments()`) and `BeforeDocumentsAreIndexedEvent`. None of the events carries the rendered HTML.
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- Chunks built from exactly the HTML a visitor of the page sees, including plugin output.
+- Chunks that can never outlive or out-permission their page.
+
+**Non-Goals:**
+
+- Re-rendering content elements individually.
+- Chunking non-page records.
+
+## Decisions
+
+- **Capturing the HTML with an inner middleware.** `IndexingResponseCaptureMiddleware` runs after
+  `apache-solr-for-typo3/indexing` and before `typo3/cms-frontend/content-length-headers`, only for requests with
+  `solr.indexingInstructions` and the action `indexPage`. It stores the response body in the runtime cache for the
+  listener on `BeforePageDocumentIsProcessedForIndexingEvent`.
+- **Content element detection by selector.** Default: elements with an `id` matching `c<uid>` as rendered by
+  fluid_styled_content; configurable for site packages with other markup. Nested content elements (containers)
+  produce chunks for the innermost elements that contain text; the container's heading becomes part of the
+  heading path.
+- **Sizing.** Elements below a minimum length are appended to the previous chunk of the same page; elements above a
+  maximum length are split at headings, then paragraphs, with a configurable overlap.
+- **Document identity.** `id` = page document id + `/chunk/<n>`; `type`, `uid`, `siteHash`, language, `access`,
+  `url` and rootline are copied from the page document, so EXT:solr's garbage collection removes chunks with their
+  page.
+- **Stale chunks.** Before the documents are written, all chunks with the same page `uid`, `siteHash` and language
+  are deleted by query, so removed content elements disappear on the next indexing run.
+- **Failure isolation.** A failure while building chunks is logged and leaves the page document untouched; the page
+  is still indexed.
+
+## Risks / Trade-offs
+
+- Site packages that do not render `id="c<uid>"` produce no chunks until the selector is configured → status check
+  in the reports module lists pages without chunks.
+- More documents per core: index size and HNSW memory grow with the number of chunks (measured in
+  `add-embedding-model-setup`, task 1.3).
+- Suggest and facets may not honour the search filter → verified by tests; if not, the spec is updated.

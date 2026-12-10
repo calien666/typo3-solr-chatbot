@@ -1,0 +1,31 @@
+schema: spec-driven
+
+context: |
+  TYPO3 extension typo3-solr-chatbot (extension key solr_chatbot). AGENTS.md in the repository root is binding.
+  Write all artifacts in English.
+  Targets: TYPO3 14.3 only, EXT:solr ^14.0, Apache Solr 10.0.x only (language-models module), Ollama.
+  The extension must install in Composer mode and classic mode: no third-party Composer dependencies,
+  no Composer patches, no shipped or altered Solr configset.
+  Chunks live in the same Solr core as the site search and are marked with isChatbotChunk_boolS:true.
+  The frontend must not depend on any UI framework (no Lit, React, Vue).
+
+rules:
+  proposal:
+    - State what is out of scope.
+    - Name the AGENTS.md rules or external facts (EXT:solr, Solr, Ollama) the change relies on.
+  specs:
+    - Every requirement has at least one scenario.
+    - Access, language and site isolation are stated as requirements wherever content reaches a visitor.
+  tasks:
+    - Every implementation task names the test that proves it; tests are written before the code.
+    - The last task group verifies the AGENTS.md definition of green and archives the change.
+
+operations:
+  apply:
+    guidance:
+      - Check each task in tasks.md in the commit that implements it, together with its tests.
+      - If a requirement turns out to be wrong, update the delta spec first and explain why in the commit.
+  archive:
+    guidance:
+      - Archive only when every task is checked and openspec validate <change> --strict passes.
+      - Commit the archived change and the updated openspec/specs together with the completing code.

@@ -1,0 +1,41 @@
+# Tasks
+
+## 1. Extension skeleton
+
+- [ ] 1.1 Decide the composer vendor name; create `composer.json` (`typo3/cms-core ^14.3`,
+      `apache-solr-for-typo3/solr ^14.0`, PSR-4 autoload, dev requirements for testing and analysis)
+- [ ] 1.2 Create `ext_emconf.php` with constraints matching `composer.json` (no `strict_types`, no `autoload`)
+- [ ] 1.3 Add `LICENSE`, `.editorconfig`, `.gitignore`, `Configuration/Services.yaml` with folder-based registration
+- [ ] 1.4 Add the empty site set `Configuration/Sets/SolrChatbot/` (`config.yaml`, `settings.definitions.yaml`)
+- [ ] 1.5 Add `README.md`, `INTEGRATOR.md`, `DEVELOPER.md` and the `Documentation/` skeleton
+
+## 2. Test runner
+
+- [ ] 2.1 Create `Build/Scripts/runTests.sh` with TYPO3 14 only, PHP switch `-p`, DBMS switch `-d`, no TTY
+      requirement, and the code-quality suites (`cgl`, `lintPhp`, `phpstan`, `phpstanGenerateBaseline`)
+- [ ] 2.2 Add PHPUnit configurations for unit and functional tests with `failOnDeprecation`, `failOnWarning`,
+      `failOnNotice` and `failOnRisky`; prove both suites run with one placeholder test each
+- [ ] 2.3 Add the integrity suites (`checkExceptionCodes`, `checkBom`, `checkIntegrityXliff`, `checkRst`,
+      `checkTestMethodsPrefix`, `lintTypoScript`) and prove each fails on a deliberately broken sample
+- [ ] 2.4 Add the shared WireMock container and `MOCK_BASE_URL` for functional tests; prove a sample test skips
+      without it and passes with it
+- [ ] 2.5 Add the `npm`, `npmInstall`, `lintJs` and `buildJs` suites (`tsc` 1:1, no bundler)
+- [ ] 2.6 Add `renderDocumentation` (`--fail-on-log`)
+- [ ] 2.7 Add the `integration` suite: Solr 10.0 with the EXT:solr 14 configset and `language-models` enabled,
+      Ollama with a pinned embedding and chat model; prove a sample test can reach both
+- [ ] 2.8 Add the `acceptance` suite (Playwright) with a minimal TYPO3 instance
+- [ ] 2.9 Add `openspecGate` with a pinned OpenSpec CLI; prove it fails for an unarchived change whose tasks are
+      all checked, for an archived change with unchecked tasks and for an invalid spec, and passes otherwise
+
+## 3. Continuous integration
+
+- [ ] 3.1 Add GitHub Actions workflows for every lane of the AGENTS.md definition of green, including the PHP and
+      DBMS matrix
+- [ ] 3.2 Add the built-assets check (fresh `buildJs`, then fail on `git status --porcelain` differences)
+- [ ] 3.3 Run `openspecGate` on every pull request against `main` as a required check
+
+## 4. Completion
+
+- [ ] 4.1 All lanes of the AGENTS.md definition of green pass in CI
+- [ ] 4.2 `openspec validate add-project-foundation --strict` passes
+- [ ] 4.3 Archive with `openspec archive add-project-foundation --yes --skip-specs` and commit the result

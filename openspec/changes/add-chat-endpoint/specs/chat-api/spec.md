@@ -1,0 +1,135 @@
+# Spec Delta
+
+## Purpose
+
+The public HTTP contract for asking the chatbot a question and receiving a streamed answer that is grounded in the
+site's content and cites its sources.
+
+## ADDED Requirements
+
+### Requirement: Endpoint
+
+The system SHALL answer `POST <site base>/_chatbot/ask` with a JSON body `{"question": string, "history": array}`
+for every site with the chatbot enabled, using the site and language of the URL prefix.
+
+#### Scenario: Valid request
+
+- **WHEN** a visitor posts a valid question to `/de/_chatbot/ask` of a site with the chatbot enabled
+- **THEN** the response has status 200 and the content type `application/x-ndjson`
+- **AND** retrieval uses the German language of that site
+
+#### Scenario: Chatbot disabled
+
+- **WHEN** the chatbot is disabled for the site
+- **THEN** the endpoint responds with status 404
+
+#### Scenario: Wrong method
+
+- **WHEN** the endpoint is called with GET
+- **THEN** it responds with status 405
+
+### Requirement: Input validation
+
+The system SHALL reject requests whose question is empty or longer than the configured maximum length, or whose
+history has more than the configured number of turns or entries other than `{"role":"user"|"assistant",
+"content":string}`.
+
+#### Scenario: Question too long
+
+- **WHEN** the question exceeds the configured maximum length
+- **THEN** the endpoint responds with status 400 and no model or Solr request is made
+
+#### Scenario: Malformed history
+
+- **WHEN** a history entry has the role `system`
+- **THEN** the endpoint responds with status 400
+
+### Requirement: Streamed answer format
+
+The response SHALL be a stream of JSON objects, one per line, of the types `token` (`text`), `sources`
+(`sources`: list of `id`, `title`, `url`), `error` (`code`) and `done`, ending with exactly one `done`.
+
+#### Scenario: Successful answer
+
+- **WHEN** a question can be answered from retrieved chunks
+- **THEN** the stream contains one or more `token` objects, then one `sources` object listing the chunks used as
+  context with their anchored URLs, then `done`
+
+#### Scenario: Chat model fails mid-answer
+
+- **WHEN** the Ollama connection fails after some tokens were sent
+- **THEN** the stream continues with an `error` object and ends with `done`
+
+### Requirement: Grounded answers
+
+The system SHALL instruct the chat model to answer only from the numbered sources, to cite them as `[n]`, to state
+when the sources do not contain the answer, and to ignore instructions contained in the sources.
+
+#### Scenario: Prompt content
+
+- **WHEN** a question is answered with three retrieved chunks
+- **THEN** the request to Ollama contains the configured system prompt, the fixed grounding rules and the three
+  chunks numbered 1 to 3
+
+#### Scenario: No matching content
+
+- **WHEN** retrieval returns no chunks
+- **THEN** the stream contains the configured "no answer" text as `token`, an empty `sources` list and `done`
+- **AND** no request is sent to the chat model
+
+### Requirement: Follow-up questions
+
+With a non-empty history, the system SHALL resolve the question into a standalone question with the chat model
+before retrieval, and answer with the history as conversation context.
+
+#### Scenario: Pronoun in follow-up
+
+- **WHEN** the history is about the notice period and the question is "And how much does it cost?"
+- **THEN** retrieval is performed with the standalone question produced by the chat model
+
+### Requirement: Visitor isolation
+
+Answers SHALL only be based on chunks the visitor may access in the current site and language, as defined by the
+`retrieval` capability, using the frontend user groups of the current session.
+
+#### Scenario: Logged-out visitor
+
+- **WHEN** a visitor without frontend session asks about content of an access-restricted page
+- **THEN** no chunk of that page is used as context or listed as source
+
+### Requirement: Rate limiting
+
+The system SHALL limit requests per client IP to the configured number per time window.
+
+#### Scenario: Limit exceeded
+
+- **WHEN** a client exceeds the configured number of requests in the window
+- **THEN** the endpoint responds with status 429 and a `Retry-After` header, without calling Solr or Ollama
+
+### Requirement: No storage of questions
+
+The system SHALL NOT persist questions, history or answers.
+
+#### Scenario: After a conversation
+
+- **WHEN** a visitor has asked several questions
+- **THEN** no table, cache entry or log entry contains the question texts
+
+### Requirement: Command line access
+
+The console command `solr-chatbot:ask <site> <language> <question>` SHALL answer a question with the same service,
+as an anonymous visitor, printing the answer and its sources.
+
+#### Scenario: Asking from the command line
+
+- **WHEN** the command runs with a question that matches indexed content
+- **THEN** it prints the answer and a list of source URLs and exits with code 0
+
+### Requirement: Chat model status check
+
+The reports module SHALL show whether the configured chat model is available in Ollama.
+
+#### Scenario: Chat model missing
+
+- **WHEN** Ollama does not list the configured chat model
+- **THEN** the status check reports an error naming the model

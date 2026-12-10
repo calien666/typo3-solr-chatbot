@@ -1,0 +1,43 @@
+# Tasks
+
+## 1. Feasibility (blocks all further tasks)
+
+- [ ] 1.1 Integration test: upload an `OpenAiEmbeddingModel` definition pointing at Ollama `/v1` to a Solr 10.0
+      core with the EXT:solr 14 configset, index a document through the `textToVector` chain, assert a `vector`
+      of the expected length
+- [ ] 1.2 Integration test: a TypoScript condition applies `query.type = 1` only to the indexing sub-request;
+      assert that indexing sends `update.chain=textToVector` and the site search runs with `query.type = 0`.
+      If this fails, stop and update the spec after the maintainer's decision
+- [ ] 1.3 Measure the index and memory growth for a sample site and record it in `DEVELOPER.md`
+
+## 2. Configuration
+
+- [ ] 2.1 Site settings `solrChatbot.ollama.url` and `solrChatbot.ollama.embeddingModel` in the site set
+- [ ] 2.2 Unit tests, then `ChatbotConfiguration` (readonly DTO) and its factory reading the site settings
+
+## 3. Model definition and upload
+
+- [ ] 3.1 Unit tests for the model definition factory (scenarios "Definition from site settings", "Trailing slash")
+- [ ] 3.2 Implement the model definition factory
+- [ ] 3.3 Functional tests against WireMock for `solr-chatbot:model:upload` (two cores, replace, missing model store)
+- [ ] 3.4 Implement the model store client and the command
+
+## 4. Status checks
+
+- [ ] 4.1 Functional tests against WireMock for each status scenario
+- [ ] 4.2 Implement the status provider for the reports module
+
+## 5. Indexing configuration
+
+- [ ] 5.1 TypoScript in the site set that enables the vector chain for indexing only, covered by the test of 1.2
+
+## 6. Documentation
+
+- [ ] 6.1 `INTEGRATOR.md` and `Documentation/`: enabling the Solr module, choosing an embedding model,
+      `solr.vector.dimension`, running the upload command, reindexing
+
+## 7. Completion
+
+- [ ] 7.1 All lanes of the AGENTS.md definition of green pass, including `integration`
+- [ ] 7.2 `openspec validate add-embedding-model-setup --strict` passes
+- [ ] 7.3 Archive with `openspec archive add-embedding-model-setup --yes` and commit the result
