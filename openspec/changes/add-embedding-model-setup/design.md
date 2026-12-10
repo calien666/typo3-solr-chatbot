@@ -39,8 +39,8 @@
   embedding model or URL always takes effect. A changed embedding model requires a full reindex; the command says
   so in its output.
 - **The extension writes its documents through the chain itself.** `VectorDocumentWriter` sends documents with
-  `update.chain=textToVector` through the Solarium client of EXT:solr's write service for the core
-  (`SolrConnection::getWriteService()->getClient()`), so host, path and credentials come from the EXT:solr site
+  `update.chain=textToVector` to the write endpoint of EXT:solr's connection for the core
+  (`SolrConnection::getEndpoint('write')`), so host, path and credentials come from the EXT:solr site
   configuration. `query.type` stays untouched, EXT:solr writes pages without the chain, and only the extension's
   documents (the chunks of change `add-chunk-indexing`) are embedded. A TypoScript condition was proven to work only
   through the internal request described above and was rejected by the maintainer.

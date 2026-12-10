@@ -6,11 +6,13 @@ namespace Calien\SolrChatbot\Solr;
 
 use ApacheSolrForTypo3\Solr\ConnectionManager;
 use ApacheSolrForTypo3\Solr\Domain\Site\SiteRepository;
+use ApacheSolrForTypo3\Solr\NoSolrConnectionFoundException;
+use ApacheSolrForTypo3\Solr\System\Solr\SolrConnection;
 use Calien\SolrChatbot\Domain\SolrCore;
 use TYPO3\CMS\Core\Site\Entity\Site;
 
 /**
- * Lists the Solr cores of all languages of a site, each core once.
+ * Finds the Solr cores of a site through EXT:solr's write connections.
  */
 final readonly class SolrCoreResolver
 {
@@ -20,7 +22,7 @@ final readonly class SolrCoreResolver
     ) {}
 
     /**
-     * @return list<SolrCore>
+     * @return list<SolrCore> The cores of all languages, each core once
      */
     public function forSite(Site $site): array
     {
@@ -30,16 +32,34 @@ final readonly class SolrCoreResolver
         }
         $cores = [];
         foreach ($this->connectionManager->getConnectionsBySite($solrSite) as $connection) {
-            $endpoint = $connection->getEndpoint('write');
-            $authentication = $endpoint->getAuthentication();
-            $cores[$endpoint->getCoreBaseUri()] = new SolrCore(
-                name: (string)$endpoint->getCore(),
-                coreUri: $endpoint->getCoreBaseUri(),
-                solrUri: $endpoint->getV1BaseUri(),
-                username: (string)($authentication['username'] ?? ''),
-                password: (string)($authentication['password'] ?? ''),
-            );
+            $core = $this->fromConnection($connection);
+            $cores[$core->coreUri] = $core;
         }
         return array_values($cores);
+    }
+
+    /**
+     * @return SolrCore|null The core of the language, null when the language has no Solr connection
+     */
+    public function forSiteLanguage(Site $site, int $languageId): ?SolrCore
+    {
+        try {
+            return $this->fromConnection($this->connectionManager->getConnectionByTypo3Site($site, $languageId));
+        } catch (NoSolrConnectionFoundException) {
+            return null;
+        }
+    }
+
+    private function fromConnection(SolrConnection $connection): SolrCore
+    {
+        $endpoint = $connection->getEndpoint('write');
+        $authentication = $endpoint->getAuthentication();
+        return new SolrCore(
+            name: (string)$endpoint->getCore(),
+            coreUri: $endpoint->getCoreBaseUri(),
+            solrUri: $endpoint->getV1BaseUri(),
+            username: (string)($authentication['username'] ?? ''),
+            password: (string)($authentication['password'] ?? ''),
+        );
     }
 }

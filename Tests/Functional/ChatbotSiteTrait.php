@@ -30,13 +30,16 @@ trait ChatbotSiteTrait
         ],
     ];
 
-    private function writeChatbotSite(string $ollamaUrl): void
+    /**
+     * @param array<non-empty-string, mixed> $solrConnection Additional solr_* keys of the site configuration
+     */
+    private function writeChatbotSite(string $ollamaUrl, array $solrConnection = []): void
     {
         $this->importCSVDataSet(__DIR__ . '/Fixtures/ChatbotSite.csv');
         $mock = parse_url((string)getenv('MOCK_BASE_URL'));
         $this->writeSiteConfiguration(
             'chatbot',
-            $this->buildSiteConfiguration(1, 'http://localhost/', 'Home', [
+            $this->buildSiteConfiguration(1, 'http://localhost/', 'Home', array_merge([
                 'dependencies' => [
                     'calien/solr-chatbot',
                 ],
@@ -52,7 +55,7 @@ trait ChatbotSiteTrait
                 'solr_scheme_read' => 'http',
                 'solr_host_read' => $mock['host'] ?? '',
                 'solr_port_read' => $mock['port'] ?? 80,
-            ]),
+            ], $solrConnection)),
             [
                 array_merge($this->buildDefaultLanguageConfiguration('EN', '/'), [
                     'solr_core_read' => 'core_en',
