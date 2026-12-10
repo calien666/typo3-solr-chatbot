@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Calien\SolrChatbot\Tests\Unit\Indexing;
 
+use Calien\SolrChatbot\Domain\ChunkingConfiguration;
+use Calien\SolrChatbot\Domain\ContentElementDetection;
 use Calien\SolrChatbot\Domain\ContentElementText;
 use Calien\SolrChatbot\Indexing\ChunkExtractor;
 use PHPUnit\Framework\Attributes\Test;
@@ -11,12 +13,10 @@ use PHPUnit\Framework\TestCase;
 
 final class ChunkExtractorTest extends TestCase
 {
-    private const FLUID_STYLED_CONTENT = '/^c[0-9]+$/';
-
     #[Test]
     public function contentElementsInsideTheSearchMarkersAreExtracted(): void
     {
-        $elements = (new ChunkExtractor())->extract($this->fixture('FluidStyledContent.html'), self::FLUID_STYLED_CONTENT);
+        $elements = (new ChunkExtractor())->extract($this->fixture('FluidStyledContent.html'), self::configuration());
 
         $this->assertSame(
             [
@@ -51,9 +51,146 @@ final class ChunkExtractorTest extends TestCase
     }
 
     #[Test]
+    public function elementsWithFrameNoneAndTranslatedElementsAreExtracted(): void
+    {
+        $elements = (new ChunkExtractor())->extract($this->fixture('FrameNone.html'), self::configuration());
+
+        $this->assertSame(
+            [
+                [
+                    'anchor' => 'c11',
+                    'headingPath' => ['Notice period'],
+                    'blocks' => [
+                        ['heading', 'Notice period'],
+                        ['text', 'The notice period of the contract is three months to the end of a quarter.'],
+                    ],
+                ],
+                [
+                    'anchor' => 'c12',
+                    'headingPath' => ['Documents'],
+                    'blocks' => [
+                        ['heading', 'Documents'],
+                        ['text', 'Contract'],
+                        ['text', 'Terms and conditions'],
+                    ],
+                ],
+                [
+                    'anchor' => 'c13',
+                    'headingPath' => ['Questions?'],
+                    'blocks' => [
+                        ['heading', 'Questions?'],
+                        ['text', 'Call us from Monday to Friday.'],
+                    ],
+                ],
+            ],
+            $this->normalize($elements)
+        );
+    }
+
+    #[Test]
+    public function containerHoldsElementsOfBothFrameVariants(): void
+    {
+        $elements = (new ChunkExtractor())->extract($this->fixture('ContainerFrameVariants.html'), self::configuration());
+
+        $this->assertSame(
+            [
+                [
+                    'anchor' => 'c21',
+                    'headingPath' => ['Contracts overview', 'Notice period'],
+                    'blocks' => [
+                        ['heading', 'Notice period'],
+                        ['text', 'Three months to the end of a quarter.'],
+                    ],
+                ],
+                [
+                    'anchor' => 'c22',
+                    'headingPath' => ['Contracts overview'],
+                    'blocks' => [
+                        ['text', 'Contracts run for one year.'],
+                    ],
+                ],
+            ],
+            $this->normalize($elements)
+        );
+    }
+
+    #[Test]
+    public function wrapperDetectionIgnoresAnchors(): void
+    {
+        $elements = (new ChunkExtractor())->extract($this->fixture('FrameNone.html'), self::configuration(detection: ContentElementDetection::Wrapper));
+
+        $this->assertSame(['c13'], array_map(static fn(ContentElementText $element): string => $element->anchor, $elements));
+        $this->assertSame('Call us from Monday to Friday.', $elements[0]->blocks[1]->text);
+    }
+
+    #[Test]
+    public function anchorDetectionReadsTheSiblingsAfterEveryMatchingElement(): void
+    {
+        $html = '<body><span id="c1">Intro</span><p>First text.</p><span id="c2"></span><p>Second text.</p></body>';
+
+        $elements = (new ChunkExtractor())->extract($html, self::configuration(detection: ContentElementDetection::Anchor));
+
+        $this->assertSame(
+            [
+                [
+                    'anchor' => 'c1',
+                    'headingPath' => [],
+                    'blocks' => [
+                        ['text', 'Intro'],
+                        ['text', 'First text.'],
+                    ],
+                ],
+                [
+                    'anchor' => 'c2',
+                    'headingPath' => [],
+                    'blocks' => [
+                        ['text', 'Second text.'],
+                    ],
+                ],
+            ],
+            $this->normalize($elements)
+        );
+    }
+
+    #[Test]
+    public function elementsMarkedByADataAttributeLinkOnlyToMatchingIds(): void
+    {
+        $elements = (new ChunkExtractor())->extract($this->fixture('DataAttributes.html'), self::configuration(detection: ContentElementDetection::Wrapper, elementAttribute: 'data-ce'));
+
+        $this->assertSame(
+            [
+                [
+                    'anchor' => '',
+                    'headingPath' => ['Prices'],
+                    'blocks' => [
+                        ['heading', 'Prices'],
+                        ['text', 'A contract costs ten euros a month.'],
+                    ],
+                ],
+                [
+                    'anchor' => 'c8',
+                    'headingPath' => [],
+                    'blocks' => [
+                        ['text', 'Discounts apply to members of the club.'],
+                    ],
+                ],
+            ],
+            $this->normalize($elements)
+        );
+    }
+
+    #[Test]
+    public function eachClassNameIsMatchedOnItsOwn(): void
+    {
+        $elements = (new ChunkExtractor())->extract($this->fixture('DataAttributes.html'), self::configuration(detection: ContentElementDetection::Wrapper, elementAttribute: 'class', elementPattern: '/^ce-[0-9]+$/'));
+
+        $this->assertSame(['Prices', 'Discounts apply to members of the club.'], array_map(static fn(ContentElementText $element): string => $element->blocks[0]->text, $elements));
+    }
+
+    #[Test]
     public function nestedContentElementsCarryTheHeadingOfTheirContainer(): void
     {
-        $elements = (new ChunkExtractor())->extract($this->fixture('Containers.html'), self::FLUID_STYLED_CONTENT);
+        $elements = (new ChunkExtractor())->extract($this->fixture('Containers.html'), self::configuration());
 
         $this->assertSame(
             [
@@ -80,7 +217,7 @@ final class ChunkExtractorTest extends TestCase
     #[Test]
     public function brokenMarkupIsExtractedAsABrowserWouldRenderIt(): void
     {
-        $elements = (new ChunkExtractor())->extract($this->fixture('BrokenMarkup.html'), self::FLUID_STYLED_CONTENT);
+        $elements = (new ChunkExtractor())->extract($this->fixture('BrokenMarkup.html'), self::configuration());
 
         $this->assertSame(
             [
@@ -108,7 +245,7 @@ final class ChunkExtractorTest extends TestCase
     #[Test]
     public function pageWithoutSearchMarkersIsReadCompletely(): void
     {
-        $elements = (new ChunkExtractor())->extract($this->fixture('WithoutMarkers.html'), '/^content-[0-9]+$/');
+        $elements = (new ChunkExtractor())->extract($this->fixture('WithoutMarkers.html'), self::configuration(elementPattern: '/^content-[0-9]+$/'));
 
         $this->assertSame(
             [
@@ -128,9 +265,17 @@ final class ChunkExtractorTest extends TestCase
     #[Test]
     public function pageWithoutMatchingElementsYieldsNothing(): void
     {
-        $elements = (new ChunkExtractor())->extract($this->fixture('WithoutMarkers.html'), self::FLUID_STYLED_CONTENT);
+        $elements = (new ChunkExtractor())->extract($this->fixture('WithoutMarkers.html'), self::configuration());
 
         $this->assertSame([], $elements);
+    }
+
+    private static function configuration(
+        ContentElementDetection $detection = ContentElementDetection::Auto,
+        string $elementAttribute = 'id',
+        string $elementPattern = '/^c[0-9]+$/',
+    ): ChunkingConfiguration {
+        return new ChunkingConfiguration(true, $detection, $elementAttribute, $elementPattern, false, 20, 1500, 150);
     }
 
     private function fixture(string $name): string

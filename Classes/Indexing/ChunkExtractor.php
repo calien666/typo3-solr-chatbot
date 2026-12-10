@@ -4,50 +4,182 @@ declare(strict_types=1);
 
 namespace Calien\SolrChatbot\Indexing;
 
+use Calien\SolrChatbot\Domain\ChunkingConfiguration;
+use Calien\SolrChatbot\Domain\ContentElementDetection;
 use Calien\SolrChatbot\Domain\ContentElementText;
 use Calien\SolrChatbot\Domain\TextBlock;
 use Masterminds\HTML5;
 
 /**
  * Reads the text of the content elements of a rendered page, the way a browser parses the HTML. Only the parts
- * between the TYPO3SEARCH_begin and TYPO3SEARCH_end markers count, or the whole page if it has no markers. A
- * content element is every element whose id matches the given pattern; elements containing other content
- * elements are containers, whose heading becomes part of the heading path of their children.
+ * between the TYPO3SEARCH_begin and TYPO3SEARCH_end markers count, or the whole page if it has no markers.
+ *
+ * An element matches when the configured attribute matches the configured pattern. A matching element with content
+ * is a wrapper around a content element; an empty one is an anchor whose content element runs over its following
+ * siblings up to the next sibling that is or contains a content element. Anchors at the start of a wrapper, like the
+ * anchor of a translated element, belong to that wrapper, and anchors directly after an anchor belong to it. Wrappers
+ * containing other content elements are containers, whose heading becomes part of the heading path of their children.
  */
 final class ChunkExtractor
 {
     private const HEADINGS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
     private const BLOCKS = ['p', 'li', 'dt', 'dd', 'blockquote', 'pre', 'td', 'th', 'caption', 'figcaption', 'address'];
     private const IGNORED = ['script', 'style', 'noscript', 'template', 'svg', 'head'];
+    private const WRAPPER = 'wrapper';
+    private const ANCHOR = 'anchor';
 
     /**
      * @return list<ContentElementText>
      */
-    public function extract(string $html, string $elementIdPattern): array
+    public function extract(string $html, ChunkingConfiguration $configuration): array
     {
         $document = (new HTML5(['disable_html_ns' => true]))->loadHTML($this->searchableHtml($html));
-        $elements = [];
+        $all = [];
         foreach ($document->getElementsByTagName('*') as $element) {
-            if (preg_match($elementIdPattern, $element->getAttribute('id')) === 1) {
-                $elements[] = $element;
-            }
+            $all[] = $element;
         }
+        $boundaries = $this->boundaries($all, $configuration);
         $texts = [];
-        foreach ($elements as $element) {
-            $blocks = [];
-            $buffer = '';
-            $this->collect($element, $elementIdPattern, $blocks, $buffer);
-            $this->flush($blocks, $buffer);
-            if ($blocks === [] || ($this->isContainer($element, $elementIdPattern) && count($blocks) === 1 && $blocks[0]->isHeading)) {
+        foreach ($all as $position => $element) {
+            if (!isset($boundaries[$element])) {
                 continue;
             }
-            $texts[] = new ContentElementText(
-                $element->getAttribute('id'),
-                $this->headingPath($element, $elementIdPattern, $blocks),
-                $blocks,
-            );
+            $text = $this->text($element, $boundaries, $configuration, array_slice($all, 0, $position));
+            if ($text !== null) {
+                $texts[] = $text;
+            }
         }
         return $texts;
+    }
+
+    /**
+     * @param \SplObjectStorage<\DOMElement, string> $boundaries
+     * @param list<\DOMElement> $preceding All elements before the start element, in document order
+     */
+    private function text(\DOMElement $start, \SplObjectStorage $boundaries, ChunkingConfiguration $configuration, array $preceding): ?ContentElementText
+    {
+        $blocks = [];
+        $buffer = '';
+        $continue = $this->collect($start->childNodes, $boundaries, $blocks, $buffer);
+        if ($continue && $boundaries[$start] === self::ANCHOR) {
+            $this->collect($this->extent($start, $boundaries), $boundaries, $blocks, $buffer);
+        }
+        $this->flush($blocks, $buffer);
+        $isContainer = $boundaries[$start] === self::WRAPPER && $this->containsBoundary($start, $boundaries);
+        if ($blocks === [] || ($isContainer && count($blocks) === 1 && $blocks[0]->isHeading)) {
+            return null;
+        }
+        return new ContentElementText(
+            $this->linkAnchor($start, $configuration, $preceding),
+            $this->headingPath($start, $boundaries, $blocks),
+            $blocks,
+        );
+    }
+
+    /**
+     * Finds the elements that start a content element, mapped to WRAPPER or ANCHOR.
+     *
+     * @param list<\DOMElement> $elements In document order
+     * @return \SplObjectStorage<\DOMElement, string>
+     */
+    private function boundaries(array $elements, ChunkingConfiguration $configuration): \SplObjectStorage
+    {
+        /** @var \SplObjectStorage<\DOMElement, string> $boundaries */
+        $boundaries = new \SplObjectStorage();
+        foreach ($elements as $element) {
+            if (!$this->matches($element, $configuration)) {
+                continue;
+            }
+            $isEmpty = $this->isEmpty($element);
+            if ($configuration->detection === ContentElementDetection::Wrapper && $isEmpty) {
+                continue;
+            }
+            if ($configuration->detection === ContentElementDetection::Anchor || $isEmpty) {
+                if (!$this->belongsToPrecedingStart($element, $boundaries)) {
+                    $boundaries[$element] = self::ANCHOR;
+                }
+                continue;
+            }
+            $boundaries[$element] = self::WRAPPER;
+        }
+        return $boundaries;
+    }
+
+    private function matches(\DOMElement $element, ChunkingConfiguration $configuration): bool
+    {
+        $value = $element->getAttribute($configuration->elementAttribute);
+        if ($value === '') {
+            return false;
+        }
+        $candidates = $configuration->elementAttribute === 'class' ? (preg_split('/\s+/', trim($value)) ?: []) : [$value];
+        foreach ($candidates as $candidate) {
+            if (preg_match($configuration->elementPattern, $candidate) === 1) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private function isEmpty(\DOMElement $element): bool
+    {
+        foreach ($element->childNodes as $child) {
+            if ($child instanceof \DOMElement || ($child instanceof \DOMText && trim($child->data) !== '')) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * An anchor belongs to a preceding start when only whitespace and empty elements stand before it in its parent,
+     * and either one of them is an anchor or the parent is a wrapper.
+     *
+     * @param \SplObjectStorage<\DOMElement, string> $boundaries
+     */
+    private function belongsToPrecedingStart(\DOMElement $anchor, \SplObjectStorage $boundaries): bool
+    {
+        for ($sibling = $anchor->previousSibling; $sibling !== null; $sibling = $sibling->previousSibling) {
+            if ($sibling instanceof \DOMText && trim($sibling->data) === '') {
+                continue;
+            }
+            if (!$sibling instanceof \DOMElement || !$this->isEmpty($sibling)) {
+                return false;
+            }
+            if (isset($boundaries[$sibling]) && $boundaries[$sibling] === self::ANCHOR) {
+                return true;
+            }
+        }
+        $parent = $anchor->parentNode;
+        return $parent instanceof \DOMElement && isset($boundaries[$parent]) && $boundaries[$parent] === self::WRAPPER;
+    }
+
+    /**
+     * @param \SplObjectStorage<\DOMElement, string> $boundaries
+     * @return list<\DOMNode> The siblings after the anchor up to the next sibling that is or contains a content element
+     */
+    private function extent(\DOMElement $anchor, \SplObjectStorage $boundaries): array
+    {
+        $nodes = [];
+        for ($sibling = $anchor->nextSibling; $sibling !== null; $sibling = $sibling->nextSibling) {
+            if ($sibling instanceof \DOMElement && (isset($boundaries[$sibling]) || $this->containsBoundary($sibling, $boundaries))) {
+                break;
+            }
+            $nodes[] = $sibling;
+        }
+        return $nodes;
+    }
+
+    /**
+     * @param \SplObjectStorage<\DOMElement, string> $boundaries
+     */
+    private function containsBoundary(\DOMElement $element, \SplObjectStorage $boundaries): bool
+    {
+        foreach ($element->getElementsByTagName('*') as $descendant) {
+            if (isset($boundaries[$descendant])) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private function searchableHtml(string $html): string
@@ -59,14 +191,17 @@ final class ChunkExtractor
     }
 
     /**
-     * Walks the element without descending into nested content elements, turning headings and block elements
-     * into text blocks and collecting loose text in the buffer.
+     * Turns headings and block elements into text blocks and collects loose text in the buffer. A nested wrapper is
+     * skipped; a nested anchor ends the collection, because everything after it belongs to that anchor's element.
      *
+     * @param iterable<\DOMNode> $nodes
+     * @param \SplObjectStorage<\DOMElement, string> $boundaries
      * @param list<TextBlock> $blocks
+     * @return bool false when a nested anchor ended the collection
      */
-    private function collect(\DOMNode $node, string $elementIdPattern, array &$blocks, string &$buffer): void
+    private function collect(iterable $nodes, \SplObjectStorage $boundaries, array &$blocks, string &$buffer): bool
     {
-        foreach ($node->childNodes as $child) {
+        foreach ($nodes as $child) {
             if ($child instanceof \DOMText) {
                 $buffer .= $child->data;
                 continue;
@@ -74,9 +209,12 @@ final class ChunkExtractor
             if (!$child instanceof \DOMElement || in_array($child->tagName, self::IGNORED, true)) {
                 continue;
             }
-            if (preg_match($elementIdPattern, $child->getAttribute('id')) === 1) {
+            if (isset($boundaries[$child])) {
                 $this->flush($blocks, $buffer);
                 $buffer = '';
+                if ($boundaries[$child] === self::ANCHOR) {
+                    return false;
+                }
                 continue;
             }
             $isHeading = in_array($child->tagName, self::HEADINGS, true);
@@ -86,12 +224,16 @@ final class ChunkExtractor
                 $this->flush($blocks, $this->textOf($child), $isHeading);
                 continue;
             }
-            $this->collect($child, $elementIdPattern, $blocks, $buffer);
+            $continue = $this->collect($child->childNodes, $boundaries, $blocks, $buffer);
             if ($child->tagName === 'br' || $child->tagName === 'div') {
                 $this->flush($blocks, $buffer);
                 $buffer = '';
             }
+            if (!$continue) {
+                return false;
+            }
         }
+        return true;
     }
 
     /**
@@ -118,26 +260,33 @@ final class ChunkExtractor
         return $text;
     }
 
-    private function isContainer(\DOMElement $element, string $elementIdPattern): bool
+    /**
+     * The id of the start element, else of the nearest element before it, each only if it matches the pattern.
+     *
+     * @param list<\DOMElement> $preceding
+     */
+    private function linkAnchor(\DOMElement $start, ChunkingConfiguration $configuration, array $preceding): string
     {
-        foreach ($element->getElementsByTagName('*') as $descendant) {
-            if (preg_match($elementIdPattern, $descendant->getAttribute('id')) === 1) {
-                return true;
+        foreach ([$start, ...array_reverse($preceding)] as $element) {
+            $id = $element->getAttribute('id');
+            if ($id !== '' && preg_match($configuration->elementPattern, $id) === 1) {
+                return $id;
             }
         }
-        return false;
+        return '';
     }
 
     /**
+     * @param \SplObjectStorage<\DOMElement, string> $boundaries
      * @param list<TextBlock> $blocks
      * @return list<string>
      */
-    private function headingPath(\DOMElement $element, string $elementIdPattern, array $blocks): array
+    private function headingPath(\DOMElement $start, \SplObjectStorage $boundaries, array $blocks): array
     {
         $path = [];
-        for ($ancestor = $element->parentNode; $ancestor instanceof \DOMElement; $ancestor = $ancestor->parentNode) {
-            if (preg_match($elementIdPattern, $ancestor->getAttribute('id')) === 1) {
-                $heading = $this->ownHeading($ancestor, $elementIdPattern);
+        for ($ancestor = $start->parentNode; $ancestor instanceof \DOMElement; $ancestor = $ancestor->parentNode) {
+            if (isset($boundaries[$ancestor]) && $boundaries[$ancestor] === self::WRAPPER) {
+                $heading = $this->ownHeading($ancestor, $boundaries);
                 if ($heading !== null) {
                     array_unshift($path, $heading);
                 }
@@ -149,11 +298,14 @@ final class ChunkExtractor
         return $path;
     }
 
-    private function ownHeading(\DOMElement $container, string $elementIdPattern): ?string
+    /**
+     * @param \SplObjectStorage<\DOMElement, string> $boundaries
+     */
+    private function ownHeading(\DOMElement $container, \SplObjectStorage $boundaries): ?string
     {
         $blocks = [];
         $buffer = '';
-        $this->collect($container, $elementIdPattern, $blocks, $buffer);
+        $this->collect($container->childNodes, $boundaries, $blocks, $buffer);
         foreach ($blocks as $block) {
             if ($block->isHeading) {
                 return $block->text;
