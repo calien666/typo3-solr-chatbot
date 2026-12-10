@@ -1,0 +1,17 @@
+"pages",,,,,,,,,,,
+,"uid","pid","tstamp","sorting","doktype","is_siteroot","slug","title","sys_language_uid","l10n_parent","fe_group"
+,1,0,1765000000,256,1,1,"/","Home",0,0,""
+,2,1,1765000000,256,1,0,"/contracts","Contracts",0,0,""
+,3,1,1765000000,256,1,0,"/vertraege","Verträge",1,2,""
+,4,1,1765000000,512,1,0,"/members","Members",0,0,"1"
+"fe_groups",,,
+,"uid","pid","title"
+,1,1,"Members"
+"tt_content",,,,,,,,,,
+,"uid","pid","sorting","sys_language_uid","l18n_parent","fe_group","CType","header","bodytext","deleted"
+,11,2,256,0,0,"","text","Notice period","The notice period of the contract is three months to the end of a quarter.",0
+,12,2,512,0,0,"1","text","Member discount","Members of the club pay a reduced annual fee of forty euros.",0
+,13,2,768,0,0,"","text","Documents","Bring the signed contract and the terms and conditions to the appointment.",0
+,21,2,256,1,11,"","text","Kündigungsfrist","Die Kündigungsfrist des Vertrags beträgt drei Monate zum Quartalsende.",0
+,23,2,768,1,13,"","text","Unterlagen","Bringen Sie den unterschriebenen Vertrag und die Geschäftsbedingungen mit.",0
+,41,4,256,0,0,"","text","Member meeting","The annual member meeting takes place in the club house every spring.",0
