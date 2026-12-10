@@ -4,33 +4,18 @@ declare(strict_types=1);
 
 namespace Calien\SolrChatbot\Tests\Functional\Command;
 
-use ApacheSolrForTypo3\Solr\System\Cache\TwoLevelCache;
-use ApacheSolrForTypo3\Solr\System\Util\SiteUtility;
 use Calien\SolrChatbot\Command\UploadModelCommand;
 use Calien\SolrChatbot\Tests\Functional\AbstractFunctionalTestCase;
+use Calien\SolrChatbot\Tests\Functional\ChatbotSiteTrait;
+use Calien\SolrChatbot\Tests\Functional\WireMockTrait;
 use PHPUnit\Framework\Attributes\Test;
-use SBUERK\TYPO3\Testing\SiteHandling\SiteBasedTestTrait;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
-use TYPO3\CMS\Core\Http\RequestFactory;
-use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 final class UploadModelCommandTest extends AbstractFunctionalTestCase
 {
-    use SiteBasedTestTrait;
-
-    protected const LANGUAGE_PRESETS = [
-        'EN' => [
-            'id' => 0,
-            'title' => 'English',
-            'locale' => 'en_US.UTF-8',
-        ],
-        'DE' => [
-            'id' => 1,
-            'title' => 'Deutsch',
-            'locale' => 'de_DE.UTF-8',
-        ],
-    ];
+    use ChatbotSiteTrait;
+    use WireMockTrait;
 
     protected function setUp(): void
     {
@@ -38,43 +23,13 @@ final class UploadModelCommandTest extends AbstractFunctionalTestCase
         if ((string)getenv('MOCK_BASE_URL') === '') {
             $this->markTestSkipped('MOCK_BASE_URL is not set; run the suite through Build/Scripts/runTests.sh.');
         }
-        $this->get(RequestFactory::class)->request(getenv('MOCK_BASE_URL') . '/__admin/reset', 'POST');
-        $this->importCSVDataSet(__DIR__ . '/Fixtures/Site.csv');
-        $mock = parse_url((string)getenv('MOCK_BASE_URL'));
-        $this->writeSiteConfiguration(
-            'chatbot',
-            $this->buildSiteConfiguration(1, 'http://localhost/', 'Home', [
-                'dependencies' => [
-                    'calien/solr-chatbot',
-                ],
-                'settings' => [
-                    'solrChatbot' => [
-                        'ollama' => [
-                            'url' => 'http://ollama:11434',
-                            'embeddingModel' => 'embeddinggemma',
-                        ],
-                    ],
-                ],
-                'solr_enabled_read' => true,
-                'solr_scheme_read' => 'http',
-                'solr_host_read' => $mock['host'] ?? '',
-                'solr_port_read' => $mock['port'] ?? 80,
-            ]),
-            [
-                array_merge($this->buildDefaultLanguageConfiguration('EN', '/'), [
-                    'solr_core_read' => 'core_en',
-                ]),
-                array_merge($this->buildLanguageConfiguration('DE', '/de/'), [
-                    'solr_core_read' => 'core_de',
-                ]),
-            ]
-        );
+        $this->resetWireMock();
+        $this->writeChatbotSite('http://ollama:11434');
     }
 
     protected function tearDown(): void
     {
-        GeneralUtility::makeInstance(TwoLevelCache::class, 'runtime')->flush();
-        SiteUtility::reset();
+        $this->resetSolrCaches();
         parent::tearDown();
     }
 
@@ -210,44 +165,5 @@ final class UploadModelCommandTest extends AbstractFunctionalTestCase
         ], [
             'status' => 200,
         ]);
-    }
-
-    /**
-     * @param array<string, mixed> $request
-     * @param array<string, mixed> $response
-     */
-    private function stub(array $request, array $response): void
-    {
-        $this->get(RequestFactory::class)->request(getenv('MOCK_BASE_URL') . '/__admin/mappings', 'POST', [
-            'json' => [
-                'request' => $request,
-                'response' => $response,
-            ],
-        ]);
-    }
-
-    /**
-     * @return list<array{body: string, loggedDate: int}>
-     */
-    private function findRequests(string $method, string $url): array
-    {
-        $response = $this->get(RequestFactory::class)->request(getenv('MOCK_BASE_URL') . '/__admin/requests/find', 'POST', [
-            'json' => [
-                'method' => $method,
-                'url' => $url,
-            ],
-        ]);
-        $decoded = json_decode((string)$response->getBody(), true, 512, JSON_THROW_ON_ERROR);
-        $this->assertIsArray($decoded);
-        $this->assertIsArray($decoded['requests']);
-        $requests = [];
-        foreach ($decoded['requests'] as $request) {
-            $this->assertIsArray($request);
-            $requests[] = [
-                'body' => (string)($request['body'] ?? ''),
-                'loggedDate' => (int)($request['loggedDate'] ?? 0),
-            ];
-        }
-        return $requests;
     }
 }

@@ -24,8 +24,8 @@
 
 ## 4. Status checks
 
-- [ ] 4.1 Functional tests against WireMock for each status scenario
-- [ ] 4.2 Implement the status provider for the reports module
+- [x] 4.1 Functional tests against WireMock for each status scenario
+- [x] 4.2 Implement the status provider for the reports module
 
 ## 5. Vector document writer
 

@@ -9,3 +9,7 @@ services:
     exclude:
       - '../Classes/Domain/*'
       - '../Classes/Exception/*'
+
+  # Only collected by the reports module's tagged iterator.
+  Calien\SolrChatbot\Report\EmbeddingSetupStatus:
+    public: true
