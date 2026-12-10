@@ -53,6 +53,23 @@ no chunk, with up to five of their URLs. It informs when some pages have none, w
 plugin or images, and warns when at most a tenth of the pages have chunks: then the content elements of the site
 package are not detected.
 
+.. _indexing-overview:
+
+Chunk overview
+==============
+
+The backend module :guilabel:`Apache Solr > Chatbot chunks` shows what was indexed for the chatbot. Select a page in
+the page tree and a language in the docheader. The module only reads from Solr.
+
+*   For the selected page, it lists every page document in the core of the language, one per combination of frontend
+    user groups that sees different content, with its access value and its chunks: link anchor, heading path and
+    number of characters.
+*   A page document without chunks names the settings for content element detection, see :ref:`indexing-markup`.
+*   For a site root page, it additionally counts per Solr core the page documents, the chunks and the page documents
+    without chunks, and lists the page documents without chunks of the selected language.
+
+The chunk status in the reports module links to this overview.
+
 .. _indexing-reindex:
 
 Reindexing
