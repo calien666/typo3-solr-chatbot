@@ -32,8 +32,10 @@ trait ChatbotSiteTrait
 
     /**
      * @param array<non-empty-string, mixed> $solrConnection Additional solr_* keys of the site configuration
+     * @param array<int, array<non-empty-string, mixed>> $languageSolrConnections solr_* keys per language id, which
+     *                                                                         take precedence over the site's
      */
-    private function writeChatbotSite(string $ollamaUrl, array $solrConnection = []): void
+    private function writeChatbotSite(string $ollamaUrl, array $solrConnection = [], array $languageSolrConnections = []): void
     {
         $this->importCSVDataSet(__DIR__ . '/Fixtures/ChatbotSite.csv');
         $mock = parse_url((string)getenv('MOCK_BASE_URL'));
@@ -59,10 +61,10 @@ trait ChatbotSiteTrait
             [
                 array_merge($this->buildDefaultLanguageConfiguration('EN', '/'), [
                     'solr_core_read' => 'core_en',
-                ]),
+                ], $languageSolrConnections[0] ?? []),
                 array_merge($this->buildLanguageConfiguration('DE', '/de/'), [
                     'solr_core_read' => 'core_de',
-                ]),
+                ], $languageSolrConnections[1] ?? []),
             ]
         );
     }

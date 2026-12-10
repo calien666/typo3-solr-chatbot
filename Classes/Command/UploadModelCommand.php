@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Calien\SolrChatbot\Command;
 
 use Calien\SolrChatbot\Configuration\ChatbotConfigurationFactory;
+use Calien\SolrChatbot\Exception\CoreWithoutModelException;
 use Calien\SolrChatbot\Exception\ModelStoreNotAvailableException;
 use Calien\SolrChatbot\Exception\ModelUploadFailedException;
+use Calien\SolrChatbot\Exception\SolrCoreNotReachableException;
 use Calien\SolrChatbot\Solr\ModelDefinitionFactory;
 use Calien\SolrChatbot\Solr\ModelStoreClient;
 use Calien\SolrChatbot\Solr\SolrCoreResolver;
@@ -52,7 +54,7 @@ final class UploadModelCommand extends Command
             try {
                 $replaced = $this->modelStoreClient->replaceModel($core, $definition) || $replaced;
                 $io->writeln(sprintf('Uploaded the model %s to Solr core %s.', $definition->modelName, $core->name));
-            } catch (ModelStoreNotAvailableException|ModelUploadFailedException $exception) {
+            } catch (CoreWithoutModelException|ModelStoreNotAvailableException|ModelUploadFailedException|SolrCoreNotReachableException $exception) {
                 $failed = true;
                 $io->error($exception->getMessage());
             }

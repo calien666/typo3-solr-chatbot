@@ -24,7 +24,6 @@ final class UploadModelCommandTest extends AbstractFunctionalTestCase
             $this->markTestSkipped('MOCK_BASE_URL is not set; run the suite through Build/Scripts/runTests.sh.');
         }
         $this->resetWireMock();
-        $this->writeChatbotSite('http://ollama:11434');
     }
 
     protected function tearDown(): void
@@ -36,6 +35,7 @@ final class UploadModelCommandTest extends AbstractFunctionalTestCase
     #[Test]
     public function uploadsTheModelToTheCoresOfAllLanguages(): void
     {
+        $this->writeChatbotSite('http://ollama:11434');
         $this->stubModelStore('core_en', []);
         $this->stubModelStore('core_de', []);
         $this->stubUploadAndReload();
@@ -67,6 +67,7 @@ final class UploadModelCommandTest extends AbstractFunctionalTestCase
     #[Test]
     public function existingModelIsReplaced(): void
     {
+        $this->writeChatbotSite('http://ollama:11434');
         $this->stubModelStore('core_en', [
             [
                 'name' => 'language-models',
@@ -97,6 +98,7 @@ final class UploadModelCommandTest extends AbstractFunctionalTestCase
     #[Test]
     public function missingModelStoreFailsNamingTheCore(): void
     {
+        $this->writeChatbotSite('http://ollama:11434');
         $this->stubModelStore('core_en', []);
         $this->stub([
             'method' => 'GET',
@@ -114,6 +116,92 @@ final class UploadModelCommandTest extends AbstractFunctionalTestCase
         $this->assertSame(Command::FAILURE, $exitCode);
         $this->assertStringContainsString('core_de', $commandTester->getDisplay());
         $this->assertSame([], $this->findRequests('PUT', '/solr/core_de/schema/text-to-vector-model-store'));
+    }
+
+    #[Test]
+    public function unreachableCoreFailsAndTheRemainingCoresAreUploaded(): void
+    {
+        $this->writeChatbotSite('http://ollama:11434', [], [
+            0 => [
+                'solr_port_read' => 1,
+            ],
+        ]);
+        $this->stubModelStore('core_de', []);
+        $this->stubUploadAndReload();
+        $commandTester = new CommandTester($this->get(UploadModelCommand::class));
+
+        $exitCode = $commandTester->execute([
+            'site' => 'chatbot',
+        ]);
+
+        $this->assertSame(Command::FAILURE, $exitCode);
+        $this->assertStringContainsString('core_en', $commandTester->getDisplay());
+        $this->assertCount(1, $this->findRequests('PUT', '/solr/core_de/schema/text-to-vector-model-store'));
+    }
+
+    #[Test]
+    public function refusedUploadAfterRemovingTheOldModelSaysTheCoreHasNoModel(): void
+    {
+        $this->writeChatbotSite('http://ollama:11434');
+        $this->stubExistingModel('core_en');
+        $this->stubModelStore('core_de', []);
+        $this->stubUploadAndReload();
+        $this->stub([
+            'method' => 'PUT',
+            'urlPath' => '/solr/core_en/schema/text-to-vector-model-store',
+        ], [
+            'status' => 500,
+        ]);
+        $commandTester = new CommandTester($this->get(UploadModelCommand::class));
+
+        $exitCode = $commandTester->execute([
+            'site' => 'chatbot',
+        ]);
+
+        $this->assertSame(Command::FAILURE, $exitCode);
+        $display = (string)preg_replace('/\s+/', ' ', $commandTester->getDisplay());
+        $this->assertStringContainsString('Solr core core_en has no model now', $display);
+        $this->assertStringContainsString('upload again', $display);
+        $this->assertCount(1, $this->findRequests('PUT', '/solr/core_de/schema/text-to-vector-model-store'));
+    }
+
+    #[Test]
+    public function unreachableCoreAfterRemovingTheOldModelSaysTheCoreHasNoModel(): void
+    {
+        $this->writeChatbotSite('http://ollama:11434');
+        $this->stubExistingModel('core_en');
+        $this->stubModelStore('core_de', []);
+        $this->stubUploadAndReload();
+        $this->stub([
+            'method' => 'PUT',
+            'urlPath' => '/solr/core_en/schema/text-to-vector-model-store',
+        ], [
+            'fault' => 'CONNECTION_RESET_BY_PEER',
+        ]);
+        $commandTester = new CommandTester($this->get(UploadModelCommand::class));
+
+        $exitCode = $commandTester->execute([
+            'site' => 'chatbot',
+        ]);
+
+        $this->assertSame(Command::FAILURE, $exitCode);
+        $display = (string)preg_replace('/\s+/', ' ', $commandTester->getDisplay());
+        $this->assertStringContainsString('Solr core core_en has no model now', $display);
+        $this->assertStringContainsString('upload again', $display);
+    }
+
+    private function stubExistingModel(string $core): void
+    {
+        $this->stubModelStore($core, [
+            [
+                'name' => 'language-models',
+                'class' => 'dev.langchain4j.model.openai.OpenAiEmbeddingModel',
+                'params' => [
+                    'baseUrl' => 'http://ollama:11434/v1',
+                    'modelName' => 'nomic-embed-text',
+                ],
+            ],
+        ]);
     }
 
     /**
