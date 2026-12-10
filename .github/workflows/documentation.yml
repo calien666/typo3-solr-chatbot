@@ -1,0 +1,24 @@
+name: documentation
+
+# "-b docker": see testcore14.yml.
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  documentation:
+    name: "render documentation"
+    runs-on: ubuntu-26.04
+    steps:
+      - name: "Checkout"
+        uses: actions/checkout@v6
+
+      - name: "Check the headline adornments"
+        run: "Build/Scripts/runTests.sh -b docker -s checkRst"
+
+      - name: "Render the documentation, failing on every warning"
+        run: "Build/Scripts/runTests.sh -b docker -s renderDocumentation"

@@ -97,3 +97,18 @@ stubs by request content and assert outgoing requests through the journal.
 
 The lanes that must have passed before a change is done are listed in section 3 of [AGENTS.md](AGENTS.md). A
 skipped lane is reported as skipped.
+
+### Required checks
+
+GitHub Actions runs every lane, including `openspec gate`, on every pull request. Branch protection is not
+available for the private repository, so no check is enforced by GitHub yet: reviewers check that all lanes passed.
+Once the repository is public, a ruleset for `main` makes these checks required:
+
+- `code quality with core v14`
+- `all tests with core v14 (8.2)`
+- `all tests with core v14 (8.5)`
+- `integration tests with core v14`
+- `acceptance tests with core v14`
+- `lint and build JavaScript`
+- `render documentation`
+- `openspec gate`

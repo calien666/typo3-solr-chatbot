@@ -803,6 +803,11 @@ case ${TEST_SUITE} in
         INTEGRATION_PARAMS="-e SOLR_HOST=solr-${SUFFIX} -e SOLR_PORT=8983 -e OLLAMA_URL=http://ollama-${SUFFIX}:11434 -e OLLAMA_EMBEDDING_MODEL=${OLLAMA_EMBEDDING_MODEL} -e OLLAMA_CHAT_MODEL=${OLLAMA_CHAT_MODEL}"
         ${CONTAINER_BIN} run ${CONTAINER_COMMON_PARAMS} --name integration-${SUFFIX} ${XDEBUG_MODE} -e XDEBUG_CONFIG="${XDEBUG_CONFIG}" ${CONTAINERPARAMS} ${INTEGRATION_PARAMS} ${IMAGE_PHP} .Build/bin/phpunit -c Build/phpunit/IntegrationTests.xml "$@"
         SUITE_EXIT_CODE=$?
+        if [[ ${SUITE_EXIT_CODE} -ne 0 ]]; then
+            mkdir -p "${ROOT_DIR}/.Build/tests/integration-logs"
+            ${CONTAINER_BIN} logs "solr-${SUFFIX}" > "${ROOT_DIR}/.Build/tests/integration-logs/solr.log" 2>&1
+            ${CONTAINER_BIN} logs "ollama-${SUFFIX}" > "${ROOT_DIR}/.Build/tests/integration-logs/ollama.log" 2>&1
+        fi
         ;;
     lintJs)
         COMMAND="[ -e node_modules/.bin/eslint ] || npm ci || exit 1; npm run lint"

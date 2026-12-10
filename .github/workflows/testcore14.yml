@@ -1,0 +1,147 @@
+name: tests core 14
+
+# Every "runTests.sh" call passes "-b docker": rootless podman on the hosted runners cannot resolve the
+# database container by name.
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  schedule:
+    - cron: '0 4 * * 1'
+  workflow_dispatch:
+
+env:
+  COMPOSER_AUTH: '{"github-oauth":{"github.com":"${{ github.token }}"}}'
+
+jobs:
+  code-quality:
+    name: "code quality with core v14"
+    runs-on: ubuntu-26.04
+    steps:
+      - name: "Checkout"
+        uses: actions/checkout@v6
+
+      - name: "Prepare dependencies for TYPO3 v14"
+        run: "Build/Scripts/runTests.sh -b docker -p 8.2 -s composerUpdate"
+
+      - name: "Validate composer.json"
+        run: "Build/Scripts/runTests.sh -b docker -p 8.2 -s composerValidate"
+
+      - name: "Run PHP lint"
+        run: "Build/Scripts/runTests.sh -b docker -p 8.2 -s lintPhp"
+
+      - name: "Validate CGL"
+        run: "Build/Scripts/runTests.sh -b docker -p 8.2 -s cgl -n"
+
+      - name: "Ensure tests methods do not start with \"test\""
+        run: "Build/Scripts/runTests.sh -b docker -p 8.2 -s checkTestMethodsPrefix"
+
+      - name: "Ensure UTF-8 files do not contain BOM"
+        run: "Build/Scripts/runTests.sh -b docker -p 8.2 -s checkBom"
+
+      - name: "Test .xlf files for integrity"
+        run: "Build/Scripts/runTests.sh -b docker -p 8.2 -s checkIntegrityXliff"
+
+      - name: "Find duplicate exception codes"
+        run: "Build/Scripts/runTests.sh -b docker -p 8.2 -s checkExceptionCodes"
+
+      - name: "Lint TypoScript"
+        run: "Build/Scripts/runTests.sh -b docker -p 8.2 -s lintTypoScript"
+
+      - name: "Run PHPStan"
+        run: "Build/Scripts/runTests.sh -b docker -p 8.2 -s phpstan"
+
+  testsuite:
+    name: all tests with core v14
+    runs-on: ubuntu-26.04
+    needs: code-quality
+    strategy:
+      fail-fast: false
+      matrix:
+        php-version: [ '8.2', '8.5' ]
+    steps:
+      - name: "Checkout"
+        uses: actions/checkout@v6
+
+      - name: "Prepare dependencies for TYPO3 v14"
+        run: "Build/Scripts/runTests.sh -b docker -p ${{ matrix.php-version }} -s composerUpdate"
+
+      - name: "Unit"
+        run: "Build/Scripts/runTests.sh -b docker -p ${{ matrix.php-version }} -s unit"
+
+      - name: "Functional SQLite"
+        run: "Build/Scripts/runTests.sh -b docker -p ${{ matrix.php-version }} -s functional -d sqlite"
+
+      - name: "Functional MariaDB 10.4 mysqli"
+        run: "Build/Scripts/runTests.sh -b docker -p ${{ matrix.php-version }} -s functional -d mariadb -a mysqli -i 10.4"
+
+      - name: "Functional MariaDB 10.4 pdo_mysql"
+        run: "Build/Scripts/runTests.sh -b docker -p ${{ matrix.php-version }} -s functional -d mariadb -a pdo_mysql -i 10.4"
+
+      - name: "Functional MySQL 8.0 mysqli"
+        run: "Build/Scripts/runTests.sh -b docker -p ${{ matrix.php-version }} -s functional -d mysql -a mysqli -i 8.0"
+
+      - name: "Functional MySQL 8.0 pdo_mysql"
+        run: "Build/Scripts/runTests.sh -b docker -p ${{ matrix.php-version }} -s functional -d mysql -a pdo_mysql -i 8.0"
+
+      - name: "Functional PostgreSQL 10"
+        run: "Build/Scripts/runTests.sh -b docker -p ${{ matrix.php-version }} -s functional -d postgres -i 10"
+
+  integration:
+    name: integration tests with core v14
+    runs-on: ubuntu-26.04
+    needs: code-quality
+    steps:
+      - name: "Checkout"
+        uses: actions/checkout@v6
+
+      # The key follows the pinned models in runTests.sh, so a changed model is downloaded once.
+      - name: "Cache Ollama models"
+        uses: actions/cache@v5
+        with:
+          path: .Build/.cache/ollama
+          key: ollama-${{ hashFiles('Build/Scripts/runTests.sh') }}
+          restore-keys: ollama-
+
+      - name: "Prepare dependencies for TYPO3 v14"
+        run: "Build/Scripts/runTests.sh -b docker -p 8.5 -s composerUpdate"
+
+      - name: "Integration against Solr 10.0 and Ollama"
+        run: "Build/Scripts/runTests.sh -b docker -p 8.5 -s integration"
+
+      - name: "Upload Solr and Ollama logs"
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: integration-logs-${{ github.run_id }}
+          path: .Build/tests/integration-logs/
+          if-no-files-found: ignore
+          retention-days: 5
+
+  acceptance:
+    name: acceptance tests with core v14
+    runs-on: ubuntu-26.04
+    needs: code-quality
+    steps:
+      - name: "Checkout"
+        uses: actions/checkout@v6
+
+      - name: "Prepare dependencies for TYPO3 v14"
+        run: "Build/Scripts/runTests.sh -b docker -p 8.5 -s composerUpdate"
+
+      - name: "Playwright"
+        run: "Build/Scripts/runTests.sh -b docker -p 8.5 -s acceptance"
+
+      - name: "Upload Playwright report"
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: playwright-report-${{ github.run_id }}
+          path: |
+            .Build/tests/playwright-reports/
+            .Build/tests/playwright-results/
+            .Build/tests/playwright-composer/var/log/
+          if-no-files-found: ignore
+          retention-days: 5
