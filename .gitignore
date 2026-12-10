@@ -1,0 +1,9 @@
+/.Build/
+/Build/node_modules/
+/Build/tests/playwright/.auth/
+/Build/tests/playwright/node_modules/
+/Documentation-GENERATED-temp/
+/composer.lock
+/.idea/
+/.php-cs-fixer.cache
+/var/

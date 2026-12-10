@@ -6,8 +6,9 @@ small it is.
 
 ## 1. What this project is
 
-`typo3-solr-chatbot` (extension key `solr_chatbot`) is a TYPO3 extension that adds a website chatbot answering
-visitor questions from the site's own content (retrieval-augmented generation):
+`typo3-solr-chatbot` (Composer package `calien/solr-chatbot`, extension key `solr_chatbot`) is a TYPO3 extension
+that adds a website chatbot answering visitor questions from the site's own content (retrieval-augmented
+generation):
 
 - During EXT:solr page indexing, every page is additionally split into **chunks** at content element boundaries.
   The chunks live in the **same Solr core** as the regular site search, marked as chatbot chunks.
@@ -124,8 +125,7 @@ One default run proves very little. Say which lanes ran; a skipped lane is repor
 
 ### Static analysis
 
-- No PHPStan ignores in configuration or code. The only standing exception is
-  `'#Variable \$_EXTKEY might not be defined\.#'` for `ext_emconf.php`.
+- No PHPStan ignores in configuration or code.
 - The PHPStan baseline is not a place for fixable errors (missing types, array shapes, unhandled `null`). A new
   baseline entry needs explicit maintainer approval.
 
@@ -141,7 +141,7 @@ One default run proves very little. Say which lanes ran; a skipped lane is repor
 
 ## 4. PHP rules
 
-- `declare(strict_types=1);` in every PHP file except `ext_emconf.php`.
+- `declare(strict_types=1);` in every PHP file.
 - Import every namespaced class and function with `use`. Global classes stay fully qualified (`\Throwable`,
   `\Generator`, `\DateTimeImmutable`); global functions are called without backslash.
 - Non-abstract classes are `final`. Dependencies are injected through the constructor. Abstract classes have no
@@ -191,7 +191,10 @@ One default run proves very little. Say which lanes ran; a skipped lane is repor
 
 - The extension must work in **classic mode**. It depends on nothing but TYPO3 core and EXT:solr; adding a
   third-party Composer dependency requires a change proposal that explains how it ships into classic installs.
-- `ext_emconf.php` constraints match `composer.json`; no `declare(strict_types=1)` and no `autoload` key there.
+- There is no `ext_emconf.php`. Since TYPO3 14.2 (Feature/Deprecation #108345) classic mode reads all metadata
+  from `composer.json`: the title before ` - ` in `description` (#108304), `extra.typo3/cms.version`,
+  `extra.typo3/cms.Package.providesPackages` as an object (`{}` while nothing is shipped), and PHP and extension
+  constraints in `require`.
 - The licence file is `LICENSE`.
 
 ## 6. Solr and EXT:solr facts this code relies on

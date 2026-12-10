@@ -1,0 +1,57 @@
+{
+    "name": "calien/solr-chatbot",
+    "description": "Solr Chatbot - Website chatbot answering visitor questions from the site's own content, retrieved through EXT:solr and answered by Ollama",
+    "type": "typo3-cms-extension",
+    "license": "GPL-2.0-or-later",
+    "autoload": {
+        "psr-4": {
+            "Calien\\SolrChatbot\\": "Classes/"
+        }
+    },
+    "authors": [
+        {
+            "name": "Markus Hofmann",
+            "email": "typo3@calien.de"
+        }
+    ],
+    "minimum-stability": "stable",
+    "require": {
+        "php": "^8.2 || ^8.3 || ^8.4 || ^8.5",
+        "apache-solr-for-typo3/solr": "^14.0",
+        "typo3/cms-core": "^14.3"
+    },
+    "config": {
+        "sort-packages": true,
+        "vendor-dir": ".Build/vendor",
+        "bin-dir": ".Build/bin",
+        "allow-plugins": {
+            "typo3/class-alias-loader": true,
+            "typo3/cms-composer-installers": true
+        }
+    },
+    "extra": {
+        "typo3/cms": {
+            "extension-key": "solr_chatbot",
+            "web-dir": ".Build/Web",
+            "Package": {
+                "providesPackages": {}
+            },
+            "version": "0.1.0"
+        }
+    },
+    "prefer-stable": true,
+    "require-dev": {
+        "friendsofphp/php-cs-fixer": "^3.64",
+        "helmich/typo3-typoscript-lint": "^3.3",
+        "phpstan/phpstan": "^2.1",
+        "phpstan/phpstan-phpunit": "^2.0",
+        "phpunit/phpunit": "^11.5",
+        "saschaegerer/phpstan-typo3": "^3",
+        "typo3/testing-framework": "^9"
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Calien\\SolrChatbot\\Tests\\": "Tests/"
+        }
+    }
+}

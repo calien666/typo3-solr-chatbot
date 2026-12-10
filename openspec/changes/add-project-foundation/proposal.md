@@ -8,7 +8,7 @@ runner and CI are in place.
 
 ## What Changes
 
-- Extension skeleton for `typo3-solr-chatbot` / `solr_chatbot`: `composer.json`, `ext_emconf.php`, `LICENSE`
+- Extension skeleton for `calien/solr-chatbot` / `solr_chatbot`: `composer.json` (no `ext_emconf.php`), `LICENSE`
   (GPL-2.0-or-later), `.editorconfig`, `Configuration/Services.yaml`, an empty site set
   `Configuration/Sets/SolrChatbot/`, documentation skeleton (`README.md`, `INTEGRATOR.md`, `DEVELOPER.md`,
   `Documentation/`).
@@ -40,5 +40,5 @@ None.
 ## Impact
 
 - New files only; no runtime behaviour.
-- The composer vendor name is still open and must be decided before task 1.1.
-- Out of scope: any chatbot functionality, publishing to Packagist or TER, release automation.
+- Out of scope: any chatbot functionality, publishing to Packagist or TER (Tailor and TER still read an
+  `ext_emconf.php`; a release change has to generate one), release automation.
