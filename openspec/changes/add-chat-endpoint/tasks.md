@@ -13,9 +13,9 @@
 
 ## 3. Ollama client
 
-- [ ] 3.1 Functional tests against WireMock: streamed chat, standalone question rewrite, connection failure
+- [x] 3.1 Functional tests against WireMock: streamed chat, standalone question rewrite, connection failure
       mid-stream, timeout
-- [ ] 3.2 Implement `ChatClientInterface` and `OllamaChatClient`
+- [x] 3.2 Implement `ChatClientInterface` and `OllamaChatClient`
 
 ## 4. Chat service and endpoint
 
