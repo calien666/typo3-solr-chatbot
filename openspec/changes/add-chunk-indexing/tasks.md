@@ -15,7 +15,7 @@
 
 - [x] 3.1 HTML fixtures (fluid_styled_content, containers, search markers, broken markup), then `ChunkExtractor`
 - [x] 3.2 Unit tests for every sizing scenario, then `ChunkSizer`
-- [ ] 3.3 Unit tests for field inheritance and content, then `ChunkDocumentFactory`
+- [x] 3.3 Unit tests for field inheritance and content, then `ChunkDocumentFactory`
 
 ## 4. EXT:solr integration (functional tests)
 
