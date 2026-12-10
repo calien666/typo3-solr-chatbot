@@ -47,6 +47,7 @@
         "phpstan/phpstan-phpunit": "^2.0",
         "phpunit/phpunit": "^11.5",
         "saschaegerer/phpstan-typo3": "^3",
+        "sbuerk/typo3-site-based-test-trait": "^3.0",
         "typo3/testing-framework": "^9"
     },
     "autoload-dev": {
