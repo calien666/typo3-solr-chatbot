@@ -188,6 +188,52 @@ final class ChunkExtractorTest extends TestCase
     }
 
     #[Test]
+    public function pageWithoutContentElementsIsSplitAtItsHeadingsWithTheFallback(): void
+    {
+        $html = '<body><!--TYPO3SEARCH_begin--><div id="main"><p>Welcome.</p><a id="c5"></a></div>'
+            . '<h2 id="prices">Prices</h2><p>Ten euros.</p><h2>Opening hours</h2><p>Monday to Friday.</p><!--TYPO3SEARCH_end--></body>';
+
+        $elements = (new ChunkExtractor())->extract($html, self::configuration(detection: ContentElementDetection::Wrapper, headingFallback: true));
+
+        $this->assertSame(
+            [
+                [
+                    'anchor' => '',
+                    'headingPath' => [],
+                    'blocks' => [
+                        ['text', 'Welcome.'],
+                    ],
+                ],
+                [
+                    'anchor' => 'c5',
+                    'headingPath' => ['Prices'],
+                    'blocks' => [
+                        ['heading', 'Prices'],
+                        ['text', 'Ten euros.'],
+                    ],
+                ],
+                [
+                    'anchor' => 'c5',
+                    'headingPath' => ['Opening hours'],
+                    'blocks' => [
+                        ['heading', 'Opening hours'],
+                        ['text', 'Monday to Friday.'],
+                    ],
+                ],
+            ],
+            $this->normalize($elements)
+        );
+    }
+
+    #[Test]
+    public function withoutTheFallbackAPageWithoutContentElementsYieldsNothing(): void
+    {
+        $html = '<body><h2>Prices</h2><p>Ten euros.</p></body>';
+
+        $this->assertSame([], (new ChunkExtractor())->extract($html, self::configuration()));
+    }
+
+    #[Test]
     public function nestedContentElementsCarryTheHeadingOfTheirContainer(): void
     {
         $elements = (new ChunkExtractor())->extract($this->fixture('Containers.html'), self::configuration());
@@ -274,8 +320,9 @@ final class ChunkExtractorTest extends TestCase
         ContentElementDetection $detection = ContentElementDetection::Auto,
         string $elementAttribute = 'id',
         string $elementPattern = '/^c[0-9]+$/',
+        bool $headingFallback = false,
     ): ChunkingConfiguration {
-        return new ChunkingConfiguration(true, $detection, $elementAttribute, $elementPattern, false, 20, 1500, 150);
+        return new ChunkingConfiguration(true, $detection, $elementAttribute, $elementPattern, $headingFallback, 20, 1500, 150);
     }
 
     private function fixture(string $name): string

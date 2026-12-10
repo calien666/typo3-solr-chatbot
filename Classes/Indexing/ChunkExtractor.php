@@ -49,6 +49,53 @@ final class ChunkExtractor
                 $texts[] = $text;
             }
         }
+        if ($texts === [] && $configuration->headingFallback) {
+            return $this->sections($document, $all, $configuration);
+        }
+        return $texts;
+    }
+
+    /**
+     * Splits the searchable part at its headings when no content element is detected. Text before the first heading
+     * forms a section of its own.
+     *
+     * @param list<\DOMElement> $all
+     * @return list<ContentElementText>
+     */
+    private function sections(\DOMDocument $document, array $all, ChunkingConfiguration $configuration): array
+    {
+        $body = $document->getElementsByTagName('body')->item(0) ?? $document;
+        $blocks = [];
+        $buffer = '';
+        /** @var \SplObjectStorage<\DOMElement, string> $none */
+        $none = new \SplObjectStorage();
+        $this->collect($body->childNodes, $none, $blocks, $buffer);
+        $this->flush($blocks, $buffer);
+        $headings = [];
+        foreach ($all as $position => $element) {
+            if (in_array($element->tagName, self::HEADINGS, true) && trim($this->textOf($element)) !== '') {
+                $headings[] = $this->linkAnchor($element, $configuration, array_slice($all, 0, $position));
+            }
+        }
+        $sections = [];
+        $current = [];
+        $anchor = '';
+        $headingIndex = 0;
+        foreach ($blocks as $block) {
+            if ($block->isHeading) {
+                $sections[] = [$anchor, $current];
+                $current = [];
+                $anchor = $headings[$headingIndex++] ?? $anchor;
+            }
+            $current[] = $block;
+        }
+        $sections[] = [$anchor, $current];
+        $texts = [];
+        foreach ($sections as [$sectionAnchor, $sectionBlocks]) {
+            if ($sectionBlocks !== []) {
+                $texts[] = new ContentElementText($sectionAnchor, $sectionBlocks[0]->isHeading ? [$sectionBlocks[0]->text] : [], $sectionBlocks);
+            }
+        }
         return $texts;
     }
 
