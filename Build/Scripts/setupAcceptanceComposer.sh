@@ -103,7 +103,31 @@ TYPO3_PROJECT_NAME="calien/solr-chatbot acceptance" \
 TYPO3_SETUP_ADMIN_USERNAME=admin \
 TYPO3_SETUP_ADMIN_PASSWORD='SolrChatbot-Test-123!' \
 TYPO3_SETUP_ADMIN_EMAIL=admin@example.com \
+TYPO3_SETUP_CREATE_SITE="http://web/" \
 vendor/bin/typo3 setup --force --no-interaction
+
+# The created site "main" gets a second language and Solr cores that do not exist, for the language switch of the
+# "Chatbot chunks" module.
+php -r '
+require "vendor/autoload.php";
+$file = "config/sites/main/config.yaml";
+$site = Symfony\Component\Yaml\Yaml::parseFile($file);
+$site["solr_enabled_read"] = true;
+$site["solr_scheme_read"] = "http";
+$site["solr_host_read"] = "solr";
+$site["solr_port_read"] = 8983;
+$site["languages"][0]["solr_core_read"] = "core_en";
+$site["languages"][] = [
+    "languageId" => 1,
+    "title" => "Deutsch",
+    "enabled" => true,
+    "base" => "/de/",
+    "locale" => "de_DE.UTF-8",
+    "flag" => "de",
+    "solr_core_read" => "core_de",
+];
+file_put_contents($file, Symfony\Component\Yaml\Yaml::dump($site, 99, 2));
+'
 
 # Fail early when the extension is not active in the instance.
 vendor/bin/typo3 extension:list | grep -q ' solr_chatbot '

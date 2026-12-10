@@ -1,0 +1,16 @@
+import { test, expect } from '@playwright/test';
+
+test('chatbot chunks module lists a page and switches its language', async ({ page }) => {
+  await page.goto('module/searchbackend/chatbot?id=1');
+  const module = page.frameLocator('#typo3-contentIframe');
+  const docHeader = module.locator('.module-docheader');
+
+  await expect(module.getByRole('heading', { name: 'Chatbot chunks', level: 1 })).toBeVisible();
+  await expect(module.getByText('Solr could not be read')).toBeVisible();
+
+  await docHeader.getByRole('button', { name: /English/ }).click();
+  await docHeader.locator('.dropdown-menu').getByText('Deutsch').click();
+
+  await expect(docHeader.getByRole('button', { name: /Deutsch/ })).toBeVisible();
+  await expect(module.getByText('Solr could not be read')).toBeVisible();
+});
