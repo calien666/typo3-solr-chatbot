@@ -77,13 +77,26 @@ configured overlap.
 
 ### Requirement: Stale chunks are removed
 
-The system SHALL remove all existing chunks of a page and language before writing the chunks of a new indexing run
-of that page, and chunks SHALL be removed together with their page by EXT:solr's garbage collection.
+The system SHALL remove the existing chunks of a page document before writing the chunks of a new indexing run of
+that page document, and chunks SHALL be removed together with their page by EXT:solr's garbage collection. EXT:solr
+writes one page document per language and combination of frontend user groups; the chunks of one page document SHALL
+NOT remove the chunks of another.
 
 #### Scenario: Content element deleted
 
 - **WHEN** a content element is deleted and its page is indexed again
 - **THEN** the index no longer contains a chunk with that content element's anchor
+
+#### Scenario: Content element restricted to a user group
+
+- **WHEN** a page with a public content element and a content element restricted to a frontend user group is indexed
+- **THEN** the chunks of the public page document remain next to the chunks of the page document for that group
+- **AND** an anonymous visitor's access filter matches a chunk of the public content element
+
+#### Scenario: Chatbot disabled after indexing
+
+- **WHEN** the chatbot is disabled for a site and one of its pages is indexed again
+- **THEN** the index no longer contains chunk documents of that page
 
 #### Scenario: Page deleted
 
@@ -117,6 +130,17 @@ The regular site search, its suggestions and its facets SHALL never return chunk
 ### Requirement: Indexing survives chunking failures
 
 A failure while building chunks SHALL NOT prevent the page document from being indexed.
+
+#### Scenario: Page HTML not captured
+
+- **WHEN** the chatbot is enabled and no rendered HTML was captured for a page document that EXT:solr indexes
+- **THEN** the existing chunks of that page document stay unchanged
+- **AND** a warning naming the page uid and language is logged
+
+#### Scenario: Page without content elements
+
+- **WHEN** the captured HTML of a page contains no element matching the content element id pattern
+- **THEN** the index contains no chunks of that page document
 
 #### Scenario: Unparseable markup
 

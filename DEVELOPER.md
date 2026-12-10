@@ -7,10 +7,10 @@ together and how to build and test.
 
 The extension is a retrieval-augmented generation pipeline on top of EXT:solr:
 
-1. **Indexing.** EXT:solr indexes a page. In `BeforePageDocumentIsProcessedForIndexingEvent` the extension
-   writes chunks, one or more per content element, as extra Solr documents of the same page. Chunks keep
-   `type=pages`, the page `uid`, `siteHash`, language and `access`, so EXT:solr's garbage collection removes them
-   with the page. They carry `isChatbotChunk_boolS:true`. Change: `add-chunk-indexing`.
+1. **Indexing.** EXT:solr indexes a page. In `BeforeDocumentsAreIndexedEvent`, after EXT:solr's field
+   processing, the extension writes chunks, one or more per content element, as extra Solr documents of the same
+   page. Chunks keep `type=pages`, the page `uid`, `siteHash`, language and `access`, so EXT:solr's garbage
+   collection removes them with the page. They carry `isChatbotChunk_boolS:true`. Change: `add-chunk-indexing`.
 2. **Embedding.** The extension writes its chunks through Solr's `textToVector` update chain, which turns
    `vectorContent` into `vector` with the model named `language-models`; the model reaches Ollama through its
    OpenAI-compatible API. EXT:solr writes the page documents without the chain, because the site search keeps

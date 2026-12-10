@@ -39,6 +39,7 @@ final class ChunkDocumentFactoryTest extends TestCase
         $this->assertSame('a1b2/pages/2/0/0/0/chunk/1', $documents[0]['id']);
         $this->assertTrue($documents[0]['isChatbotChunk_boolS']);
         $this->assertSame('c42', $documents[0]['chunkAnchor_stringS']);
+        $this->assertSame('a1b2/pages/2/0/0/0', $documents[0]['chunkPageDocument_stringS']);
         $this->assertSame('Contracts', $documents[0]['pageTitle_stringS']);
         $this->assertSame('Notice period', $documents[0]['title']);
         $this->assertSame('Three months to the end of a quarter.', $documents[0]['content']);
