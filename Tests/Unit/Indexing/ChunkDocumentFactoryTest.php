@@ -64,6 +64,20 @@ final class ChunkDocumentFactoryTest extends TestCase
         $this->assertSame('http://localhost/contracts?type=1#c42', $documents[0]['url']);
     }
 
+    #[Test]
+    public function chunkWithoutAnchorLinksToThePageWithoutFragment(): void
+    {
+        $page = $this->pageDocument();
+        $page->setField('url', 'http://localhost/contracts?type=1#top');
+
+        $documents = (new ChunkDocumentFactory())->create($page, [
+            new Chunk('', [], 'Text'),
+        ]);
+
+        $this->assertSame('', $documents[0]['chunkAnchor_stringS']);
+        $this->assertSame('http://localhost/contracts?type=1', $documents[0]['url']);
+    }
+
     private function pageDocument(): Document
     {
         $document = new Document();
