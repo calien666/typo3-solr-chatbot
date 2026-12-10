@@ -16,7 +16,7 @@
 - [x] 3.1 Functional test that the module is registered below `searchbackend`, then `Configuration/Backend/Modules.php`
 - [x] 3.2 Functional tests for the controller (page view, site view, no page access, page not indexed), then the
       controller, templates and labels
-- [ ] 3.3 Functional test, then the link from `ChunkCoverageStatus` to the module
+- [x] 3.3 Functional test, then the link from `ChunkCoverageStatus` to the module
 
 ## 4. Integration and acceptance
 

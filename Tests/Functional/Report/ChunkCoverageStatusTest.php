@@ -77,6 +77,43 @@ final class ChunkCoverageStatusTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
+    #[DataProvider('linkDataProvider')]
+    public function pagesWithoutChunksLinkToTheOverviewOfTheSiteRoot(int $pagesWithoutChunks): void
+    {
+        $this->writeChatbotSite('http://ollama:11434');
+        $this->stubCore('core_en', 0, 0, []);
+        $this->stubCore('core_de', 40, $pagesWithoutChunks, ['http://localhost/de/a?x=1&y=<2>']);
+
+        $message = $this->statusOf($this->get(ChunkCoverageStatus::class)->getStatus(), 'core_de')->getMessage();
+
+        $this->assertMatchesRegularExpression('#<a href="[^"]*/module/searchbackend/chatbot\?[^"]*id=1[^"]*">#', $message);
+        $this->assertStringContainsString('http://localhost/de/a?x=1&amp;y=&lt;2&gt;', $message);
+        $this->assertStringNotContainsString('<2>', $message);
+    }
+
+    public static function linkDataProvider(): \Generator
+    {
+        yield 'information' => [
+            'pagesWithoutChunks' => 3,
+        ];
+        yield 'warning' => [
+            'pagesWithoutChunks' => 40,
+        ];
+    }
+
+    #[Test]
+    public function coverageWithoutGapsHasNoLink(): void
+    {
+        $this->writeChatbotSite('http://ollama:11434');
+        $this->stubCore('core_en', 0, 0, []);
+        $this->stubCore('core_de', 40, 0, []);
+
+        $message = $this->statusOf($this->get(ChunkCoverageStatus::class)->getStatus(), 'core_de')->getMessage();
+
+        $this->assertStringNotContainsString('<a ', $message);
+    }
+
+    #[Test]
     public function coreWithoutPagesIsOk(): void
     {
         $this->writeChatbotSite('http://ollama:11434');
