@@ -27,8 +27,8 @@
 
 ## 5. Site search exclusion
 
-- [ ] 5.1 Site set TypoScript excluding `isChatbotChunk_boolS:true` from search, suggest and facets
-- [ ] 5.2 Integration tests for the search and suggest scenarios
+- [x] 5.1 Site set TypoScript excluding `isChatbotChunk_boolS:true` from search, suggest and facets
+- [x] 5.2 Integration tests for the search and suggest scenarios
 
 ## 6. Integration
 
