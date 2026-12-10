@@ -1,0 +1,25 @@
+includes:
+  - phpstan-baseline.neon
+  - ../../.Build/vendor/phpstan/phpstan-phpunit/extension.neon
+  - ../../.Build/vendor/phpstan/phpstan-phpunit/rules.neon
+  - ../../.Build/vendor/saschaegerer/phpstan-typo3/extension.neon
+
+parameters:
+  tmpDir: ../../.Build/.cache/phpstan
+
+  level: 8
+
+  bootstrapFiles:
+    - phpstan-constants.php
+
+  # Every PHP file of the extension. Build/phpunit holds the bootstraps copied from the
+  # testing framework, which are kept identical to their source.
+  paths:
+    - ../../Build/php-cs-fixer
+    - ../../Build/phpstan
+    - ../../Classes
+    - ../../Configuration
+    - ../../Tests
+
+  treatPhpDocTypesAsCertain: false
+  reportUnmatchedIgnoredErrors: true
