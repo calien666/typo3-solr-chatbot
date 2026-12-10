@@ -16,7 +16,7 @@
 
 ## 3. Integration
 
-- [ ] 3.1 Integration tests against Solr 10.0 with indexed fixture pages: exact term, paraphrase, access
+- [x] 3.1 Integration tests against Solr 10.0 with indexed fixture pages: exact term, paraphrase, access
       restriction, two sites in one core
 
 ## 4. Completion
