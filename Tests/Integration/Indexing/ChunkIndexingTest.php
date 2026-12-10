@@ -10,12 +10,14 @@ use ApacheSolrForTypo3\Solr\IndexQueue\IndexingService;
 use ApacheSolrForTypo3\Solr\IndexQueue\Queue;
 use ApacheSolrForTypo3\Solr\System\Cache\TwoLevelCache;
 use ApacheSolrForTypo3\Solr\System\Util\SiteUtility;
+use Calien\SolrChatbot\Report\ChunkCoverageStatus;
 use Calien\SolrChatbot\Tests\Functional\AbstractFunctionalTestCase;
 use PHPUnit\Framework\Attributes\Test;
 use SBUERK\TYPO3\Testing\SiteHandling\SiteBasedTestTrait;
 use TYPO3\CMS\Core\Configuration\SiteConfiguration;
 use TYPO3\CMS\Core\Database\ConnectionPool;
 use TYPO3\CMS\Core\Http\RequestFactory;
+use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
@@ -248,6 +250,26 @@ final class ChunkIndexingTest extends AbstractFunctionalTestCase
         $this->assertStringContainsString('Kündigungsfrist', implode(' ', array_map(static fn(array $chunk): string => (string)$chunk['content'], $german)));
         $english = $this->chunks('core_en', 'uid:2');
         $this->assertStringNotContainsString('Kündigungsfrist', implode(' ', array_map(static fn(array $chunk): string => (string)$chunk['content'], $english)));
+    }
+
+    #[Test]
+    public function pageWithoutContentElementsIsReportedAsPageWithoutChunks(): void
+    {
+        $this->indexPage(2);
+        $this->indexPage(5);
+
+        $english = null;
+        foreach ($this->get(ChunkCoverageStatus::class)->getStatus() as $status) {
+            if (str_contains($status->getTitle(), 'core_en')) {
+                $english = $status;
+            }
+        }
+
+        $this->assertNotNull($english, 'No chunk status for core_en.');
+        $this->assertSame(ContextualFeedbackSeverity::WARNING, $english->getSeverity(), $english->getMessage());
+        $this->assertSame('1', $english->getValue(), $english->getMessage());
+        $this->assertStringContainsString('/empty', $english->getMessage());
+        $this->assertStringNotContainsString('/contracts', $english->getMessage());
     }
 
     private function indexPage(int $uid): void

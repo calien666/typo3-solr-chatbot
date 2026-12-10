@@ -1,11 +1,11 @@
-# Spec Delta
+# chunk-indexing Specification
 
 ## Purpose
 
 Create, update and remove chatbot chunks in the Solr index together with the pages they come from, one or more
 chunks per content element.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Chunks are created while EXT:solr indexes a page
 
@@ -151,3 +151,25 @@ A failure while building chunks SHALL NOT prevent the page document from being i
 
 - **WHEN** writing the chunks of a page fails
 - **THEN** the page document is indexed and an error is logged with the page uid
+
+### Requirement: Pages without chunks are reported
+
+For every site with the chatbot enabled, the reports module SHALL show per Solr core how many indexed page documents
+of that site have no chunk, and list up to five of their URLs. The check SHALL use one query per core that returns
+only those few page documents.
+
+#### Scenario: Every indexed page has chunks
+
+- **WHEN** every page document of the site in a core has at least one chunk
+- **THEN** the status for that core is OK
+
+#### Scenario: Site package without content element ids
+
+- **WHEN** indexed page documents of the site have no chunk, for example because the site package does not render
+  ids matching the content element id pattern
+- **THEN** the status for that core is a warning with their number and up to five of their URLs
+
+#### Scenario: Chatbot disabled
+
+- **WHEN** the chatbot is disabled for a site
+- **THEN** the reports module shows no chunk status for that site

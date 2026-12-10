@@ -38,7 +38,9 @@ ids, set the pattern to them:
       chunking:
         elementIdPattern: '/^content-[0-9]+$/'
 
-A page without a matching element produces no chunks.
+A page without a matching element produces no chunks. The reports module lists, per site and Solr core, under
+:guilabel:`Solr Chatbot chunks` how many indexed pages have no chunk, with up to five of their URLs. A warning
+there usually means that the pattern does not match the markup of the site.
 
 .. _indexing-reindex:
 
