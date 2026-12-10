@@ -9,7 +9,7 @@ chunks per content element.
 
 ### Requirement: Chunks are created while EXT:solr indexes a page
 
-When EXT:solr indexes a page of a site with the chatbot enabled, the system SHALL add chunk documents for the
+When EXT:solr indexes a page of a site with the chatbot enabled, the system SHALL write chunk documents for the
 content elements rendered inside the page's `TYPO3SEARCH_begin`/`TYPO3SEARCH_end` markers.
 
 #### Scenario: Page with three text elements
@@ -90,15 +90,15 @@ of that page, and chunks SHALL be removed together with their page by EXT:solr's
 - **WHEN** a page is deleted
 - **THEN** the index contains no chunk documents of that page
 
-### Requirement: Pages are not embedded
+### Requirement: Only chunks are embedded
 
-The system SHALL remove `vectorContent` from page documents of sites with the chatbot enabled, so that only chunks
-are sent to the embedding model.
+The system SHALL write chunk documents through the `textToVector` update chain, while the page document is written
+by EXT:solr without it.
 
 #### Scenario: Indexing a page
 
-- **WHEN** a page is indexed
-- **THEN** the page document has no `vectorContent` field and its chunk documents have one
+- **WHEN** a page with the chatbot enabled is indexed
+- **THEN** its chunk documents have a vector and the page document has none
 
 ### Requirement: Chunks stay out of the site search
 
@@ -121,4 +121,9 @@ A failure while building chunks SHALL NOT prevent the page document from being i
 #### Scenario: Unparseable markup
 
 - **WHEN** the captured HTML of a page cannot be parsed
-- **THEN** the page document is indexed, no chunks are added for this run and an error is logged with the page uid
+- **THEN** the page document is indexed, no chunks are written for this run and an error is logged with the page uid
+
+#### Scenario: Solr rejects the chunks
+
+- **WHEN** writing the chunks of a page fails
+- **THEN** the page document is indexed and an error is logged with the page uid

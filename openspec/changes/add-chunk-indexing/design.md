@@ -30,13 +30,16 @@ and dispatches `AfterPageDocumentIsCreatedForIndexingEvent`, `BeforePageDocument
   heading path.
 - **Sizing.** Elements below a minimum length are appended to the previous chunk of the same page; elements above a
   maximum length are split at headings, then paragraphs, with a configurable overlap.
+- **The extension writes the chunks.** The listener on `BeforePageDocumentIsProcessedForIndexingEvent` builds the
+  chunks and writes them with `VectorDocumentWriter` to the core of the page's language instead of adding them to the
+  event, because EXT:solr writes the event's documents without the `textToVector` chain while `query.type = 0`.
 - **Document identity.** `id` = page document id + `/chunk/<n>`; `type`, `uid`, `siteHash`, language, `access`,
   `url` and rootline are copied from the page document, so EXT:solr's garbage collection removes chunks with their
   page.
 - **Stale chunks.** Before the documents are written, all chunks with the same page `uid`, `siteHash` and language
   are deleted by query, so removed content elements disappear on the next indexing run.
-- **Failure isolation.** A failure while building chunks is logged and leaves the page document untouched; the page
-  is still indexed.
+- **Failure isolation.** A failure while building or writing chunks is logged and leaves the page document
+  untouched; the page is still indexed.
 
 ## Risks / Trade-offs
 

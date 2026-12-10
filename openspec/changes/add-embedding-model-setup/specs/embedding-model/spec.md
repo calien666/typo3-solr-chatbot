@@ -47,15 +47,22 @@ core configured for the given site, replacing an existing `language-models` mode
 - **WHEN** a core does not provide the model store endpoint because the `language-models` module is not enabled
 - **THEN** the command fails with a non-zero exit code naming the affected core
 
-### Requirement: Vectors for chunks without changing the site search
+### Requirement: Vectors only for documents the extension writes
 
-The system SHALL let Solr create vectors for documents indexed by EXT:solr while the site search keeps its
-configured query type.
+The system SHALL write its own documents to Solr through the `textToVector` update chain, using the write
+connection EXT:solr configured for the site and language, and SHALL NOT change `plugin.tx_solr.search.query.type`.
+Documents written by EXT:solr itself SHALL NOT be sent through the chain.
 
-#### Scenario: Indexing a page
+#### Scenario: Writing documents
 
-- **WHEN** EXT:solr indexes a page of a site with the chatbot enabled
-- **THEN** the documents are sent through the `textToVector` update chain
+- **WHEN** the extension writes documents to a Solr core
+- **THEN** the update request carries `update.chain=textToVector`
+- **AND** it uses the host, path and credentials of EXT:solr's write connection for that core
+
+#### Scenario: Indexing a page with EXT:solr
+
+- **WHEN** EXT:solr indexes a page of a site whose site search uses `query.type = 0`
+- **THEN** the page document has no vector
 
 #### Scenario: Searching on the site
 

@@ -2,12 +2,12 @@
 
 ## 1. Feasibility (blocks all further tasks)
 
-- [ ] 1.1 Integration test: upload an `OpenAiEmbeddingModel` definition pointing at Ollama `/v1` to a Solr 10.0
+- [x] 1.1 Integration test: upload an `OpenAiEmbeddingModel` definition pointing at Ollama `/v1` to a Solr 10.0
       core with the EXT:solr 14 configset, index a document through the `textToVector` chain, assert a `vector`
       of the expected length
-- [ ] 1.2 Integration test: a TypoScript condition applies `query.type = 1` only to the indexing sub-request;
-      assert that indexing sends `update.chain=textToVector` and the site search runs with `query.type = 0`.
-      If this fails, stop and update the spec after the maintainer's decision
+- [x] 1.2 Integration test: a page indexed by EXT:solr with `query.type = 0` has no vector. (A TypoScript condition
+      for the indexing request only worked through EXT:solr's internal configuration request and was rejected; the
+      extension writes its documents through the chain itself, see design)
 - [ ] 1.3 Measure the index and memory growth for a sample site and record it in `DEVELOPER.md`
 
 ## 2. Configuration
@@ -27,9 +27,10 @@
 - [ ] 4.1 Functional tests against WireMock for each status scenario
 - [ ] 4.2 Implement the status provider for the reports module
 
-## 5. Indexing configuration
+## 5. Vector document writer
 
-- [ ] 5.1 TypoScript in the site set that enables the vector chain for indexing only, covered by the test of 1.2
+- [ ] 5.1 Functional tests against WireMock for `VectorDocumentWriter` (scenario "Writing documents": chain
+      parameter, write connection), then the implementation
 
 ## 6. Documentation
 

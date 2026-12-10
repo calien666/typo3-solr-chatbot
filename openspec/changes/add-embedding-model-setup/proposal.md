@@ -16,7 +16,8 @@ native Ollama integration, so the model must reach Ollama through its OpenAI-com
 - Site settings for the Ollama URL and the embedding model.
 - Reports module status checks: Solr version is 10.0.x, Ollama reachable, embedding model available, embedding
   dimension equals the dimension of the `vector` field.
-- Vector creation during indexing without switching the site search to vector search (see design).
+- A writer that sends the extension's own documents through the `textToVector` chain, so only those documents are
+  embedded and the site search keeps its query type (see design).
 
 ## Capabilities
 
@@ -32,7 +33,8 @@ None.
 ## Impact
 
 - Relies on EXT:solr 14 facts listed in AGENTS.md section 6: model name `language-models`, chain `textToVector`,
-  `vector` field dimension from `solr.vector.dimension`, chain only sent when `query.type > 0`.
+  `vector` field dimension from `solr.vector.dimension`, chain only sent by EXT:solr when `query.type > 0`, and the
+  write service's Solarium client.
 - Relies on Ollama's OpenAI-compatible `/v1/embeddings` endpoint and LangChain4j's `OpenAiEmbeddingModel` shipped
   with Solr 10.0.
 - Out of scope: Solr 10.1 and its native `OllamaEmbeddingModel`, any other embedding provider, shipping or changing
