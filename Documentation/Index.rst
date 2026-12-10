@@ -40,3 +40,4 @@ retrieval and Ollama for the answer.
    Installation/Index
    Configuration/Index
    SolrAndOllama/Index
+   Indexing/Index

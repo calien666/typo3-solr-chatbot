@@ -37,7 +37,7 @@
 
 ## 7. Documentation
 
-- [ ] 7.1 `INTEGRATOR.md` and `Documentation/`: settings, custom selectors, reindexing
+- [x] 7.1 `INTEGRATOR.md` and `Documentation/`: settings, custom selectors, reindexing
 
 ## 8. Completion
 
