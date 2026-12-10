@@ -42,7 +42,7 @@ final readonly class ModelStoreClient
         if (!$this->isSuccess($this->send($core, $storeUri, 'PUT', ['json' => $definition]))) {
             throw new ModelUploadFailedException(sprintf('Solr core %s refused to store the model.', $core->name), 1796940584);
         }
-        $reloadUri = $core->coreAdminUri . '?' . http_build_query([
+        $reloadUri = $core->solrUri . 'admin/cores?' . http_build_query([
             'action' => 'RELOAD',
             'core' => $core->name,
         ]);

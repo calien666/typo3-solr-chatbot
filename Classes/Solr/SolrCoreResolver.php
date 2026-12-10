@@ -35,7 +35,7 @@ final readonly class SolrCoreResolver
             $cores[$endpoint->getCoreBaseUri()] = new SolrCore(
                 name: (string)$endpoint->getCore(),
                 coreUri: $endpoint->getCoreBaseUri(),
-                coreAdminUri: $endpoint->getV1BaseUri() . 'admin/cores',
+                solrUri: $endpoint->getV1BaseUri(),
                 username: (string)($authentication['username'] ?? ''),
                 password: (string)($authentication['password'] ?? ''),
             );
