@@ -151,5 +151,50 @@
                 <source>Characters of the previous part repeated at the start of the next part of a split content element. Below half of the maximum length.</source>
             </segment>
         </unit>
+        <unit id="categories.solrChatbot.retrieval">
+            <segment>
+                <source>Retrieval</source>
+            </segment>
+        </unit>
+        <unit id="settings.solrChatbot.retrieval.resultCount">
+            <segment>
+                <source>Number of chunks</source>
+            </segment>
+        </unit>
+        <unit id="settings.description.solrChatbot.retrieval.resultCount">
+            <segment>
+                <source>Chunks given to the chat model for one question, best first.</source>
+            </segment>
+        </unit>
+        <unit id="settings.solrChatbot.retrieval.minimumScore">
+            <segment>
+                <source>Minimum score</source>
+            </segment>
+        </unit>
+        <unit id="settings.description.solrChatbot.retrieval.minimumScore">
+            <segment>
+                <source>Chunks with a lower fused score are dropped. A chunk ranked first by one query scores 1 / (rank constant + 1), 0 keeps every chunk.</source>
+            </segment>
+        </unit>
+        <unit id="settings.solrChatbot.retrieval.rankConstant">
+            <segment>
+                <source>Rank constant</source>
+            </segment>
+        </unit>
+        <unit id="settings.description.solrChatbot.retrieval.rankConstant">
+            <segment>
+                <source>k of Reciprocal Rank Fusion, which scores a chunk 1 / (k + rank) per query. Larger values weigh lower ranks more evenly.</source>
+            </segment>
+        </unit>
+        <unit id="settings.solrChatbot.retrieval.vectorTopK">
+            <segment>
+                <source>Vector candidates</source>
+            </segment>
+        </unit>
+        <unit id="settings.description.solrChatbot.retrieval.vectorTopK">
+            <segment>
+                <source>Chunks the vector query and the lexical query return before fusion. At least the number of chunks.</source>
+            </segment>
+        </unit>
     </file>
 </xliff>

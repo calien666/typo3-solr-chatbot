@@ -4,6 +4,8 @@ categories:
     parent: solrChatbot
   solrChatbot.chunking:
     parent: solrChatbot
+  solrChatbot.retrieval:
+    parent: solrChatbot
 
 settings:
   solrChatbot.enabled:
@@ -65,3 +67,19 @@ settings:
     default: 150
     type: int
     category: solrChatbot.chunking
+  solrChatbot.retrieval.resultCount:
+    default: 5
+    type: int
+    category: solrChatbot.retrieval
+  solrChatbot.retrieval.minimumScore:
+    default: 0
+    type: number
+    category: solrChatbot.retrieval
+  solrChatbot.retrieval.rankConstant:
+    default: 60
+    type: int
+    category: solrChatbot.retrieval
+  solrChatbot.retrieval.vectorTopK:
+    default: 20
+    type: int
+    category: solrChatbot.retrieval
