@@ -34,11 +34,11 @@
 
 ## 6. Documentation
 
-- [ ] 6.1 `INTEGRATOR.md` and `Documentation/`: enabling the Solr module, choosing an embedding model,
+- [x] 6.1 `INTEGRATOR.md` and `Documentation/`: enabling the Solr module, choosing an embedding model,
       `solr.vector.dimension`, running the upload command, reindexing
 
 ## 7. Completion
 
-- [ ] 7.1 All lanes of the AGENTS.md definition of green pass, including `integration`
-- [ ] 7.2 `openspec validate add-embedding-model-setup --strict` passes
-- [ ] 7.3 Archive with `openspec archive add-embedding-model-setup --yes` and commit the result
+- [x] 7.1 All lanes of the AGENTS.md definition of green pass, including `integration`
+- [x] 7.2 `openspec validate add-embedding-model-setup --strict` passes
+- [x] 7.3 Archive with `openspec archive add-embedding-model-setup --yes` and commit the result

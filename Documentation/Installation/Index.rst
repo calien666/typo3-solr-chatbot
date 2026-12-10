@@ -28,5 +28,5 @@ Classic mode
 Site set
 ========
 
-Include the site set of the extension in your site configuration. The set carries the site settings of the
-extension; settings are added by later releases.
+Include the site set `calien/solr-chatbot` in your site configuration. It depends on the site set of EXT:solr and
+carries the :ref:`settings <configuration>` of the extension. Then follow :ref:`solr-ollama`.

@@ -39,3 +39,4 @@ retrieval and Ollama for the answer.
    Introduction/Index
    Installation/Index
    Configuration/Index
+   SolrAndOllama/Index
