@@ -17,7 +17,7 @@
       requirement, and the code-quality suites (`cgl`, `lintPhp`, `phpstan`, `phpstanGenerateBaseline`)
 - [x] 2.2 Add PHPUnit configurations for unit and functional tests with `failOnDeprecation`, `failOnWarning`,
       `failOnNotice` and `failOnRisky`; prove both suites run with one placeholder test each
-- [ ] 2.3 Add the integrity suites (`checkExceptionCodes`, `checkBom`, `checkIntegrityXliff`, `checkRst`,
+- [x] 2.3 Add the integrity suites (`checkExceptionCodes`, `checkBom`, `checkIntegrityXliff`, `checkRst`,
       `checkTestMethodsPrefix`, `lintTypoScript`) and prove each fails on a deliberately broken sample
 - [x] 2.4 Add the shared WireMock container and `MOCK_BASE_URL` for functional tests; prove a sample test skips
       without it and passes with it
