@@ -7,10 +7,10 @@
 
 ## 2. Detection (unit tested)
 
-- [ ] 2.1 Fixtures for fluid_styled_content: frame "none", translated element with and without frame, a container
+- [x] 2.1 Fixtures for fluid_styled_content: frame "none", translated element with and without frame, a container
       holding both frame variants; a failing test for frame "none" first, then wrapper and anchor detection in
       `ChunkExtractor`
-- [ ] 2.2 Fixtures for a site package with a `data-*` attribute and one with class names, then attribute matching
+- [x] 2.2 Fixtures for a site package with a `data-*` attribute and one with class names, then attribute matching
 - [ ] 2.3 Unit tests, then link anchor resolution and the page URL without fragment in `ChunkDocumentFactory`
 - [ ] 2.4 Unit tests, then the heading fallback
 
