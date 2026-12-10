@@ -1,0 +1,18 @@
+.. This is 'Includes.rst.txt'. It is included at the very top of each and
+   every ReST source file in THIS documentation project (= manual).
+
+.. role:: aspect (emphasis)
+.. role:: html(code)
+   :language: html
+.. role:: js(code)
+   :language: javascript
+.. role:: php(code)
+   :language: php
+.. role:: sql(code)
+   :language: sql
+.. role:: typoscript(code)
+   :language: typoscript
+.. role:: yaml(code)
+   :language: yaml
+
+.. default-role:: code
