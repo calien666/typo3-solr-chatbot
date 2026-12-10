@@ -24,8 +24,9 @@ and dispatches `AfterPageDocumentIsCreatedForIndexingEvent`, `BeforePageDocument
   `apache-solr-for-typo3/indexing` and before `typo3/cms-frontend/content-length-headers`, only for requests with
   `solr.indexingInstructions` and the action `indexPage`. It stores the response body in the runtime cache for the
   listener on `BeforePageDocumentIsProcessedForIndexingEvent`.
-- **Content element detection by selector.** Default: elements with an `id` matching `c<uid>` as rendered by
-  fluid_styled_content; configurable for site packages with other markup. Nested content elements (containers)
+- **Content element detection by id pattern.** Elements whose `id` matches a regular expression, default
+  `/^c[0-9]+$/` as rendered by fluid_styled_content; configurable for site packages with other markup. A CSS
+  selector would need `symfony/css-selector`, which TYPO3 core does not ship. Nested content elements (containers)
   produce chunks for the innermost elements that contain text; the container's heading becomes part of the
   heading path.
 - **Sizing.** Elements below a minimum length are appended to the previous chunk of the same page; elements above a

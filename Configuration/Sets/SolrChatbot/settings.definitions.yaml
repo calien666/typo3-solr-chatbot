@@ -2,8 +2,14 @@ categories:
   solrChatbot: ~
   solrChatbot.ollama:
     parent: solrChatbot
+  solrChatbot.chunking:
+    parent: solrChatbot
 
 settings:
+  solrChatbot.enabled:
+    default: true
+    type: bool
+    category: solrChatbot
   solrChatbot.ollama.url:
     default: 'http://localhost:11434'
     type: url
@@ -12,3 +18,19 @@ settings:
     default: 'embeddinggemma'
     type: string
     category: solrChatbot.ollama
+  solrChatbot.chunking.elementIdPattern:
+    default: '/^c[0-9]+$/'
+    type: string
+    category: solrChatbot.chunking
+  solrChatbot.chunking.minimumLength:
+    default: 200
+    type: int
+    category: solrChatbot.chunking
+  solrChatbot.chunking.maximumLength:
+    default: 1500
+    type: int
+    category: solrChatbot.chunking
+  solrChatbot.chunking.overlap:
+    default: 150
+    type: int
+    category: solrChatbot.chunking

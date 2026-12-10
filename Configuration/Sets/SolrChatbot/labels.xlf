@@ -36,5 +36,60 @@
                 <source>Ollama model that turns chunks and questions into vectors. Its dimension must match solr.vector.dimension (768 by default). Changing it requires uploading the model again and a full reindex.</source>
             </segment>
         </unit>
+        <unit id="categories.solrChatbot.chunking">
+            <segment>
+                <source>Chunking</source>
+            </segment>
+        </unit>
+        <unit id="settings.solrChatbot.enabled">
+            <segment>
+                <source>Enable the chatbot</source>
+            </segment>
+        </unit>
+        <unit id="settings.description.solrChatbot.enabled">
+            <segment>
+                <source>Splits the pages of this site into chunks while EXT:solr indexes them. Without chunks the chatbot finds nothing.</source>
+            </segment>
+        </unit>
+        <unit id="settings.solrChatbot.chunking.elementIdPattern">
+            <segment>
+                <source>Content element id pattern</source>
+            </segment>
+        </unit>
+        <unit id="settings.description.solrChatbot.chunking.elementIdPattern">
+            <segment>
+                <source>Regular expression with delimiters. Every element of the indexed page whose id attribute matches it is a content element; the id becomes the anchor of the chunk.</source>
+            </segment>
+        </unit>
+        <unit id="settings.solrChatbot.chunking.minimumLength">
+            <segment>
+                <source>Minimum chunk length</source>
+            </segment>
+        </unit>
+        <unit id="settings.description.solrChatbot.chunking.minimumLength">
+            <segment>
+                <source>Characters. A shorter content element is appended to the preceding chunk.</source>
+            </segment>
+        </unit>
+        <unit id="settings.solrChatbot.chunking.maximumLength">
+            <segment>
+                <source>Maximum chunk length</source>
+            </segment>
+        </unit>
+        <unit id="settings.description.solrChatbot.chunking.maximumLength">
+            <segment>
+                <source>Characters. A longer content element is split at its headings, then at its paragraphs.</source>
+            </segment>
+        </unit>
+        <unit id="settings.solrChatbot.chunking.overlap">
+            <segment>
+                <source>Chunk overlap</source>
+            </segment>
+        </unit>
+        <unit id="settings.description.solrChatbot.chunking.overlap">
+            <segment>
+                <source>Characters of the previous part repeated at the start of the next part of a split content element. Below half of the maximum length.</source>
+            </segment>
+        </unit>
     </file>
 </xliff>

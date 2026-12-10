@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Calien\SolrChatbot\Tests\Functional\Configuration;
 
 use Calien\SolrChatbot\Configuration\ChatbotConfigurationFactory;
+use Calien\SolrChatbot\Configuration\ChunkingConfigurationFactory;
 use Calien\SolrChatbot\Tests\Functional\AbstractFunctionalTestCase;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Site\SiteSettingsFactory;
@@ -38,5 +39,20 @@ final class ChatbotSiteSettingsTest extends AbstractFunctionalTestCase
 
         $this->assertSame('http://ollama:11434', $configuration->ollamaUrl);
         $this->assertSame('embeddinggemma:300m', $configuration->embeddingModel);
+    }
+
+    #[Test]
+    public function siteSetProvidesChunkingDefaults(): void
+    {
+        $settings = $this->get(SiteSettingsFactory::class)->composeSettings([], ['calien/solr-chatbot']);
+
+        $configuration = $this->get(ChunkingConfigurationFactory::class)->fromSiteSettings($settings);
+
+        $this->assertTrue($configuration->enabled);
+        $this->assertSame(1, preg_match($configuration->elementIdPattern, 'c42'));
+        $this->assertSame(0, preg_match($configuration->elementIdPattern, 'content'));
+        $this->assertSame(200, $configuration->minimumLength);
+        $this->assertSame(1500, $configuration->maximumLength);
+        $this->assertSame(150, $configuration->overlap);
     }
 }
