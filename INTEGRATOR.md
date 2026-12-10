@@ -15,7 +15,10 @@ in the site's `settings.yaml`.
 | `solrChatbot.ollama.url` | URL | `http://localhost:11434` | Base URL of Ollama, without `/v1`, as **Solr** reaches it |
 | `solrChatbot.ollama.embeddingModel` | string | `embeddinggemma` | Ollama model that turns chunks and questions into vectors |
 | `solrChatbot.enabled` | bool | `true` | Write chunks for the pages of this site; when off, the next indexing run removes them |
-| `solrChatbot.chunking.elementIdPattern` | string | `/^c[0-9]+$/` | Regular expression for the `id` attribute of a content element |
+| `solrChatbot.chunking.detection` | string | `auto` | `wrapper`, `anchor` or both (`auto`), see [Indexing](#indexing) |
+| `solrChatbot.chunking.elementAttribute` | string | `id` | Attribute that marks a content element: `id`, `class` or a `data-*` attribute |
+| `solrChatbot.chunking.elementPattern` | string | `/^c[0-9]+$/` | Regular expression for the value of that attribute |
+| `solrChatbot.chunking.headingFallback` | bool | `false` | Split pages without detected content elements at their headings |
 | `solrChatbot.chunking.minimumLength` | int | `200` | Shorter content elements join the preceding chunk |
 | `solrChatbot.chunking.maximumLength` | int | `1500` | Longer content elements are split; at least `minimumLength + 1` |
 | `solrChatbot.chunking.overlap` | int | `150` | Characters repeated at the start of the next part; less than half the maximum |
@@ -61,26 +64,51 @@ The chatbot answers from **chunks**: pieces of a page, one or more per content e
 EXT:solr indexes the page, so the regular index queue keeps them up to date; there is no separate queue.
 
 - **What becomes a chunk.** The page HTML is read as a visitor sees it, between EXT:solr's search markers
-  (`<!--TYPO3SEARCH_begin-->` / `<!--TYPO3SEARCH_end-->`), or the whole page without markers. Every element whose
-  `id` matches `solrChatbot.chunking.elementIdPattern` is a content element. Scripts, styles, `noscript`,
-  templates and SVG are ignored.
+  (`<!--TYPO3SEARCH_begin-->` / `<!--TYPO3SEARCH_end-->`), or the whole page without markers. An element whose
+  `elementAttribute` matches `elementPattern` marks a content element (for `class`, each class name is matched on
+  its own). Scripts, styles, `noscript`, templates and SVG are ignored.
+- **Wrappers and anchors.** A matching element with content is a **wrapper**: the content element is what it
+  contains. An empty matching element is an **anchor**: the content element runs over its following siblings up to
+  the next content element on the same level. fluid_styled_content needs both: `<div id="c123">` around elements
+  with a frame, `<a id="c123"></a>` before elements with the frame "none". The default `detection: auto` handles
+  both; `wrapper` ignores empty matching elements, `anchor` reads the siblings after every matching element. The
+  extra `<a id="c…"></a>` of a translated element belongs to its element.
 - **Headings.** The headings of a content element and of the containers around it form its heading path, which
   becomes the chunk title. A content element whose only text is a heading produces no chunk of its own.
 - **Size.** Content elements shorter than `minimumLength` join the preceding chunk while the result stays within
   `maximumLength`. Longer ones are split at their headings first, then between paragraphs or words, and each part
   repeats the last `overlap` characters of the previous one.
-- **Links.** Every chunk links to its content element: the page URL with `#<id>`.
+- **Links.** Every chunk links to its content element: the page URL with `#<id>`, where the id is the element's own,
+  else that of its anchor, else the nearest id before it, each only if it matches `elementPattern`. An id that does
+  not match, such as that of a form field, is never used; without a matching id the chunk links to the page.
 - **Visibility.** A chunk copies site, language, access and rootline from its page, so a chunk is only found
   where its page is found, and EXT:solr removes it together with the page.
 
 ### Markup without `id="c<uid>"`
 
-fluid_styled_content renders `<div id="c123">` around every content element. Site packages with other markup set
-the pattern to their ids, for example `/^content-[0-9]+$/` for `<section id="content-123">`. A page with no
-matching element produces no chunks.
+Site packages with other markup set the attribute and pattern of their content elements:
 
-The reports module lists, per site and Solr core, under "Solr Chatbot chunks" how many indexed pages have no chunk,
-with up to five of their URLs. A warning there usually means that the pattern does not match the site's markup.
+| Markup | `elementAttribute` | `elementPattern` |
+| :--- | :--- | :--- |
+| `<section id="content-123">` | `id` | `/^content-[0-9]+$/` |
+| `<div class="ce ce-123">` | `class` | `/^ce-[0-9]+$/` |
+| `<article data-content-element="123">` | `data-content-element` | `/^[0-9]+$/` |
+
+Link anchors only use ids matching the pattern, so with `class` or `data-*` the chunks of an element link to the
+page unless an id matching the pattern precedes it.
+
+A page with no detected content element produces no chunks. With `headingFallback: true` it is split at its headings
+`h1` to `h6` instead; leave it off while the pattern is being set up, because it would hide a wrong pattern.
+
+### Reports status
+
+The reports module shows, per site and Solr core, under "Solr Chatbot chunks" how many indexed pages have no chunk,
+with up to five of their URLs:
+
+- **OK** when every indexed page has chunks,
+- **Info** when some pages have none, usually pages with only a plugin, a form or images,
+- **Warning** when at most a tenth of the indexed pages have chunks, which means the content elements of the site
+  package are not detected: check `elementAttribute` and `elementPattern`, then reindex.
 
 ### Reindexing
 
@@ -88,6 +116,7 @@ Each indexing run of a page replaces all of its chunks. Reindex the site with EX
 module "Apache Solr" → "Index Queue", or the scheduler task) after:
 
 - installing the extension or adding the site set to a site,
+- updating this extension, since a new version may detect content elements differently,
 - changing any `solrChatbot.chunking` setting or `solrChatbot.enabled`,
 - changing the embedding model (see [Solr and Ollama setup](#solr-and-ollama-setup)).
 

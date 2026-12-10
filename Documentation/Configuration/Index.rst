@@ -18,7 +18,10 @@ the :file:`settings.yaml` of the site:
         url: 'http://ollama:11434'
         embeddingModel: 'embeddinggemma'
       chunking:
-        elementIdPattern: '/^c[0-9]+$/'
+        detection: 'auto'
+        elementAttribute: 'id'
+        elementPattern: '/^c[0-9]+$/'
+        headingFallback: false
         minimumLength: 200
         maximumLength: 1500
         overlap: 150
@@ -60,14 +63,38 @@ Ollama
 Chunking
 ========
 
-..  confval:: solrChatbot.chunking.elementIdPattern
-    :name: solrChatbot-chunking-elementIdPattern
+..  confval:: solrChatbot.chunking.detection
+    :name: solrChatbot-chunking-detection
+    :type: string
+    :default: `auto`
+
+    How matching elements mark content elements. `wrapper`: a matching element with content is a content element.
+    `anchor`: a matching element starts a content element that runs over its following siblings up to the next one
+    on the same level. `auto` uses both and covers both frame variants of fluid_styled_content.
+
+..  confval:: solrChatbot.chunking.elementAttribute
+    :name: solrChatbot-chunking-elementAttribute
+    :type: string
+    :default: `id`
+
+    The attribute that marks a content element: `id`, `class` or a `data-*` attribute. For `class`, each class name
+    is matched on its own. See :ref:`indexing-markup`.
+
+..  confval:: solrChatbot.chunking.elementPattern
+    :name: solrChatbot-chunking-elementPattern
     :type: string
     :default: `/^c[0-9]+$/`
 
-    Regular expression, with delimiters, for the `id` attribute of a content element. The default matches the
-    `id="c123"` that fluid_styled_content renders. Site packages with other markup set their own pattern, see
-    :ref:`indexing-markup`.
+    Regular expression, with delimiters, for the value of :confval:`solrChatbot-chunking-elementAttribute`. The
+    default matches the `c123` ids of fluid_styled_content. Only ids matching it become the link anchor of a chunk.
+
+..  confval:: solrChatbot.chunking.headingFallback
+    :name: solrChatbot-chunking-headingFallback
+    :type: bool
+    :default: `false`
+
+    Splits a page in which no content element is detected at its headings `h1` to `h6`, instead of leaving it
+    without chunks. Keep it off while setting up the pattern, because it hides a pattern that does not match.
 
 ..  confval:: solrChatbot.chunking.minimumLength
     :name: solrChatbot-chunking-minimumLength
