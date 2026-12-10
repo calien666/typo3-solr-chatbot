@@ -21,16 +21,16 @@
 
 ## 4. Integration
 
-- [ ] 4.1 Integration test against Solr 10.0: a page with frame "none" elements and a translated page get chunks with
+- [x] 4.1 Integration test against Solr 10.0: a page with frame "none" elements and a translated page get chunks with
       their anchors
 
 ## 5. Documentation
 
-- [ ] 5.1 `INTEGRATOR.md` and `Documentation/`: detection modes, attribute and pattern examples for custom site
+- [x] 5.1 `INTEGRATOR.md` and `Documentation/`: detection modes, attribute and pattern examples for custom site
       packages, heading fallback, the status severities, re-indexing after the update
 
 ## 6. Completion
 
-- [ ] 6.1 All lanes of the AGENTS.md definition of green pass, including `integration`
-- [ ] 6.2 `openspec validate improve-content-element-detection --strict` passes
-- [ ] 6.3 Archive with `openspec archive improve-content-element-detection --yes` and commit the result
+- [x] 6.1 All lanes of the AGENTS.md definition of green pass, including `integration`
+- [x] 6.2 `openspec validate improve-content-element-detection --strict` passes
+- [x] 6.3 Archive with `openspec archive improve-content-element-detection --yes` and commit the result

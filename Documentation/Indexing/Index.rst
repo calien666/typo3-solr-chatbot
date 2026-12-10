@@ -14,12 +14,18 @@ What becomes a chunk
 
 *   The page is read as a visitor sees it, between EXT:solr's search markers `<!--TYPO3SEARCH_begin-->` and
     `<!--TYPO3SEARCH_end-->`, or the whole page when it has no markers.
-*   Every element whose `id` matches :confval:`solrChatbot-chunking-elementIdPattern` is a content element.
-    Scripts, styles, `noscript`, templates and SVG are ignored.
+*   An element whose :confval:`solrChatbot-chunking-elementAttribute` matches
+    :confval:`solrChatbot-chunking-elementPattern` marks a content element. Scripts, styles, `noscript`, templates
+    and SVG are ignored.
+*   A matching element with content is a wrapper around its content element. An empty matching element is an
+    anchor: its content element runs over the following siblings up to the next content element on the same level.
+    fluid_styled_content renders a wrapper for elements with a frame and an anchor for the frame "none"; the default
+    :confval:`solrChatbot-chunking-detection` handles both.
 *   The headings of a content element and of the containers around it form the chunk title. A content element that
     holds nothing but a heading produces no chunk of its own.
 *   Short content elements join the preceding chunk, long ones are split, see :ref:`configuration`.
-*   Every chunk links to its content element: the page URL with `#<id>`.
+*   Every chunk links to its content element: the page URL with `#<id>`. Only ids matching the pattern are used;
+    without one, the chunk links to the page.
 *   A chunk copies site, language, access and rootline from its page. It is only found where its page is found,
     and EXT:solr removes it together with the page.
 
@@ -28,19 +34,24 @@ What becomes a chunk
 Markup without c-ids
 ====================
 
-fluid_styled_content renders `<div id="c123">` around every content element. When a site package renders other
-ids, set the pattern to them:
+When a site package marks its content elements differently, set the attribute and the pattern, for example for
+`<div class="ce ce-123">`:
 
 ..  code-block:: yaml
     :caption: config/sites/<site>/settings.yaml
 
     solrChatbot:
       chunking:
-        elementIdPattern: '/^content-[0-9]+$/'
+        elementAttribute: 'class'
+        elementPattern: '/^ce-[0-9]+$/'
 
-A page without a matching element produces no chunks. The reports module lists, per site and Solr core, under
-:guilabel:`Solr Chatbot chunks` how many indexed pages have no chunk, with up to five of their URLs. A warning
-there usually means that the pattern does not match the markup of the site.
+A page without a detected content element produces no chunks, unless
+:confval:`solrChatbot-chunking-headingFallback` splits it at its headings.
+
+The reports module shows, per site and Solr core, under :guilabel:`Solr Chatbot chunks` how many indexed pages have
+no chunk, with up to five of their URLs. It informs when some pages have none, which is normal for pages with only a
+plugin or images, and warns when at most a tenth of the pages have chunks: then the content elements of the site
+package are not detected.
 
 .. _indexing-reindex:
 
