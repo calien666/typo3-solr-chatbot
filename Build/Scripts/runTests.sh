@@ -754,6 +754,10 @@ case ${TEST_SUITE} in
         ${CONTAINER_BIN} run ${CONTAINER_COMMON_PARAMS} --name lint-typoscript-${SUFFIX} ${IMAGE_PHP} "${COMMAND[@]}"
         SUITE_EXIT_CODE=$?
         ;;
+    openspecGate)
+        ${CONTAINER_BIN} run ${CONTAINER_COMMON_PARAMS} -e HOME=${ROOT_DIR}/.Build/.cache --name openspec-gate-${SUFFIX} ${IMAGE_NODEJS} Build/Scripts/openspecGate.sh
+        SUITE_EXIT_CODE=$?
+        ;;
     phpstan)
         COMMAND=(php -dxdebug.mode=off .Build/bin/phpstan analyse -c Build/phpstan/phpstan.neon --verbose --no-interaction --no-progress --memory-limit 4G "$@")
         ${CONTAINER_BIN} run ${CONTAINER_COMMON_PARAMS} --name phpstan-${SUFFIX} ${IMAGE_PHP} "${COMMAND[@]}"
