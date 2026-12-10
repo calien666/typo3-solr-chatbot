@@ -8,7 +8,7 @@
 - [x] 1.2 Integration test: a page indexed by EXT:solr with `query.type = 0` has no vector. (A TypoScript condition
       for the indexing request only worked through EXT:solr's internal configuration request and was rejected; the
       extension writes its documents through the chain itself, see design)
-- [ ] 1.3 Measure the index and memory growth for a sample site and record it in `DEVELOPER.md`
+- [x] 1.3 Measure the index and memory growth for a sample site and record it in `DEVELOPER.md`
 
 ## 2. Configuration
 

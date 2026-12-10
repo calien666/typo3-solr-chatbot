@@ -7,13 +7,14 @@ together and how to build and test.
 
 The extension is a retrieval-augmented generation pipeline on top of EXT:solr:
 
-1. **Indexing.** EXT:solr indexes a page. The extension adds chunks, one or more per content element, as extra
-   Solr documents of the same page in `BeforePageDocumentIsProcessedForIndexingEvent`. Chunks keep `type=pages`,
-   the page `uid`, `siteHash`, language and `access`, so EXT:solr's garbage collection removes them with the
-   page. They carry `isChatbotChunk_boolS:true`. Change: `add-chunk-indexing`.
-2. **Embedding.** Solr's `textToVector` update chain turns `vectorContent` into `vector` with the model named
-   `language-models`, which reaches Ollama through its OpenAI-compatible API. Change:
-   `add-embedding-model-setup`.
+1. **Indexing.** EXT:solr indexes a page. In `BeforePageDocumentIsProcessedForIndexingEvent` the extension
+   writes chunks, one or more per content element, as extra Solr documents of the same page. Chunks keep
+   `type=pages`, the page `uid`, `siteHash`, language and `access`, so EXT:solr's garbage collection removes them
+   with the page. They carry `isChatbotChunk_boolS:true`. Change: `add-chunk-indexing`.
+2. **Embedding.** The extension writes its chunks through Solr's `textToVector` update chain, which turns
+   `vectorContent` into `vector` with the model named `language-models`; the model reaches Ollama through its
+   OpenAI-compatible API. EXT:solr writes the page documents without the chain, because the site search keeps
+   `query.type = 0`, so pages get no vectors. Change: `add-embedding-model-setup`.
 3. **Retrieval.** A lexical (edismax) and a vector (`knn_text_to_vector`) query run against the chunks of the
    current site and language, filtered by the visitor's access. Reciprocal Rank Fusion in PHP merges the lists.
    Change: `add-hybrid-retrieval`.
@@ -23,6 +24,25 @@ The extension is a retrieval-augmented generation pipeline on top of EXT:solr:
    `add-frontend-client`.
 
 The extension depends only on TYPO3 core and EXT:solr, and works in Composer and classic mode.
+
+### Cost of the vectors
+
+Measured by `Tests/Integration/Feasibility/IndexGrowthTest.php` with Solr 10.0.0, Ollama and `embeddinggemma:300m`
+(768 dimensions) on a GitHub Actions runner without GPU, for 200 chunks:
+
+| Per chunk | Measured |
+| :--- | :--- |
+| Index growth without vector (short chunk text, title, ids) | 161 bytes |
+| Index growth of the vector | 3,093 bytes |
+| Embedding time during indexing | 0.105 s |
+
+The vector costs about its raw size, 768 × 4 bytes. With only 200 chunks the HNSW graph is small; on larger indexes
+expect a few hundred bytes more per chunk for the graph. Lucene reads vectors and graph through memory-mapped
+files, so they need operating system page cache rather than Java heap: for fast vector queries, plan free RAM of
+about the vector size of the index.
+
+Example: a site with 1,000 pages and 10 chunks per page has 10,000 chunks, about 31 MB of vectors plus the graph,
+and a full reindex spends about 18 minutes on embeddings with a CPU-only Ollama.
 
 ## OpenSpec workflow
 
