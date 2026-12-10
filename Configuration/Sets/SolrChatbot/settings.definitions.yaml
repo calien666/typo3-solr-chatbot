@@ -18,9 +18,25 @@ settings:
     default: 'embeddinggemma'
     type: string
     category: solrChatbot.ollama
-  solrChatbot.chunking.elementIdPattern:
+  solrChatbot.chunking.detection:
+    default: 'auto'
+    type: string
+    enum:
+      auto: 'Wrapper and anchor'
+      wrapper: 'Wrapper'
+      anchor: 'Anchor'
+    category: solrChatbot.chunking
+  solrChatbot.chunking.elementAttribute:
+    default: 'id'
+    type: string
+    category: solrChatbot.chunking
+  solrChatbot.chunking.elementPattern:
     default: '/^c[0-9]+$/'
     type: string
+    category: solrChatbot.chunking
+  solrChatbot.chunking.headingFallback:
+    default: false
+    type: bool
     category: solrChatbot.chunking
   solrChatbot.chunking.minimumLength:
     default: 200

@@ -6,6 +6,7 @@ namespace Calien\SolrChatbot\Tests\Unit\Indexing;
 
 use Calien\SolrChatbot\Domain\Chunk;
 use Calien\SolrChatbot\Domain\ChunkingConfiguration;
+use Calien\SolrChatbot\Domain\ContentElementDetection;
 use Calien\SolrChatbot\Domain\ContentElementText;
 use Calien\SolrChatbot\Domain\TextBlock;
 use Calien\SolrChatbot\Indexing\ChunkSizer;
@@ -143,7 +144,10 @@ final class ChunkSizerTest extends TestCase
     {
         return new ChunkingConfiguration(
             enabled: true,
-            elementIdPattern: '/^c[0-9]+$/',
+            detection: ContentElementDetection::Auto,
+            elementAttribute: 'id',
+            elementPattern: '/^c[0-9]+$/',
+            headingFallback: false,
             minimumLength: 20,
             maximumLength: 100,
             overlap: 10,

@@ -2,7 +2,7 @@
 
 ## 1. Configuration
 
-- [ ] 1.1 Unit tests first, then the settings `detection`, `elementAttribute`, `elementPattern` (replacing
+- [x] 1.1 Unit tests first, then the settings `detection`, `elementAttribute`, `elementPattern` (replacing
       `elementIdPattern`) and `headingFallback` in `ChunkingConfiguration`, its factory, the site set and labels
 
 ## 2. Detection (unit tested)

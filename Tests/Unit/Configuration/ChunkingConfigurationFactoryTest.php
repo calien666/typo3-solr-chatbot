@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Calien\SolrChatbot\Tests\Unit\Configuration;
 
 use Calien\SolrChatbot\Configuration\ChunkingConfigurationFactory;
+use Calien\SolrChatbot\Domain\ContentElementDetection;
 use Calien\SolrChatbot\Exception\InvalidSiteSettingException;
 use Calien\SolrChatbot\Exception\MissingSiteSettingException;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -22,10 +23,40 @@ final class ChunkingConfigurationFactoryTest extends TestCase
         $configuration = (new ChunkingConfigurationFactory())->fromSiteSettings($settings);
 
         $this->assertTrue($configuration->enabled);
-        $this->assertSame('/^c[0-9]+$/', $configuration->elementIdPattern);
+        $this->assertSame('/^c[0-9]+$/', $configuration->elementPattern);
+        $this->assertSame(ContentElementDetection::Auto, $configuration->detection);
+        $this->assertSame('id', $configuration->elementAttribute);
+        $this->assertFalse($configuration->headingFallback);
         $this->assertSame(200, $configuration->minimumLength);
         $this->assertSame(1500, $configuration->maximumLength);
         $this->assertSame(150, $configuration->overlap);
+    }
+
+    /**
+     * @param array<string, mixed> $tree
+     */
+    #[Test]
+    #[DataProvider('validAttributesDataProvider')]
+    public function attributesThatMarkElementsAreAccepted(array $tree, string $expectedAttribute, ContentElementDetection $expectedDetection): void
+    {
+        $configuration = (new ChunkingConfigurationFactory())->fromSiteSettings(SiteSettings::createFromSettingsTree($tree));
+
+        $this->assertSame($expectedAttribute, $configuration->elementAttribute);
+        $this->assertSame($expectedDetection, $configuration->detection);
+    }
+
+    public static function validAttributesDataProvider(): \Generator
+    {
+        yield 'class names' => [
+            'tree' => self::settings(detection: 'wrapper', elementAttribute: 'class'),
+            'expectedAttribute' => 'class',
+            'expectedDetection' => ContentElementDetection::Wrapper,
+        ];
+        yield 'data attribute' => [
+            'tree' => self::settings(detection: 'anchor', elementAttribute: 'data-content-element'),
+            'expectedAttribute' => 'data-content-element',
+            'expectedDetection' => ContentElementDetection::Anchor,
+        ];
     }
 
     #[Test]
@@ -66,9 +97,17 @@ final class ChunkingConfigurationFactoryTest extends TestCase
 
     public static function inconsistentSettingsDataProvider(): \Generator
     {
-        yield 'id pattern is no regular expression' => [
-            'tree' => self::settings(elementIdPattern: '^c[0-9]+$'),
+        yield 'pattern is no regular expression' => [
+            'tree' => self::settings(elementPattern: '^c[0-9]+$'),
             'expectedCode' => 1796941464,
+        ];
+        yield 'unknown detection mode' => [
+            'tree' => self::settings(detection: 'markup'),
+            'expectedCode' => 1796945395,
+        ];
+        yield 'attribute that cannot mark an element' => [
+            'tree' => self::settings(elementAttribute: 'title'),
+            'expectedCode' => 1796945396,
         ];
         yield 'minimum length is zero' => [
             'tree' => self::settings(minimumLength: 0),
@@ -93,7 +132,9 @@ final class ChunkingConfigurationFactoryTest extends TestCase
      */
     private static function settings(
         bool $enabled = true,
-        string $elementIdPattern = '/^c[0-9]+$/',
+        string $elementPattern = '/^c[0-9]+$/',
+        string $detection = 'auto',
+        string $elementAttribute = 'id',
         int $minimumLength = 200,
         int $overlap = 150,
     ): array {
@@ -101,7 +142,10 @@ final class ChunkingConfigurationFactoryTest extends TestCase
             'solrChatbot' => [
                 'enabled' => $enabled,
                 'chunking' => [
-                    'elementIdPattern' => $elementIdPattern,
+                    'detection' => $detection,
+                    'elementAttribute' => $elementAttribute,
+                    'elementPattern' => $elementPattern,
+                    'headingFallback' => false,
                     'minimumLength' => $minimumLength,
                     'maximumLength' => 1500,
                     'overlap' => $overlap,

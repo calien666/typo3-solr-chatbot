@@ -6,6 +6,7 @@ namespace Calien\SolrChatbot\Tests\Functional\Configuration;
 
 use Calien\SolrChatbot\Configuration\ChatbotConfigurationFactory;
 use Calien\SolrChatbot\Configuration\ChunkingConfigurationFactory;
+use Calien\SolrChatbot\Domain\ContentElementDetection;
 use Calien\SolrChatbot\Tests\Functional\AbstractFunctionalTestCase;
 use PHPUnit\Framework\Attributes\Test;
 use TYPO3\CMS\Core\Site\SiteSettingsFactory;
@@ -49,8 +50,11 @@ final class ChatbotSiteSettingsTest extends AbstractFunctionalTestCase
         $configuration = $this->get(ChunkingConfigurationFactory::class)->fromSiteSettings($settings);
 
         $this->assertTrue($configuration->enabled);
-        $this->assertSame(1, preg_match($configuration->elementIdPattern, 'c42'));
-        $this->assertSame(0, preg_match($configuration->elementIdPattern, 'content'));
+        $this->assertSame(1, preg_match($configuration->elementPattern, 'c42'));
+        $this->assertSame(0, preg_match($configuration->elementPattern, 'content'));
+        $this->assertSame(ContentElementDetection::Auto, $configuration->detection);
+        $this->assertSame('id', $configuration->elementAttribute);
+        $this->assertFalse($configuration->headingFallback);
         $this->assertSame(200, $configuration->minimumLength);
         $this->assertSame(1500, $configuration->maximumLength);
         $this->assertSame(150, $configuration->overlap);
