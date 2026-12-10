@@ -60,4 +60,4 @@ Reindex
 =======
 
 Reindex the site with EXT:solr's index queue. Only the chunks of the chatbot get vectors; the regular site
-search keeps its configured query type.
+search keeps its configured query type. See :ref:`indexing-reindex`.

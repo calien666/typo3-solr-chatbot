@@ -14,6 +14,11 @@ in the site's `settings.yaml`.
 | :--- | :--- | :--- | :--- |
 | `solrChatbot.ollama.url` | URL | `http://localhost:11434` | Base URL of Ollama, without `/v1`, as **Solr** reaches it |
 | `solrChatbot.ollama.embeddingModel` | string | `embeddinggemma` | Ollama model that turns chunks and questions into vectors |
+| `solrChatbot.enabled` | bool | `true` | Write chunks for the pages of this site; when off, the next indexing run removes them |
+| `solrChatbot.chunking.elementIdPattern` | string | `/^c[0-9]+$/` | Regular expression for the `id` attribute of a content element |
+| `solrChatbot.chunking.minimumLength` | int | `200` | Shorter content elements join the preceding chunk |
+| `solrChatbot.chunking.maximumLength` | int | `1500` | Longer content elements are split; at least `minimumLength + 1` |
+| `solrChatbot.chunking.overlap` | int | `150` | Characters repeated at the start of the next part; less than half the maximum |
 
 ```yaml
 solrChatbot:
@@ -52,12 +57,51 @@ chatbot's chunks are embedded, pages are not.
 
 ## Indexing
 
-Splitting pages into chunks is not implemented yet. It is delivered by `add-chunk-indexing`.
+The chatbot answers from **chunks**: pieces of a page, one or more per content element. They are written while
+EXT:solr indexes the page, so the regular index queue keeps them up to date; there is no separate queue.
+
+- **What becomes a chunk.** The page HTML is read as a visitor sees it, between EXT:solr's search markers
+  (`<!--TYPO3SEARCH_begin-->` / `<!--TYPO3SEARCH_end-->`), or the whole page without markers. Every element whose
+  `id` matches `solrChatbot.chunking.elementIdPattern` is a content element. Scripts, styles, `noscript`,
+  templates and SVG are ignored.
+- **Headings.** The headings of a content element and of the containers around it form its heading path, which
+  becomes the chunk title. A content element whose only text is a heading produces no chunk of its own.
+- **Size.** Content elements shorter than `minimumLength` join the preceding chunk while the result stays within
+  `maximumLength`. Longer ones are split at their headings first, then between paragraphs or words, and each part
+  repeats the last `overlap` characters of the previous one.
+- **Links.** Every chunk links to its content element: the page URL with `#<id>`.
+- **Visibility.** A chunk copies site, language, access and rootline from its page, so a chunk is only found
+  where its page is found, and EXT:solr removes it together with the page.
+
+### Markup without `id="c<uid>"`
+
+fluid_styled_content renders `<div id="c123">` around every content element. Site packages with other markup set
+the pattern to their ids, for example `/^content-[0-9]+$/` for `<section id="content-123">`. A page with no
+matching element produces no chunks.
+
+### Reindexing
+
+Each indexing run of a page replaces all of its chunks. Reindex the site with EXT:solr's index queue (backend
+module "Apache Solr" → "Index Queue", or the scheduler task) after:
+
+- installing the extension or adding the site set to a site,
+- changing any `solrChatbot.chunking` setting or `solrChatbot.enabled`,
+- changing the embedding model (see [Solr and Ollama setup](#solr-and-ollama-setup)).
+
+A failure while chunking a page is written to the TYPO3 log with the page uid; EXT:solr still indexes the page
+itself.
 
 ## TypoScript
 
-No TypoScript is provided yet. Whatever TypoScript the extension needs is documented here together with the change
-that adds it.
+The site set adds one query filter to EXT:solr's site search, so chunks never show up in search results,
+suggestions or facet counts:
+
+```typoscript
+plugin.tx_solr.search.query.filter.solrChatbotExcludeChunks = -isChatbotChunk_boolS:true
+```
+
+Keep it when you configure `plugin.tx_solr.search.query.filter` yourself. A `sys_template` record with "Clear
+setup" discards the TypoScript of all site sets, this filter included; add the line to that record in that case.
 
 ## HTTP API contract
 
