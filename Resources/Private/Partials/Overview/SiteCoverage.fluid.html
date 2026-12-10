@@ -1,0 +1,69 @@
+<html data-namespace-typo3-fluid="true"
+      xmlns:f="http://typo3.org/ns/TYPO3/CMS/Fluid/ViewHelpers"
+      xmlns:be="http://typo3.org/ns/TYPO3/CMS/Backend/ViewHelpers"
+>
+<h2><f:translate key="site.heading" domain="solr_chatbot.module" arguments="{0: site.title}" /></h2>
+<div class="table-fit">
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th><f:translate key="site.core" domain="solr_chatbot.module" /></th>
+                <th class="text-end"><f:translate key="site.pageDocuments" domain="solr_chatbot.module" /></th>
+                <th class="text-end"><f:translate key="site.chunks" domain="solr_chatbot.module" /></th>
+                <th class="text-end"><f:translate key="site.pagesWithoutChunks" domain="solr_chatbot.module" /></th>
+            </tr>
+        </thead>
+        <tbody>
+            <f:for each="{siteOverview.cores}" as="counts">
+                <tr>
+                    <td><code>{counts.coreName}</code></td>
+                    <td class="text-end">{counts.pageDocuments}</td>
+                    <td class="text-end">{counts.chunks}</td>
+                    <td class="text-end">{counts.pagesWithoutChunks}</td>
+                </tr>
+            </f:for>
+        </tbody>
+    </table>
+</div>
+<h3><f:translate key="site.listHeading" domain="solr_chatbot.module" arguments="{0: siteOverview.listCoreName}" /></h3>
+<f:if condition="{siteOverview.pagesWithoutChunks.total}">
+    <f:then>
+        <div class="table-fit">
+            <table class="table table-striped table-hover">
+                <thead>
+                    <tr>
+                        <th><f:translate key="site.uid" domain="solr_chatbot.module" /></th>
+                        <th><f:translate key="site.title" domain="solr_chatbot.module" /></th>
+                        <th><f:translate key="page.url" domain="solr_chatbot.module" /></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <f:for each="{siteOverview.pagesWithoutChunks.pages}" as="page">
+                        <tr>
+                            <td><a href="{be:moduleLink(route: 'searchbackend_chatbot', arguments: {id: page.uid, language: selection.languageId})}">{page.uid}</a></td>
+                            <td>{page.title}</td>
+                            <td>{page.url}</td>
+                        </tr>
+                    </f:for>
+                </tbody>
+            </table>
+        </div>
+        <f:if condition="{siteOverview.pagesWithoutChunks.pageCount} > 1">
+            <nav class="pagination-wrap">
+                <ul class="pagination">
+                    <f:if condition="{siteOverview.pagesWithoutChunks.previousPage}">
+                        <li class="page-item"><a class="page-link" href="{be:moduleLink(route: 'searchbackend_chatbot', arguments: {id: selection.pageUid, language: selection.languageId, listPage: siteOverview.pagesWithoutChunks.previousPage})}"><f:translate key="pagination.previous" domain="solr_chatbot.module" /></a></li>
+                    </f:if>
+                    <li class="page-item disabled"><span class="page-link"><f:translate key="pagination.position" domain="solr_chatbot.module" arguments="{0: siteOverview.pagesWithoutChunks.page, 1: siteOverview.pagesWithoutChunks.pageCount}" /></span></li>
+                    <f:if condition="{siteOverview.pagesWithoutChunks.nextPage}">
+                        <li class="page-item"><a class="page-link" href="{be:moduleLink(route: 'searchbackend_chatbot', arguments: {id: selection.pageUid, language: selection.languageId, listPage: siteOverview.pagesWithoutChunks.nextPage})}"><f:translate key="pagination.next" domain="solr_chatbot.module" /></a></li>
+                    </f:if>
+                </ul>
+            </nav>
+        </f:if>
+    </f:then>
+    <f:else>
+        <f:be.infobox state="0"><f:translate key="site.listEmpty" domain="solr_chatbot.module" /></f:be.infobox>
+    </f:else>
+</f:if>
+</html>

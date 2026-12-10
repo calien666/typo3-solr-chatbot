@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Calien\SolrChatbot\Solr;
 
+use Calien\SolrChatbot\Domain\ChunkCounts;
 use Calien\SolrChatbot\Domain\IndexedChunk;
 use Calien\SolrChatbot\Domain\IndexedChunkList;
 use Calien\SolrChatbot\Domain\IndexedPage;
@@ -22,6 +23,7 @@ final readonly class IndexOverviewClient
     private const PAGE_DOCUMENT_LIMIT = 20;
     private const CHUNK_PAGE_SIZE = 50;
     private const PAGE_LIST_SIZE = 20;
+    private const WITHOUT_CHUNKS_FILTER = '-_query_:"{!join from=chunkPageDocument_stringS to=id}isChatbotChunk_boolS:true"';
 
     public function __construct(
         private SolrSelectClient $client,
@@ -78,7 +80,7 @@ final readonly class IndexOverviewClient
         $response = $this->client->select($core, [
             ['q', '*:*'],
             ...$this->pageFilters($siteHash),
-            ['fq', '-_query_:"{!join from=chunkPageDocument_stringS to=id}isChatbotChunk_boolS:true"'],
+            ['fq', self::WITHOUT_CHUNKS_FILTER],
             ['fl', 'uid,title,url'],
             ['sort', 'uid asc'],
             ['start', (string)(($page - 1) * self::PAGE_LIST_SIZE)],
@@ -91,6 +93,29 @@ final readonly class IndexOverviewClient
         return new IndexedPageList((int)($response['numFound'] ?? 0), $page, self::PAGE_LIST_SIZE, $pages);
     }
 
+    public function counts(SolrCore $core, string $siteHash): ChunkCounts
+    {
+        $pages = $this->client->select($core, [['q', '*:*'], ...$this->pageFilters($siteHash), ['rows', '0']]);
+        $chunks = $this->client->select($core, [
+            ['q', '*:*'],
+            ['fq', 'isChatbotChunk_boolS:true'],
+            ['fq', $this->siteHashFilter($siteHash)],
+            ['rows', '0'],
+        ]);
+        $withoutChunks = $this->client->select($core, [
+            ['q', '*:*'],
+            ...$this->pageFilters($siteHash),
+            ['fq', self::WITHOUT_CHUNKS_FILTER],
+            ['rows', '0'],
+        ]);
+        return new ChunkCounts($core->name, (int)($pages['numFound'] ?? 0), (int)($chunks['numFound'] ?? 0), (int)($withoutChunks['numFound'] ?? 0));
+    }
+
+    private function siteHashFilter(string $siteHash): string
+    {
+        return sprintf('siteHash:"%s"', addcslashes($siteHash, '"\\'));
+    }
+
     /**
      * @return list<array{string, string}>
      */
@@ -98,7 +123,7 @@ final readonly class IndexOverviewClient
     {
         return [
             ['fq', 'type:pages'],
-            ['fq', sprintf('siteHash:"%s"', addcslashes($siteHash, '"\\'))],
+            ['fq', $this->siteHashFilter($siteHash)],
             ['fq', '-isChatbotChunk_boolS:true'],
         ];
     }

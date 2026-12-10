@@ -9,6 +9,14 @@ namespace Calien\SolrChatbot\Domain;
  */
 final readonly class IndexedPageList
 {
+    public int $pageCount;
+
+    /** Number of the previous page, 0 on the first page */
+    public int $previousPage;
+
+    /** Number of the next page, 0 on the last page */
+    public int $nextPage;
+
     /**
      * @param list<IndexedPage> $pages
      */
@@ -17,10 +25,9 @@ final readonly class IndexedPageList
         public int $page,
         public int $pageSize,
         public array $pages,
-    ) {}
-
-    public function pageCount(): int
-    {
-        return max(1, (int)ceil($this->total / $this->pageSize));
+    ) {
+        $this->pageCount = max(1, (int)ceil($total / $pageSize));
+        $this->previousPage = $page > 1 ? $page - 1 : 0;
+        $this->nextPage = $page < $this->pageCount ? $page + 1 : 0;
     }
 }
