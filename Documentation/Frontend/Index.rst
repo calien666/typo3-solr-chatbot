@@ -52,6 +52,8 @@ The custom properties are `--solr-chatbot-accent`, `-accent-text`, `-background`
 `title`, `clear`, `close`, `messages`, `message`, `question`, `answer`, `sources`, `source`, `notice`, `form`,
 `input`, `send` and `stop`.
 
+The message list keeps the latest question in view while its answer is written.
+
 .. _frontend-accessibility:
 
 Accessibility

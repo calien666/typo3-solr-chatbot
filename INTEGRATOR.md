@@ -363,7 +363,9 @@ with `type="module"`.
 The widget renders answers and source titles as text and links only `http` and `https` URLs. It is operated by
 keyboard: Enter sends, Shift+Enter starts a new line, Escape closes and returns focus to the button that opened it.
 A screen reader hears "The answer is being written." once and the complete answer when it is finished, not every
-piece. After an error the question stays in the input. "New conversation" forgets the conversation, which is kept
+piece. The message list scrolls, never the page: a new question moves to the top of the list, and a long answer fills
+the list below it without pushing the question out of view; after a reload the list opens at the last question.
+After an error the question stays in the input. "New conversation" forgets the conversation, which is kept
 in the `sessionStorage` of the browser tab otherwise. The sources are a list numbered with their ids, so "2." in the
 list is `[2]` in the answer. While the chat window is open, the button that opens it is hidden. The notice that the
 linked pages are binding is shown below the sources of every answer that has them, and announced with the answer.
