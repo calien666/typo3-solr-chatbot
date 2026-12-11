@@ -11,8 +11,8 @@ use Calien\SolrChatbot\Ollama\OllamaClient;
 use Calien\SolrChatbot\Solr\SolrInfoClient;
 
 /**
- * Checks whether Solr and Ollama can create vectors for a site: Solr 10.0.x, Ollama reachable, embedding model
- * installed, embedding dimension equal to the dimension of the vector field.
+ * Checks whether Solr and Ollama can create vectors and answers for a site: Solr 10.0.x, Ollama reachable, chat model
+ * and embedding model installed, embedding dimension equal to the dimension of the vector field.
  */
 final readonly class EmbeddingSetupChecker
 {
@@ -25,7 +25,7 @@ final readonly class EmbeddingSetupChecker
      * @param list<SolrCore> $cores
      * @return list<SetupCheck>
      */
-    public function check(ChatbotConfiguration $configuration, array $cores): array
+    public function check(ChatbotConfiguration $configuration, string $chatModel, array $cores): array
     {
         $checks = [];
         foreach ($cores as $core) {
@@ -37,7 +37,10 @@ final readonly class EmbeddingSetupChecker
             return $checks;
         }
         $checks[] = new SetupCheck('Ollama', $configuration->ollamaUrl, true);
-        if (!in_array($configuration->embeddingModel, $modelNames, true) && !in_array($configuration->embeddingModel . ':latest', $modelNames, true)) {
+        $checks[] = $this->isInstalled($chatModel, $modelNames)
+            ? new SetupCheck('Chat model', $chatModel, true)
+            : new SetupCheck('Chat model', $chatModel, false, sprintf('Ollama has no model %s. Pull it with "ollama pull %s".', $chatModel, $chatModel));
+        if (!$this->isInstalled($configuration->embeddingModel, $modelNames)) {
             $checks[] = new SetupCheck('Embedding model', $configuration->embeddingModel, false, sprintf('Ollama has no model %s. Pull it with "ollama pull %s".', $configuration->embeddingModel, $configuration->embeddingModel));
             return $checks;
         }
@@ -47,6 +50,14 @@ final readonly class EmbeddingSetupChecker
             $checks[] = $this->checkDimension($core, $embeddingDimension);
         }
         return $checks;
+    }
+
+    /**
+     * @param list<string> $modelNames Names as Ollama lists them, with tag
+     */
+    private function isInstalled(string $model, array $modelNames): bool
+    {
+        return in_array($model, $modelNames, true) || in_array($model . ':latest', $modelNames, true);
     }
 
     private function checkSolrVersion(SolrCore $core): SetupCheck

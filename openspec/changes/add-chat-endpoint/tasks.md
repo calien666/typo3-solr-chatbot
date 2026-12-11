@@ -29,7 +29,7 @@
 ## 5. Command and status
 
 - [x] 5.1 `CommandTester` tests, then `solr-chatbot:ask`
-- [ ] 5.2 Functional tests, then the chat model status check
+- [x] 5.2 Functional tests, then the chat model status check
 
 ## 6. Integration and acceptance
 
