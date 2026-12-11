@@ -33,11 +33,11 @@
       widget and its labels in English and German
 - [x] 6.3 Acceptance tests for the accessibility scenarios, including an axe-core scan (`@axe-core/playwright` in
       the acceptance suite only, not in the shipped assets), then what the widget still lacks
-- [ ] 6.4 `INTEGRATOR.md` and `Documentation/`: what the widget guarantees for an accessibility statement, the
+- [x] 6.4 `INTEGRATOR.md` and `Documentation/`: what the widget guarantees for an accessibility statement, the
       integrator's responsibility for the contrast of custom colours and for focus styles, the notice
 
 ## 7. Completion
 
-- [ ] 7.1 All lanes of the AGENTS.md definition of green pass, including `acceptance`
-- [ ] 7.2 `openspec validate add-frontend-client --strict` passes
-- [ ] 7.3 Archive with `openspec archive add-frontend-client --yes` and commit the result
+- [x] 7.1 All lanes of the AGENTS.md definition of green pass, including `acceptance`
+- [x] 7.2 `openspec validate add-frontend-client --strict` passes
+- [x] 7.3 Archive with `openspec archive add-frontend-client --yes` and commit the result

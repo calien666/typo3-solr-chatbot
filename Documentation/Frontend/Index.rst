@@ -49,8 +49,29 @@ Colours, font and spacing are CSS custom properties of the element `solr-chatbot
 
 The custom properties are `--solr-chatbot-accent`, `-accent-text`, `-background`, `-text`, `-muted`, `-border`,
 `-error`, `-focus`, `-font`, `-spacing`, `-radius` and `-z-index`. The parts are `launcher`, `panel`, `header`,
-`title`, `clear`, `close`, `messages`, `message`, `question`, `answer`, `sources`, `source`, `form`, `input`, `send`
-and `stop`.
+`title`, `clear`, `close`, `messages`, `message`, `question`, `answer`, `sources`, `source`, `notice`, `form`,
+`input`, `send` and `stop`.
+
+.. _frontend-accessibility:
+
+Accessibility
+=============
+
+The chat window targets WCAG 2.2 level AA, which covers BITV 2.0 and EN 301 549. Use this for your accessibility
+statement:
+
+*   It can be used with the keyboard alone. Focus moves into the question field when it opens and back to the button
+    when it closes; moving focus to the page closes it, so it never hides the focused element.
+*   Screen readers announce "The answer is being written." once and the complete answer, with its notice, when it
+    is finished.
+*   It reflows at 400 % zoom without horizontal scrolling, all controls are at least 24 by 24 CSS pixels, nothing
+    needs dragging and nothing moves.
+*   After an error the question stays in the field. All texts are in the language of the page.
+*   Every change of the extension is checked with an automated axe-core scan for all WCAG 2.0 to 2.2 A and AA rules
+    and with tests for each point above.
+
+This holds for the default colours and texts. If you change colours, the font or the size of parts, checking them is
+up to you, see :ref:`frontend-good-to-know`.
 
 .. _frontend-client:
 
@@ -67,12 +88,16 @@ With `loadMode` set to `client`, the page loads :file:`ChatbotClient.js`. Import
 
    client.addEventListener('token', (event) => answer.append(event.detail.text));
    client.addEventListener('sources', (event) => showSources(event.detail.sources));
+   client.addEventListener('notice', (event) => showNotice(event.detail.text));
    client.addEventListener('error', (event) => showError(event.detail.code, event.detail.retryAfter));
    await client.ask('How long is the notice period?');
 
-`token`, `sources`, `done` and `error` carry the objects of the answer, see :ref:`chat`. Every question ends with
+`token`, `sources`, `notice`, `done` and `error` carry the objects of the answer, see :ref:`chat`. Show the notice
+with the answer; the error code `busy` means the site answers many questions at the moment. Every question ends with
 exactly one `done` or `error`. `cancel()` stops the running question and `clear()` forgets the conversation, which
 the client keeps in the browser tab. Objects of an unknown type are skipped.
+
+.. _frontend-good-to-know:
 
 Good to know
 ============
@@ -80,6 +105,11 @@ Good to know
 *   Answers and source titles are shown as text. Render them with `textContent` in your own window as well.
 *   The chat window can be used with the keyboard alone: Enter sends, Escape closes. Screen readers announce each
     answer once it is complete.
-*   You are responsible for the contrast of the colours you set: at least 4.5:1 for text and 3:1 for controls.
+*   Below the sources of every answer the chat window shows that the linked pages are binding. The answer itself is
+    written by a language model and can be wrong; deadlines, dates and fees always need a look at the linked page.
+    The text is :confval:`solrChatbot-chat-noticeText`.
+*   You are responsible for the contrast of the colours you set: at least 4.5:1 for text and 3:1 for controls, also
+    against the page behind the button. Keep a visible focus outline and the size of the controls.
+*   When many visitors ask at the same time, the chat window asks to try again shortly, see :ref:`chat-peak-load`.
 *   The conversation stays in the browser tab until the visitor starts a new one or closes the tab. Nothing is
     stored on the server.
