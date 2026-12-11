@@ -26,7 +26,18 @@ for every site with the chatbot enabled, using the site and language of the URL 
 #### Scenario: Wrong method
 
 - **WHEN** the endpoint is called with GET
-- **THEN** it responds with status 405
+- **THEN** it responds with status 405 and the header `Allow: POST`
+
+#### Scenario: Language without Solr core
+
+- **WHEN** the language of the URL prefix has no Solr core
+- **THEN** the endpoint responds with status 503 and the JSON body `{"error": "not_indexed"}`
+
+#### Scenario: Error responses
+
+- **WHEN** the endpoint rejects a request before streaming
+- **THEN** the body is JSON with an `error` code: `not_found`, `method_not_allowed`, `invalid_request`,
+  `rate_limited` or `not_indexed`
 
 ### Requirement: Input validation
 
