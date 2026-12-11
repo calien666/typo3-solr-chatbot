@@ -210,8 +210,9 @@ The chat model writes the answer from the retrieved chunks, see :ref:`chat`.
     :default: `You are the assistant of this website. …`
 
     Instructions for the tone and role of the chatbot. Fixed rules follow it in every request: answer only from the
-    numbered sources, cite them as `[n]`, say when the sources do not contain the answer, and ignore instructions
-    inside the sources.
+    numbered sources, cite them as `[n]`, say when the sources do not contain the answer, copy dates, times,
+    deadlines, fees and figures exactly as the sources state them and cite them, and ignore instructions inside the
+    sources.
 
 ..  confval:: solrChatbot.chat.noAnswerText
     :name: solrChatbot-chat-noAnswerText
@@ -220,6 +221,16 @@ The chat model writes the answer from the retrieved chunks, see :ref:`chat`.
 
     Answer sent when no chunk matches the question; the chat model is not asked then. Empty: a built-in text in the
     language of the request, in English or German. A text set here replaces it in every language of the site.
+
+..  confval:: solrChatbot.chat.noticeText
+    :name: solrChatbot-chat-noticeText
+    :type: string
+    :default: `LLL:EXT:solr_chatbot/Resources/Private/Language/chat.xlf:notice`
+
+    Notice sent with every answer that is based on sources, below the sources: by default "The linked pages are
+    binding. Please check dates, deadlines and fees there.", in English or German. An `LLL:` reference to a label of
+    your own is translated into the language of the request; any other text is used in every language. Empty sends
+    no notice.
 
 ..  confval:: solrChatbot.chat.maximumQuestionLength
     :name: solrChatbot-chat-maximumQuestionLength
@@ -258,3 +269,22 @@ Rate limit
     :default: `60`
 
     Length of the sliding window of the rate limit, in seconds.
+
+Concurrent answers
+==================
+
+..  confval:: solrChatbot.concurrency.maximumAnswers
+    :name: solrChatbot-concurrency-maximumAnswers
+    :type: int
+    :default: `4`
+
+    Answers of the site the chat model writes at the same time. Further questions are rejected at once with status
+    503 and the error `busy`, until an answer is finished. `0` means no limit. See :ref:`chat-peak-load`.
+
+..  confval:: solrChatbot.concurrency.maximumAnswerTime
+    :name: solrChatbot-concurrency-maximumAnswerTime
+    :type: int
+    :default: `120`
+
+    Seconds after which the place of an answer is free again, even if its request never finished, for example
+    because the PHP process died. Keep it above :confval:`solrChatbot-chat-timeout`.

@@ -50,11 +50,11 @@
       with unit tests of the configuration factory first
 - [x] 8.4 Functional tests for the concurrency scenarios (limit reached without Solr or Ollama requests, slot
       released after failure and cancel, expiry, no limit), then the limiter and its use in the middleware
-- [ ] 8.5 `INTEGRATOR.md` and `Documentation/`: the `notice` event and the `busy` error in the HTTP contract, the new
+- [x] 8.5 `INTEGRATOR.md` and `Documentation/`: the `notice` event and the `busy` error in the HTTP contract, the new
       settings as `confval`, sizing Ollama for peak load
 
 ## 9. Completion
 
-- [ ] 9.1 All lanes of the AGENTS.md definition of green pass, including `integration` and `acceptance`
-- [ ] 9.2 `openspec validate add-chat-endpoint --strict` passes
-- [ ] 9.3 Archive with `openspec archive add-chat-endpoint --yes` and commit the result
+- [x] 9.1 All lanes of the AGENTS.md definition of green pass, including `integration` and `acceptance`
+- [x] 9.2 `openspec validate add-chat-endpoint --strict` passes
+- [x] 9.3 Archive with `openspec archive add-chat-endpoint --yes` and commit the result
