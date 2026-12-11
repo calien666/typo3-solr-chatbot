@@ -2,11 +2,11 @@
 
 ## 1. Feasibility (blocks all further tasks)
 
-- [ ] 1.1 Functional test with a fixture record table: `BeforeDocumentsAreIndexedEvent` is dispatched for a record
+- [x] 1.1 Functional test with a fixture record table: `BeforeDocumentsAreIndexedEvent` is dispatched for a record
       item with site, language and the processed record document (expected from `indexRecordItem()`)
-- [ ] 1.2 Functional test: the record document's `access` is `r:<fe_group>` of the record and ignores the detail
+- [x] 1.2 Functional test: the record document's `access` is `r:<fe_group>` of the record and ignores the detail
       page's access (expected from `getRecordAccessRootline()`)
-- [ ] 1.3 Functional test: `PageRepository` overlays and `FrontendGroupRestriction` with the groups of a page document
+- [x] 1.3 Functional test: `PageRepository` overlays and `FrontendGroupRestriction` with the groups of a page document
       variant return the content elements the frontend renders, for strict, fallback and free mode
 
 ## 2. Extension point
