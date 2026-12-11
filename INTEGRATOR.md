@@ -353,9 +353,10 @@ The widget renders answers and source titles as text and links only `http` and `
 keyboard: Enter sends, Shift+Enter starts a new line, Escape closes and returns focus to the button that opened it.
 A screen reader hears "The answer is being written." once and the complete answer when it is finished, not every
 piece. After an error the question stays in the input. "New conversation" forgets the conversation, which is kept
-in the `sessionStorage` of the browser tab otherwise. The notice that the linked pages are binding is shown below
-the sources of every answer that has them, and announced with the answer. When the site is busy, the widget asks to
-try again shortly.
+in the `sessionStorage` of the browser tab otherwise. The sources are a list numbered with their ids, so "2." in the
+list is `[2]` in the answer. While the chat window is open, the button that opens it is hidden. The notice that the
+linked pages are binding is shown below the sources of every answer that has them, and announced with the answer.
+When the site is busy, the widget asks to try again shortly.
 
 **Accessibility.** The widget targets WCAG 2.2 level AA, which covers BITV 2.0 and EN 301 549. The acceptance suite
 checks it with an axe-core scan for all WCAG 2.0 to 2.2 A and AA rules, and with tests for keyboard use, focus
@@ -410,7 +411,7 @@ question with the recent history, reads the stream and emits an event per object
 ```html
 <form id="chat"><input name="question"><button>Ask</button></form>
 <p id="answer"></p>
-<ul id="sources"></ul>
+<ol id="sources"></ol>
 <p id="notice"></p>
 <script type="module">
   // In Composer mode the path is /_assets/<hash>/JavaScript/ChatbotClient.js; read it from the script tag
@@ -426,6 +427,7 @@ question with the recent history, reads the stream and emits an event per object
   client.addEventListener('sources', (event) => {
     for (const source of event.detail.sources) {
       const item = document.createElement('li');
+      item.value = Number(source.id);
       const link = document.createElement('a');
       link.href = source.url;
       link.textContent = source.title;
@@ -461,7 +463,7 @@ question with the recent history, reads the stream and emits an event per object
 | Event | `detail` |
 | :--- | :--- |
 | `token` | `{text}`, a piece of the answer |
-| `sources` | `{sources: [{id, title, url}]}` |
+| `sources` | `{sources: [{id, title, url}]}`, the cited sources; `id` is the `n` of `[n]`, empty when nothing is cited |
 | `notice` | `{text}`, the notice that the linked pages are binding; show it with the answer |
 | `done` | `{answer, sources, notice?}`, the complete answer; it is now part of the history |
 | `error` | `{code, status, retryAfter}`: a code of the endpoint, `network_error` or `invalid_response` |

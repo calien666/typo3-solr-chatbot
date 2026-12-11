@@ -192,6 +192,44 @@ test.describe('widget', () => {
     await expect(widget.getByRole('link', { name: 'Contracts - Old contracts' })).toHaveAttribute('href', 'http://web/contracts#c2');
   });
 
+  test('the sources are numbered with the numbers the answer cites', async ({ page }) => {
+    await stubAnswer(['Before 2020 six months [2].']);
+    await open(page);
+    const widget = page.locator('solr-chatbot');
+
+    await ask(page, 'And for old contracts?');
+
+    const items = widget.locator('.source-list > li');
+    await expect(items).toHaveCount(1);
+    await expect(items.first().getByRole('link', { name: 'Contracts - Old contracts' })).toHaveAttribute('href', 'http://web/contracts#c2');
+    expect(await items.first().evaluate((item) => [item.parentElement!.tagName, (item as HTMLLIElement).value])).toEqual(['OL', 2]);
+  });
+
+  test('a source link is a block, so its number stays on its first line when the title wraps', async ({ page }) => {
+    await stubAnswer(['Three months [1].']);
+    await open(page);
+    const widget = page.locator('solr-chatbot');
+
+    await ask(page, 'How long is the notice period?');
+
+    const link = widget.locator('.source-list > li > a').first();
+    await expect(link).toBeVisible();
+    expect(await link.evaluate((element) => getComputedStyle(element).display)).toBe('block');
+  });
+
+  test('the launcher is hidden while the panel is open and gets focus back on close', async ({ page }) => {
+    await open(page);
+    const widget = page.locator('solr-chatbot');
+    const launcher = widget.getByRole('button', { name: 'Ask a question', includeHidden: true });
+
+    await expect(launcher).toBeHidden();
+    await expect(widget.getByRole('textbox', { name: 'Your question' })).toBeFocused();
+    await page.keyboard.press('Escape');
+
+    await expect(launcher).toBeVisible();
+    await expect(launcher).toBeFocused();
+  });
+
   test('the live region announces the complete answer once, not every token', async ({ page }) => {
     await stubAnswer(['Three ', 'months ', 'notice [1].'], { delay: 1500 });
     await open(page);
@@ -276,7 +314,7 @@ test.describe('notice and busy endpoint', () => {
 
     const shown = widget.locator('ol').getByText(notice);
     await expect(shown).toBeVisible();
-    const below = await widget.locator('ol').evaluate((list, text) => {
+    const below = await widget.locator('.messages').evaluate((list, text) => {
       const sources = list.querySelector('.sources');
       const element = Array.from(list.querySelectorAll('*')).find((candidate) => candidate.textContent === text);
       return sources !== null && element !== undefined && (sources.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
@@ -354,6 +392,7 @@ test.describe('accessibility', () => {
 
     await expect(pageLink).toBeFocused();
     await expect(widget.getByRole('dialog')).toBeHidden();
+    await expect(widget.getByRole('button', { name: 'Ask a question' })).toBeVisible();
   });
 
   test('the panel cannot be moved or resized by dragging, so nothing needs a dragging movement', async ({ page }) => {
@@ -387,13 +426,15 @@ test.describe('accessibility', () => {
   });
 
   test('on an English page every label is English and the widget has the language of the page', async ({ page }) => {
-    await open(page);
+    await page.goto(widgetPage);
     const widget = page.locator('solr-chatbot');
+    await expect(widget.getByRole('button', { name: 'Ask a question' })).toHaveCount(1);
+    await widget.getByRole('button', { name: 'Ask a question' }).click();
 
     const language = await widget.evaluate((element) => [element.closest('[lang]')?.getAttribute('lang') ?? '', document.documentElement.lang]);
     expect(language[0]).toBe(language[1]);
     expect(language[0]).toMatch(/^en/);
-    for (const name of ['Ask a question', 'Close', 'New conversation', 'Send']) {
+    for (const name of ['Close', 'New conversation', 'Send']) {
       await expect(widget.getByRole('button', { name })).toHaveCount(1);
     }
     await expect(widget.getByRole('textbox', { name: 'Your question' })).toBeVisible();
