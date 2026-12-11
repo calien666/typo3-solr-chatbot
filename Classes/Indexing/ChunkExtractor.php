@@ -56,6 +56,26 @@ final class ChunkExtractor
     }
 
     /**
+     * Reads the text blocks of an HTML fragment, such as the bodytext of a content element, with the same rules as
+     * the content elements of a page: headings and block elements become blocks of their own, loose text in between
+     * becomes a block, scripts and styles are ignored. Plain text becomes one block.
+     *
+     * @return list<TextBlock>
+     */
+    public function blocks(string $html): array
+    {
+        $document = (new HTML5(['disable_html_ns' => true]))->loadHTML('<!DOCTYPE html><html><body>' . $html . '</body></html>');
+        $body = $document->getElementsByTagName('body')->item(0) ?? $document;
+        $blocks = [];
+        $buffer = '';
+        /** @var \SplObjectStorage<\DOMElement, string> $none */
+        $none = new \SplObjectStorage();
+        $this->collect($body->childNodes, $none, $blocks, $buffer);
+        $this->flush($blocks, $buffer);
+        return $blocks;
+    }
+
+    /**
      * Splits the searchable part at its headings when no content element is detected. Text before the first heading
      * forms a section of its own.
      *

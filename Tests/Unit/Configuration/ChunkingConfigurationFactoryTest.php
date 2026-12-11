@@ -11,7 +11,9 @@ use Calien\SolrChatbot\Exception\MissingSiteSettingException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use TYPO3\CMS\Core\Settings\Settings;
 use TYPO3\CMS\Core\Site\Entity\SiteSettings;
+use TYPO3\CMS\Core\Utility\ArrayUtility;
 
 final class ChunkingConfigurationFactoryTest extends TestCase
 {
@@ -125,6 +127,83 @@ final class ChunkingConfigurationFactoryTest extends TestCase
             'tree' => self::settings(overlap: 750),
             'expectedCode' => 1796941468,
         ];
+    }
+
+    #[Test]
+    public function pagesUseTheRenderedHtmlOfAllColumnsWithoutFurtherSettings(): void
+    {
+        $configuration = (new ChunkingConfigurationFactory())->fromSiteSettings(SiteSettings::createFromSettingsTree(self::settings()));
+
+        $this->assertSame('renderedHtml', $configuration->pageSource);
+        $this->assertSame([], $configuration->colPos);
+        $this->assertSame([], $configuration->typeFields);
+    }
+
+    #[Test]
+    public function contentElementSettingsAreRead(): void
+    {
+        $settings = self::withLists([
+            'solrChatbot.chunking.pageSource' => 'contentElements',
+            'solrChatbot.chunking.colPos' => ['0', ' 2 '],
+            'solrChatbot.chunking.typeFields' => ['faq: question, answer', 'product_teaser:tx_product_claim'],
+        ]);
+
+        $configuration = (new ChunkingConfigurationFactory())->fromSiteSettings($settings);
+
+        $this->assertSame('contentElements', $configuration->pageSource);
+        $this->assertSame([0, 2], $configuration->colPos);
+        $this->assertSame([
+            'faq' => ['question', 'answer'],
+            'product_teaser' => ['tx_product_claim'],
+        ], $configuration->typeFields);
+    }
+
+    /**
+     * @param list<string> $colPos
+     * @param list<string> $typeFields
+     */
+    #[Test]
+    #[DataProvider('invalidContentElementSettingsDataProvider')]
+    public function invalidContentElementSettingsAreRejected(array $colPos, array $typeFields, int $expectedCode): void
+    {
+        $settings = self::withLists([
+            'solrChatbot.chunking.colPos' => $colPos,
+            'solrChatbot.chunking.typeFields' => $typeFields,
+        ]);
+
+        $this->expectException(InvalidSiteSettingException::class);
+        $this->expectExceptionCode($expectedCode);
+
+        (new ChunkingConfigurationFactory())->fromSiteSettings($settings);
+    }
+
+    public static function invalidContentElementSettingsDataProvider(): \Generator
+    {
+        yield 'column that is no number' => [
+            'colPos' => ['main'],
+            'typeFields' => [],
+            'expectedCode' => 1796951396,
+        ];
+        yield 'type without fields' => [
+            'colPos' => [],
+            'typeFields' => ['faq:'],
+            'expectedCode' => 1796951397,
+        ];
+        yield 'fields without type' => [
+            'colPos' => [],
+            'typeFields' => ['question, answer'],
+            'expectedCode' => 1796951397,
+        ];
+    }
+
+    /**
+     * Site settings as the core resolves them for a site with the chatbot set, where stringlist values stay lists.
+     *
+     * @param array<string, mixed> $values Setting values by identifier
+     */
+    private static function withLists(array $values): SiteSettings
+    {
+        return SiteSettings::create(new Settings([...ArrayUtility::flattenPlain(self::settings()), ...$values]));
     }
 
     /**

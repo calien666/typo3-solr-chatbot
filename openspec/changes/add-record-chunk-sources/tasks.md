@@ -17,13 +17,13 @@
 
 ## 3. Configuration
 
-- [ ] 3.1 Unit tests first, then the site setting `solrChatbot.chunking.pageSource` and its DTO
+- [x] 3.1 Unit tests first, then the site setting `solrChatbot.chunking.pageSource` and its DTO
 - [ ] 3.2 Functional tests first, then reading `plugin.tx_solr.index.queue.<name>.chatbot` of the item's site into a
       record mapping DTO
 
 ## 4. Sources
 
-- [ ] 4.1 Functional tests for every `contentElements` scenario, then the source
+- [x] 4.1 Functional tests for every `contentElements` scenario, then the source
 - [ ] 4.2 Functional tests for the `recordFields` scenarios, then the source
 - [ ] 4.3 `ChunkIndexingListener` handles every document type with a configured source; unknown source logged
 

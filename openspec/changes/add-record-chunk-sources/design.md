@@ -30,10 +30,11 @@ Chunks that copy these fields are removed together with their record.
     must not decide this;
   - access: `FrontendGroupRestriction` with the frontend user groups of the indexing request, which EXT:solr sets for
     each page document variant, so a group variant gets exactly the elements its visitors see;
-  - colPos: configurable list, default all; EXT:container children are attached to their parent, whose header
-    becomes part of the heading path;
+  - colPos: configurable list (site setting `solrChatbot.chunking.colPos`), default all; EXT:container children are
+    attached to their parent, whose header becomes part of the heading path;
   - text: `header`, `subheader`, `bodytext` (RTE HTML through the existing block parser), `table` rows for
-    `CType = table`, `bullets`; further columns per CType configurable for Content Blocks or custom CTypes.
+    `CType = table`, `bullets`; further columns per CType configurable for Content Blocks or custom CTypes (site
+    setting `solrChatbot.chunking.typeFields`, entries `CType:field,field`).
   - anchor: `c<uid>` as fluid_styled_content renders it, independent of the markup: in connected mode the uid of
     the default language record (the overlay keeps it, the translation's uid is `_LOCALIZED_UID`), in free mode the
     translated record's own uid.

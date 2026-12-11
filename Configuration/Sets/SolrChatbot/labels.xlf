@@ -51,6 +51,36 @@
                 <source>Splits the pages of this site into chunks while EXT:solr indexes them. Without chunks the chatbot finds nothing.</source>
             </segment>
         </unit>
+        <unit id="settings.solrChatbot.chunking.pageSource">
+            <segment>
+                <source>Source of page chunks</source>
+            </segment>
+        </unit>
+        <unit id="settings.description.solrChatbot.chunking.pageSource">
+            <segment>
+                <source>Rendered page HTML: the content elements found in the HTML EXT:solr renders for the page. Content element records: the tt_content records of the page, read from the database, independent of the page markup.</source>
+            </segment>
+        </unit>
+        <unit id="settings.solrChatbot.chunking.colPos">
+            <segment>
+                <source>Columns of content element records</source>
+            </segment>
+        </unit>
+        <unit id="settings.description.solrChatbot.chunking.colPos">
+            <segment>
+                <source>colPos values the content element records source reads. Empty reads every column. Children of a container follow their container.</source>
+            </segment>
+        </unit>
+        <unit id="settings.solrChatbot.chunking.typeFields">
+            <segment>
+                <source>Further fields per content element type</source>
+            </segment>
+        </unit>
+        <unit id="settings.description.solrChatbot.chunking.typeFields">
+            <segment>
+                <source>Entries of the form CType:field,field. The content element records source reads these fields of an element of that type after its header, subheader and bodytext.</source>
+            </segment>
+        </unit>
         <unit id="settings.solrChatbot.chunking.detection">
             <segment>
                 <source>Content element detection</source>

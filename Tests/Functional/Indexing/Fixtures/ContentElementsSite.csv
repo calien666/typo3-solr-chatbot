@@ -1,0 +1,22 @@
+"pages",,,,,,,,,
+,"uid","pid","tstamp","sorting","doktype","is_siteroot","slug","title",
+,1,0,1765000000,256,1,1,"/","Home",
+,2,1,1765000000,256,1,0,"/contracts","Contracts",
+"tt_content",,,,,,,,,
+,"uid","pid","sorting","colPos","CType","header","bodytext","fe_group","tstamp"
+,11,2,100,0,"text","Notice period","<p>The notice period of the contract is three months to the end of a quarter.</p>","",1765000000
+,16,2,200,0,"text","Members","<p>For members of group 7: the notice period is one month.</p>","7",1765000000
+"sys_template",,,,,,,,,
+,"uid","pid","root","clear","title","constants","config",,
+,1,1,1,3,"Content elements site","@import 'EXT:solr/Configuration/Sets/Solr/constants.typoscript'","@import 'EXT:solr/Configuration/Sets/Solr/setup.typoscript'
+config.index_enable = 1
+page = PAGE
+page.10 = CONTENT
+page.10 {
+    table = tt_content
+    select.orderBy = sorting
+    renderObj = TEXT
+    renderObj.field = bodytext
+}
+plugin.tx_solr.enabled = 1
+plugin.tx_solr.index.queue.pages = 1",,

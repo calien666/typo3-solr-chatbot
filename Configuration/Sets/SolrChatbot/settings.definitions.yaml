@@ -18,6 +18,21 @@ settings:
     default: 'embeddinggemma'
     type: string
     category: solrChatbot.ollama
+  solrChatbot.chunking.pageSource:
+    default: 'renderedHtml'
+    type: string
+    enum:
+      renderedHtml: 'Rendered page HTML'
+      contentElements: 'Content element records'
+    category: solrChatbot.chunking
+  solrChatbot.chunking.colPos:
+    default: []
+    type: stringlist
+    category: solrChatbot.chunking
+  solrChatbot.chunking.typeFields:
+    default: []
+    type: stringlist
+    category: solrChatbot.chunking
   solrChatbot.chunking.detection:
     default: 'auto'
     type: string

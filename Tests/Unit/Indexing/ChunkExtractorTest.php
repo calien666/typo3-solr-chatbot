@@ -7,12 +7,36 @@ namespace Calien\SolrChatbot\Tests\Unit\Indexing;
 use Calien\SolrChatbot\Domain\ChunkingConfiguration;
 use Calien\SolrChatbot\Domain\ContentElementDetection;
 use Calien\SolrChatbot\Domain\ContentElementText;
+use Calien\SolrChatbot\Domain\TextBlock;
 use Calien\SolrChatbot\Indexing\ChunkExtractor;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
 final class ChunkExtractorTest extends TestCase
 {
+    #[Test]
+    public function richTextBecomesTextBlocks(): void
+    {
+        $blocks = (new ChunkExtractor())->blocks(
+            "<h3>Notice period</h3><p>Three months\n to the end of a quarter.</p><ul><li>Signed contract</li><li>Terms</li></ul>Loose text<script>alert(1)</script>"
+        );
+
+        $this->assertEquals([
+            new TextBlock('Notice period', true),
+            new TextBlock('Three months to the end of a quarter.', false),
+            new TextBlock('Signed contract', false),
+            new TextBlock('Terms', false),
+            new TextBlock('Loose text', false),
+        ], $blocks);
+    }
+
+    #[Test]
+    public function plainTextBecomesOneTextBlock(): void
+    {
+        $this->assertEquals([new TextBlock('First line second line', false)], (new ChunkExtractor())->blocks("First line\nsecond line"));
+        $this->assertSame([], (new ChunkExtractor())->blocks(" \n "));
+    }
+
     #[Test]
     public function contentElementsInsideTheSearchMarkersAreExtracted(): void
     {
