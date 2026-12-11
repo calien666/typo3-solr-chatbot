@@ -7,10 +7,11 @@ together and how to build and test.
 
 The extension is a retrieval-augmented generation pipeline on top of EXT:solr:
 
-1. **Indexing.** EXT:solr indexes a page. In `BeforeDocumentsAreIndexedEvent`, after EXT:solr's field
-   processing, the extension writes chunks, one or more per content element, as extra Solr documents of the same
-   page. Chunks keep `type=pages`, the page `uid`, `siteHash`, language and `access`, so EXT:solr's garbage
-   collection removes them with the page. They carry `isChatbotChunk_boolS:true`. Change: `add-chunk-indexing`.
+1. **Indexing.** EXT:solr indexes a page or record. In `BeforeDocumentsAreIndexedEvent`, after EXT:solr's field
+   processing, `ChunkIndexingListener` asks a chunk source for the texts of the document and writes chunks, one or
+   more per content element, as extra Solr documents of the same page or record. Chunks keep `type`, `uid`,
+   `siteHash`, language and `access` of their document, so EXT:solr's garbage collection removes them with it. They
+   carry `isChatbotChunk_boolS:true`. Changes: `add-chunk-indexing`, `add-record-chunk-sources`.
 2. **Embedding.** The extension writes its chunks through Solr's `textToVector` update chain, which turns
    `vectorContent` into `vector` with the model named `language-models`; the model reaches Ollama through its
    OpenAI-compatible API. EXT:solr writes the page documents without the chain, because the site search keeps
@@ -24,6 +25,24 @@ The extension is a retrieval-augmented generation pipeline on top of EXT:solr:
    `add-frontend-client`.
 
 The extension depends only on TYPO3 core and EXT:solr, and works in Composer and classic mode.
+
+### Chunk sources
+
+`ChunkSourceRegistry` collects every `ChunkSourceInterface` service through the tag the interface carries. Pages use
+the source of the site setting `solrChatbot.chunking.pageSource`; records use the source of the `chatbot` block of
+their index queue configuration, read by `RecordChunkMappingFactory` from the TypoScript of the item's site. A record
+without that block gets no chunks.
+
+- `renderedHtml` reads the HTML `CapturedPageHtml` took from the page rendering, through `ChunkExtractor`.
+- `contentElements` and the related content elements of `recordFields` go through `ContentElementReader`, which
+  selects `tt_content` with explicit visibility restrictions and `FrontendGroupRestriction`, and overlays through
+  `PageRepository`. The user groups of a page document variant come from the `frontend.user` aspect EXT:solr sets for
+  the variant; for a record, `recordFields` reads its related elements once per group of its `access` value
+  `r:<fe_group>` and keeps those every visitor the record admits sees.
+- `ChunkIndexer` dispatches `ModifyContentElementTextEvent` per text and `AfterChunkDocumentsCreatedEvent` per
+  document list, sizes the texts, removes the stale chunks of the document and writes the new ones.
+
+`Tests/Functional/Feasibility` pins the EXT:solr and core behaviour these sources rely on.
 
 ### Cost of the vectors
 

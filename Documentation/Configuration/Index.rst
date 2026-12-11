@@ -18,6 +18,9 @@ the :file:`settings.yaml` of the site:
         url: 'http://ollama:11434'
         embeddingModel: 'embeddinggemma'
       chunking:
+        pageSource: 'renderedHtml'
+        colPos: []
+        typeFields: []
         detection: 'auto'
         elementAttribute: 'id'
         elementPattern: '/^c[0-9]+$/'
@@ -62,6 +65,32 @@ Ollama
 
 Chunking
 ========
+
+..  confval:: solrChatbot.chunking.pageSource
+    :name: solrChatbot-chunking-pageSource
+    :type: string
+    :default: `renderedHtml`
+
+    Where the chunks of a page come from. `renderedHtml`: the content elements found in the HTML EXT:solr renders
+    for the page, detected with the settings below. `contentElements`: the content element records of the page,
+    read from the database, independent of the markup; the detection settings do not apply. See
+    :ref:`indexing-sources`.
+
+..  confval:: solrChatbot.chunking.colPos
+    :name: solrChatbot-chunking-colPos
+    :type: stringlist
+    :default: `[]`
+
+    Columns (`colPos`) the `contentElements` source reads. Empty reads every column. Children of an EXT:container
+    element follow their container, whatever their own column.
+
+..  confval:: solrChatbot.chunking.typeFields
+    :name: solrChatbot-chunking-typeFields
+    :type: stringlist
+    :default: `[]`
+
+    Further fields the `contentElements` source reads per content element type, as entries `CType:field,field`, for
+    example `faq:question,answer` for a Content Block. They follow the header, subheader and bodytext.
 
 ..  confval:: solrChatbot.chunking.detection
     :name: solrChatbot-chunking-detection

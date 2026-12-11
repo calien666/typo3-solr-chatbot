@@ -4,8 +4,9 @@
 from the site's own content (retrieval-augmented generation) and links to the content elements the answer is based
 on.
 
-- During EXT:solr page indexing every page is additionally split into chunks at content element boundaries. The
-  chunks live in the same Solr core as the regular site search.
+- During EXT:solr page indexing every page is additionally split into chunks at content element boundaries, read
+  from the rendered page or from the content element records. Records EXT:solr indexes, such as news, get chunks of
+  their fields and content elements. The chunks live in the same Solr core as the regular site search.
 - Solr's `language-models` module turns the chunk text into vectors with an Ollama embedding model.
 - A frontend endpoint retrieves matching chunks (lexical and vector search, fused in PHP) and lets an Ollama chat
   model answer. The answer is streamed to the browser.
