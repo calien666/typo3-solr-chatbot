@@ -54,7 +54,7 @@ final readonly class ChunkIndexingListener
         ];
         try {
             $configuration = $this->configurationFactory->fromSiteSettings($site->getSettings());
-            $identifier = 'renderedHtml';
+            $identifier = $configuration->pageSource;
             $source = $this->sources->get($identifier);
             if ($source === null) {
                 $this->logger->error('Chunk source "{source}" of {record} {uid} is not registered; no chunks were written.', [...$logContext, 'source' => $identifier]);

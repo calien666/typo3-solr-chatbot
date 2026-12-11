@@ -1,0 +1,18 @@
+{
+    "name": "calien/solr-chatbot-content-fixture",
+    "type": "typo3-cms-extension",
+    "description": "Content fixture - The tt_content columns of fluid_styled_content and EXT:container the content element source reads, and a custom field",
+    "license": "GPL-2.0-or-later",
+    "require": {
+        "typo3/cms-core": "^14.3"
+    },
+    "extra": {
+        "typo3/cms": {
+            "extension-key": "solr_chatbot_content_fixture",
+            "Package": {
+                "providesPackages": {}
+            },
+            "version": "1.0.0"
+        }
+    }
+}

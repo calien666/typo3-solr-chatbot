@@ -28,6 +28,9 @@ final class ChunkingConfigurationFactory
             minimumLength: (int)$this->require($settings, 'solrChatbot.chunking.minimumLength'),
             maximumLength: (int)$this->require($settings, 'solrChatbot.chunking.maximumLength'),
             overlap: (int)$this->require($settings, 'solrChatbot.chunking.overlap'),
+            pageSource: (string)$settings->get('solrChatbot.chunking.pageSource', 'renderedHtml'),
+            colPos: $this->colPos($settings),
+            typeFields: $this->typeFields($settings),
         );
         $this->validate($configuration);
         return $configuration;
@@ -40,6 +43,53 @@ final class ChunkingConfigurationFactory
             sprintf('Site setting solrChatbot.chunking.detection "%s" is none of auto, wrapper and anchor.', $value),
             1796945395
         );
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function colPos(SiteSettings $settings): array
+    {
+        $columns = [];
+        foreach ($this->strings($settings, 'solrChatbot.chunking.colPos') as $column) {
+            if (preg_match('/^-?[0-9]+$/', $column) !== 1) {
+                throw new InvalidSiteSettingException(sprintf('Site setting solrChatbot.chunking.colPos "%s" is no column number.', $column), 1796951396);
+            }
+            $columns[] = (int)$column;
+        }
+        return $columns;
+    }
+
+    /**
+     * @return array<string, list<string>>
+     */
+    private function typeFields(SiteSettings $settings): array
+    {
+        $typeFields = [];
+        foreach ($this->strings($settings, 'solrChatbot.chunking.typeFields') as $entry) {
+            [$type, $fields] = array_map(trim(...), explode(':', $entry, 2)) + [1 => ''];
+            $fields = array_values(array_filter(array_map(trim(...), explode(',', $fields)), static fn(string $field): bool => $field !== ''));
+            if ($type === '' || $fields === []) {
+                throw new InvalidSiteSettingException(sprintf('Site setting solrChatbot.chunking.typeFields "%s" is not of the form CType:field,field.', $entry), 1796951397);
+            }
+            $typeFields[$type] = $fields;
+        }
+        return $typeFields;
+    }
+
+    /**
+     * @return list<string> The trimmed, non-empty entries of a stringlist setting
+     */
+    private function strings(SiteSettings $settings, string $identifier): array
+    {
+        $value = $settings->get($identifier, []);
+        $strings = [];
+        foreach (is_array($value) ? $value : [] as $entry) {
+            if (is_scalar($entry) && trim((string)$entry) !== '') {
+                $strings[] = trim((string)$entry);
+            }
+        }
+        return $strings;
     }
 
     private function require(SiteSettings $settings, string $identifier): string|int

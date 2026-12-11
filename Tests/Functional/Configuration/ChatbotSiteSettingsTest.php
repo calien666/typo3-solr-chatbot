@@ -59,4 +59,24 @@ final class ChatbotSiteSettingsTest extends AbstractFunctionalTestCase
         $this->assertSame(1500, $configuration->maximumLength);
         $this->assertSame(150, $configuration->overlap);
     }
+
+    #[Test]
+    public function siteSetResolvesTheContentElementSettingsOfASite(): void
+    {
+        $settings = $this->get(SiteSettingsFactory::class)->composeSettings([
+            'solrChatbot' => [
+                'chunking' => [
+                    'pageSource' => 'contentElements',
+                    'colPos' => ['0', '2'],
+                    'typeFields' => ['faq:question,answer'],
+                ],
+            ],
+        ], ['calien/solr-chatbot']);
+
+        $configuration = $this->get(ChunkingConfigurationFactory::class)->fromSiteSettings($settings);
+
+        $this->assertSame('contentElements', $configuration->pageSource);
+        $this->assertSame([0, 2], $configuration->colPos);
+        $this->assertSame(['faq' => ['question', 'answer']], $configuration->typeFields);
+    }
 }
