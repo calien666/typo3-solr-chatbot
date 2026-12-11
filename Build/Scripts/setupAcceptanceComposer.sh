@@ -107,7 +107,9 @@ TYPO3_SETUP_CREATE_SITE="http://web/" \
 vendor/bin/typo3 setup --force --no-interaction
 
 # The created site "main" gets the chatbot, with Solr and Ollama answered by the WireMock server of runTests.sh,
-# which the acceptance tests stub, and a German language for the language switch of the "Chatbot chunks" module.
+# which the acceptance tests stub, and a German language below /de/ that falls back to the English page, which the
+# widget and the language switch of the "Chatbot chunks" module use. All tests ask from one address, so the rate limit
+# is raised out of their way.
 php -r '
 require "vendor/autoload.php";
 $file = "config/sites/main/config.yaml";
@@ -118,19 +120,26 @@ $site["solr_scheme_read"] = "http";
 $site["solr_host_read"] = "mock";
 $site["solr_port_read"] = 8080;
 $site["languages"][0]["solr_core_read"] = "core_en";
-$site["languages"][] = [
+$site["languages"][1] = [
     "languageId" => 1,
     "title" => "Deutsch",
     "enabled" => true,
     "base" => "/de/",
     "locale" => "de_DE.UTF-8",
+    "navigationTitle" => "Deutsch",
     "flag" => "de",
+    "fallbackType" => "fallback",
+    "fallbacks" => "0",
     "solr_core_read" => "core_de",
 ];
 $site["settings"]["solrChatbot"] = [
     "ollama" => [
         "url" => "http://mock:8080/ollama",
         "embeddingModel" => "embeddinggemma",
+    ],
+    "rateLimit" => [
+        "requests" => 1000,
+        "interval" => 60,
     ],
 ];
 file_put_contents($file, Symfony\Component\Yaml\Yaml::dump($site, 99, 2));
