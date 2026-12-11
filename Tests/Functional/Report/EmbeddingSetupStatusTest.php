@@ -37,7 +37,7 @@ final class EmbeddingSetupStatusTest extends AbstractFunctionalTestCase
     {
         $this->writeChatbotSite(getenv('MOCK_BASE_URL') . '/ollama');
         $this->stubSolr('10.0.0', 768);
-        $this->stubOllama(['embeddinggemma:latest'], 768);
+        $this->stubOllama(['embeddinggemma:latest', 'qwen3:latest'], 768);
 
         $statuses = $this->get(EmbeddingSetupStatus::class)->getStatus();
 
@@ -47,6 +47,46 @@ final class EmbeddingSetupStatusTest extends AbstractFunctionalTestCase
         }
         $this->assertSame('10.0.0', $this->statusTitled($statuses, 'Solr version of core core_de')->getValue());
         $this->assertSame('768', $this->statusTitled($statuses, 'Vector dimension of core core_en')->getValue());
+        $this->assertSame('qwen3', $this->statusTitled($statuses, 'Chat model')->getValue());
+    }
+
+    #[Test]
+    public function chatModelMissingInOllamaIsAnError(): void
+    {
+        $this->writeChatbotSite(getenv('MOCK_BASE_URL') . '/ollama');
+        $this->stubSolr('10.0.0', 768);
+        $this->stubOllama(['embeddinggemma:latest', 'llama3:latest'], 768);
+
+        $statuses = $this->get(EmbeddingSetupStatus::class)->getStatus();
+
+        $status = $this->statusTitled($statuses, 'Chat model');
+        $this->assertSame(ContextualFeedbackSeverity::ERROR, $status->getSeverity());
+        $this->assertStringContainsString('qwen3', $status->getMessage());
+        $this->assertSame(ContextualFeedbackSeverity::OK, $this->statusTitled($statuses, 'Embedding model')->getSeverity());
+    }
+
+    #[Test]
+    public function chatModelWithTagMatchesExactly(): void
+    {
+        $this->writeChatbotSite(getenv('MOCK_BASE_URL') . '/ollama', [
+            'settings' => [
+                'solrChatbot' => [
+                    'ollama' => [
+                        'url' => getenv('MOCK_BASE_URL') . '/ollama',
+                        'embeddingModel' => 'embeddinggemma',
+                    ],
+                    'chat' => [
+                        'model' => 'qwen3:0.6b',
+                    ],
+                ],
+            ],
+        ]);
+        $this->stubSolr('10.0.0', 768);
+        $this->stubOllama(['embeddinggemma:latest', 'qwen3:0.6b'], 768);
+
+        $status = $this->statusTitled($this->get(EmbeddingSetupStatus::class)->getStatus(), 'Chat model');
+
+        $this->assertSame(ContextualFeedbackSeverity::OK, $status->getSeverity());
     }
 
     #[Test]

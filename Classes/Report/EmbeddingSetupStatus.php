@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Calien\SolrChatbot\Report;
 
 use Calien\SolrChatbot\Configuration\ChatbotConfigurationFactory;
+use Calien\SolrChatbot\Configuration\ChatConfigurationFactory;
 use Calien\SolrChatbot\Solr\SolrCoreResolver;
 use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3\CMS\Core\Type\ContextualFeedbackSeverity;
@@ -19,6 +20,7 @@ final readonly class EmbeddingSetupStatus implements StatusProviderInterface
     public function __construct(
         private SiteFinder $siteFinder,
         private ChatbotConfigurationFactory $configurationFactory,
+        private ChatConfigurationFactory $chatConfigurationFactory,
         private SolrCoreResolver $solrCoreResolver,
         private EmbeddingSetupChecker $checker,
     ) {}
@@ -39,7 +41,8 @@ final readonly class EmbeddingSetupStatus implements StatusProviderInterface
                 continue;
             }
             $configuration = $this->configurationFactory->fromSiteSettings($site->getSettings());
-            foreach ($this->checker->check($configuration, $this->solrCoreResolver->forSite($site)) as $check) {
+            $chatModel = $this->chatConfigurationFactory->fromSiteSettings($site->getSettings())->model;
+            foreach ($this->checker->check($configuration, $chatModel, $this->solrCoreResolver->forSite($site)) as $check) {
                 $statuses[] = new Status(
                     sprintf('Site %s: %s', $site->getIdentifier(), $check->title),
                     $check->value,
