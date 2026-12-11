@@ -156,6 +156,8 @@ Good to know
     linked pages are what counts; visitors see the sources of every answer to check them, and every answer with
     sources carries the notice that the linked pages are binding. The model is told to copy dates, deadlines and
     fees verbatim and to cite their source.
+*   The model is told to address visitors formally or informally, as :confval:`solrChatbot-addressForm` says. Like
+    every instruction to a language model, it is followed in most answers, not guaranteed in all.
 *   Questions and answers are not stored by the extension. Logs of the web server, of proxies and of Ollama are
     under the control of the operator.
 *   When Ollama is down, the chatbot answers with an `error` event; the site search keeps working.

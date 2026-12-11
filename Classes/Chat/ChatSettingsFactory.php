@@ -8,10 +8,12 @@ use ApacheSolrForTypo3\Solr\Domain\Site\SiteHashService;
 use Calien\SolrChatbot\Configuration\ChatbotConfigurationFactory;
 use Calien\SolrChatbot\Configuration\ChatConfigurationFactory;
 use Calien\SolrChatbot\Configuration\RetrievalConfigurationFactory;
+use Calien\SolrChatbot\Domain\AddressForm;
 use Calien\SolrChatbot\Domain\ChatConfiguration;
 use Calien\SolrChatbot\Domain\ChatSettings;
 use Calien\SolrChatbot\Domain\RetrievalScope;
 use Calien\SolrChatbot\Solr\SolrCoreResolver;
+use TYPO3\CMS\Core\Localization\LanguageService;
 use TYPO3\CMS\Core\Localization\LanguageServiceFactory;
 use TYPO3\CMS\Core\Site\Entity\Site;
 use TYPO3\CMS\Core\Site\Entity\SiteLanguage;
@@ -37,7 +39,8 @@ final readonly class ChatSettingsFactory
 
     /**
      * Without a configured "no answer" text, the label of the language is used; an `LLL:` reference as notice text is
-     * translated into the language.
+     * translated into the language. With the informal address form, both labels are looked up with `.informal`
+     * appended to their key first.
      */
     public function forSite(Site $site, SiteLanguage $language): ChatSettings
     {
@@ -57,19 +60,28 @@ final readonly class ChatSettingsFactory
             systemPrompt: $chat->systemPrompt,
             noAnswerText: $chat->noAnswerText !== ''
                 ? $chat->noAnswerText
-                : $languageService->sL('LLL:EXT:solr_chatbot/Resources/Private/Language/chat.xlf:noAnswer'),
+                : $this->label($languageService, 'LLL:EXT:solr_chatbot/Resources/Private/Language/chat.xlf:noAnswer', $chat->addressForm),
             maximumQuestionLength: $chat->maximumQuestionLength,
             maximumHistoryTurns: $chat->maximumHistoryTurns,
             timeout: $chat->timeout,
             rateLimit: $chat->rateLimit,
             rateLimitInterval: $chat->rateLimitInterval,
-            noticeText: str_starts_with($chat->noticeText, 'LLL:') ? $languageService->sL($chat->noticeText) : $chat->noticeText,
+            noticeText: str_starts_with($chat->noticeText, 'LLL:')
+                ? $this->label($languageService, $chat->noticeText, $chat->addressForm)
+                : $chat->noticeText,
             maximumConcurrentAnswers: $chat->maximumConcurrentAnswers,
             maximumAnswerTime: $chat->maximumAnswerTime,
             temperature: $chat->temperature,
             contextLength: $chat->contextLength,
             timezone: $chat->timezone,
+            addressForm: $chat->addressForm,
         );
+    }
+
+    private function label(LanguageService $languageService, string $reference, AddressForm $addressForm): string
+    {
+        $informal = $addressForm === AddressForm::Informal ? $languageService->sL($reference . '.informal') : '';
+        return $informal !== '' ? $informal : $languageService->sL($reference);
     }
 
     /**

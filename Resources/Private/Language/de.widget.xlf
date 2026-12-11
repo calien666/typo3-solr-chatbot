@@ -25,6 +25,12 @@
                 <target>Ihre Frage</target>
             </segment>
         </unit>
+        <unit id="widget.input.informal">
+            <segment>
+                <source>Your question</source>
+                <target>Deine Frage</target>
+            </segment>
+        </unit>
         <unit id="widget.send">
             <segment>
                 <source>Send</source>
@@ -73,16 +79,34 @@
                 <target>Die Frage konnte nicht beantwortet werden. Bitte versuchen Sie es später noch einmal.</target>
             </segment>
         </unit>
+        <unit id="widget.error.informal">
+            <segment>
+                <source>The question could not be answered. Please try again later.</source>
+                <target>Die Frage konnte nicht beantwortet werden. Bitte versuche es später noch einmal.</target>
+            </segment>
+        </unit>
         <unit id="widget.rateLimited">
             <segment>
                 <source>Too many questions. Please try again in %s seconds.</source>
                 <target>Zu viele Fragen. Bitte versuchen Sie es in %s Sekunden noch einmal.</target>
             </segment>
         </unit>
+        <unit id="widget.rateLimited.informal">
+            <segment>
+                <source>Too many questions. Please try again in %s seconds.</source>
+                <target>Zu viele Fragen. Bitte versuche es in %s Sekunden noch einmal.</target>
+            </segment>
+        </unit>
         <unit id="widget.busy">
             <segment>
                 <source>Many questions at the moment, please try again shortly.</source>
                 <target>Gerade gibt es viele Fragen. Bitte versuchen Sie es gleich noch einmal.</target>
+            </segment>
+        </unit>
+        <unit id="widget.busy.informal">
+            <segment>
+                <source>Many questions at the moment, please try again shortly.</source>
+                <target>Gerade gibt es viele Fragen. Bitte versuche es gleich noch einmal.</target>
             </segment>
         </unit>
     </file>

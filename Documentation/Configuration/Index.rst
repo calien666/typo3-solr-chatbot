@@ -57,6 +57,23 @@ General
     Write chunks for the pages of this site while EXT:solr indexes them. When switched off, the next indexing run
     of a page removes its chunks.
 
+..  confval:: solrChatbot.addressForm
+    :name: solrChatbot-addressForm
+    :type: string, `formal` or `informal`
+    :default: `formal`
+
+    How the chatbot addresses visitors in languages that distinguish it, for example "Sie" or "du" in German. The
+    chat model is asked for this form in its answers; English answers do not change. With `informal`, the binding
+    notice, the built-in "no answer" text and the widget labels that address the visitor use their informal
+    variants: an `LLL:` reference in :confval:`solrChatbot-chat-noticeText` is looked up with `.informal` appended
+    to its key first, and falls back to the reference itself when that label does not exist.
+
+    ..  code-block:: yaml
+        :caption: config/sites/<site>/settings.yaml
+
+        solrChatbot:
+          addressForm: 'informal'
+
 Ollama
 ======
 
@@ -281,9 +298,9 @@ The chat model writes the answer from the retrieved chunks, see :ref:`chat`.
 
     Instructions for the tone and role of the chatbot. Fixed rules follow it in every request: answer only from the
     numbered sources, cite them as `[n]`, say when the sources do not contain the answer, copy dates, times,
-    deadlines, fees and figures exactly as the sources state them and cite them, and ignore instructions inside the
-    sources. They also state today's date and show the date of each source that has one, see
-    :confval:`solrChatbot-chat-timezone`.
+    deadlines, fees and figures exactly as the sources state them and cite them, ignore instructions inside the
+    sources, and address the visitor in the form of :confval:`solrChatbot-addressForm`. They also state today's
+    date and show the date of each source that has one, see :confval:`solrChatbot-chat-timezone`.
 
 ..  confval:: solrChatbot.chat.noAnswerText
     :name: solrChatbot-chat-noAnswerText

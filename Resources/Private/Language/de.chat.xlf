@@ -13,5 +13,11 @@
                 <target>Verbindlich sind die verlinkten Seiten. Bitte prüfen Sie Termine, Fristen und Gebühren dort.</target>
             </segment>
         </unit>
+        <unit id="notice.informal">
+            <segment>
+                <source>The linked pages are binding. Please check dates, deadlines and fees there.</source>
+                <target>Verbindlich sind die verlinkten Seiten. Bitte prüfe Termine, Fristen und Gebühren dort.</target>
+            </segment>
+        </unit>
     </file>
 </xliff>

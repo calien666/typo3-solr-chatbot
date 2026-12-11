@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Calien\SolrChatbot\Tests\Unit\Configuration;
 
 use Calien\SolrChatbot\Configuration\ChatConfigurationFactory;
+use Calien\SolrChatbot\Domain\AddressForm;
 use Calien\SolrChatbot\Exception\InvalidSiteSettingException;
 use Calien\SolrChatbot\Exception\MissingSiteSettingException;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -72,6 +73,50 @@ final class ChatConfigurationFactoryTest extends TestCase
         $settings = SiteSettings::createFromSettingsTree(self::settings(maximumConcurrentAnswers: 0));
 
         $this->assertSame(0, (new ChatConfigurationFactory())->fromSiteSettings($settings)->maximumConcurrentAnswers);
+    }
+
+    #[Test]
+    public function missingAddressFormIsFormal(): void
+    {
+        $settings = SiteSettings::createFromSettingsTree(self::settings());
+
+        $this->assertSame(AddressForm::Formal, (new ChatConfigurationFactory())->fromSiteSettings($settings)->addressForm);
+    }
+
+    #[Test]
+    #[DataProvider('addressForms')]
+    public function addressFormIsReadFromTheSite(string $value, AddressForm $expected): void
+    {
+        $tree = self::settings();
+        $tree['solrChatbot']['addressForm'] = $value;
+
+        $configuration = (new ChatConfigurationFactory())->fromSiteSettings(SiteSettings::createFromSettingsTree($tree));
+
+        $this->assertSame($expected, $configuration->addressForm);
+    }
+
+    public static function addressForms(): \Generator
+    {
+        yield 'formal' => [
+            'value' => 'formal',
+            'expected' => AddressForm::Formal,
+        ];
+        yield 'informal' => [
+            'value' => 'informal',
+            'expected' => AddressForm::Informal,
+        ];
+    }
+
+    #[Test]
+    public function unknownAddressFormIsRejected(): void
+    {
+        $tree = self::settings();
+        $tree['solrChatbot']['addressForm'] = 'casual';
+
+        $this->expectException(InvalidSiteSettingException::class);
+        $this->expectExceptionCode(1797015756);
+
+        (new ChatConfigurationFactory())->fromSiteSettings(SiteSettings::createFromSettingsTree($tree));
     }
 
     #[Test]

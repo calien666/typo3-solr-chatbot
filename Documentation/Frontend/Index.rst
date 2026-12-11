@@ -32,8 +32,9 @@ site set.
 Adapt the chat window
 =====================
 
-The texts come from :file:`EXT:solr_chatbot/Resources/Private/Language/widget.xlf`, in English and German. Override
-them like any other label.
+The texts come from :file:`EXT:solr_chatbot/Resources/Private/Language/widget.xlf`, in English and German, in the
+form of address of :confval:`solrChatbot-addressForm`. Override them like any other label; with the informal form,
+the labels `widget.input`, `widget.error`, `widget.rateLimited` and `widget.busy` are read with `.informal` appended.
 
 Colours, font and spacing are CSS custom properties of the element `solr-chatbot`; its pieces can be styled as parts:
 

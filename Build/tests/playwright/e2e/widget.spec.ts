@@ -9,6 +9,8 @@ const widgetPage = 'http://web/';
 const clientPage = 'http://web/client/';
 const nonePage = 'http://web/none/';
 const germanPage = 'http://web/de/';
+const informalPage = 'http://web/informal/';
+const informalGermanPage = 'http://web/informal/de/';
 const notice = 'The linked pages are binding. Please check dates, deadlines and fees there.';
 
 async function stub(request: object, response: object): Promise<void> {
@@ -656,5 +658,58 @@ test.describe('accessibility', () => {
     await widget.getByRole('textbox', { name: 'Ihre Frage' }).fill('Und für alte Verträge?');
     await page.keyboard.press('Enter');
     await expect(widget.locator('ol').getByText('Gerade gibt es viele Fragen. Bitte versuchen Sie es gleich noch einmal.')).toBeVisible();
+  });
+});
+
+test.describe('informal address form', () => {
+  test('on a German page the labels, the notice and the busy message say "du"', async ({ page }) => {
+    await stub({ method: 'GET', urlPath: '/solr/core_de/select' }, {
+      status: 200,
+      jsonBody: {
+        response: {
+          numFound: 1,
+          docs: [
+            {
+              id: 'a',
+              uid: 1,
+              chunkAnchor_stringS: 'c1',
+              title: 'Kündigungsfrist',
+              pageTitle_stringS: 'Verträge',
+              url: 'http://web/de/vertraege#c1',
+              content: 'Die Kündigungsfrist beträgt drei Monate.',
+            },
+          ],
+        },
+      },
+    });
+    await stubAnswer(['Drei Monate [1].']);
+    await page.goto(informalGermanPage);
+    const widget = page.locator('solr-chatbot');
+
+    await widget.getByRole('button', { name: 'Frage stellen' }).click();
+    await widget.getByRole('textbox', { name: 'Deine Frage' }).fill('Wie lang ist die Kündigungsfrist?');
+    await page.keyboard.press('Enter');
+    await expect(widget.locator('ol').getByText('Verbindlich sind die verlinkten Seiten. Bitte prüfe Termine, Fristen und Gebühren dort.')).toBeVisible();
+
+    await page.route('**/_chatbot/ask', (route) => route.fulfill({ status: 503, headers: { 'Retry-After': '10' }, json: { error: 'busy' } }));
+    await widget.getByRole('textbox', { name: 'Deine Frage' }).fill('Und für alte Verträge?');
+    await page.keyboard.press('Enter');
+    await expect(widget.locator('ol').getByText('Gerade gibt es viele Fragen. Bitte versuche es gleich noch einmal.')).toBeVisible();
+  });
+
+  test('on an English page every label is the same as with the formal address form', async ({ page }) => {
+    await stubAnswer(['Three months [1].']);
+    await page.goto(informalPage);
+    const widget = page.locator('solr-chatbot');
+
+    await widget.getByRole('button', { name: 'Ask a question' }).click();
+    await widget.getByRole('textbox', { name: 'Your question' }).fill('How long is the notice period?');
+    await page.keyboard.press('Enter');
+    await expect(widget.locator('ol').getByText(notice)).toBeVisible();
+
+    await page.route('**/_chatbot/ask', (route) => route.fulfill({ status: 503, headers: { 'Retry-After': '10' }, json: { error: 'busy' } }));
+    await widget.getByRole('textbox', { name: 'Your question' }).fill('And for old contracts?');
+    await page.keyboard.press('Enter');
+    await expect(widget.locator('ol').getByText('Many questions at the moment, please try again shortly.')).toBeVisible();
   });
 });

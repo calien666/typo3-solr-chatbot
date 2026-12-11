@@ -20,6 +20,13 @@ settings:
     default: true
     type: bool
     category: solrChatbot
+  solrChatbot.addressForm:
+    default: 'formal'
+    type: string
+    enum:
+      formal: 'Formal'
+      informal: 'Informal'
+    category: solrChatbot
   solrChatbot.ollama.url:
     default: 'http://localhost:11434'
     type: url

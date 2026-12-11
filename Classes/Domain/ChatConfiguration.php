@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Calien\SolrChatbot\Domain;
 
 /**
- * How one site answers questions: chat model, prompt, input limits, rate and concurrency limits and the notice sent
- * with answers. 0 concurrent answers means no limit.
+ * How one site answers questions: chat model, prompt, form of address, input limits, rate and concurrency limits and
+ * the notice sent with answers. 0 concurrent answers means no limit.
  * Build it with ChatConfigurationFactory from the site settings. An empty no-answer text means the translated default;
  * the notice text may be an `LLL:` reference until ChatSettingsFactory resolves it, and empty means no notice.
  */
@@ -32,5 +32,6 @@ final readonly class ChatConfiguration
         public ?float $temperature = null,
         public int $contextLength = 0,
         public string $timezone = '',
+        public AddressForm $addressForm = AddressForm::Formal,
     ) {}
 }
