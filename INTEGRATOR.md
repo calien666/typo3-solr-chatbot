@@ -29,7 +29,7 @@ in the site's `settings.yaml`.
 | `solrChatbot.retrieval.vectorTopK` | int | `20` | Candidates of the lexical and of the vector query; at least `resultCount` |
 | `solrChatbot.retrieval.rankConstant` | int | `60` | k of Reciprocal Rank Fusion, at least 1 |
 | `solrChatbot.retrieval.minimumScore` | number | `0` | Chunks with a lower fused score are dropped; `0` keeps all |
-| `solrChatbot.chat.model` | string | `qwen3` | Ollama model that writes the answers |
+| `solrChatbot.chat.model` | string | `qwen3:4b-instruct-2507-q4_K_M` | Ollama model that writes the answers; it must honour `think: false` |
 | `solrChatbot.chat.systemPrompt` | text | role and tone | Instructions before the fixed grounding rules |
 | `solrChatbot.chat.noAnswerText` | string | empty | Answer when no chunk matches or the sources do not answer the question, in every language; empty: built-in label of the language |
 | `solrChatbot.chat.noticeText` | string | `LLL:EXT:solr_chatbot/…/chat.xlf:notice` | Notice sent with every answer that cites sources; an `LLL:` reference is translated, empty sends none |
@@ -68,7 +68,11 @@ Ollama is down, the lexical results are used alone and a warning is logged.
    dimensions as the `vector` field of the Solr cores: EXT:solr's configset reads the Java system property
    `solr.vector.dimension`, default 768, which fits `embeddinggemma`. For another model, set the property (EXT:solr's
    Docker image: environment variable `SOLR_VECTOR_DIMENSION`) and recreate the cores.
-3. **Upload the model** to every core of the site:
+3. **A chat model in Ollama**, by default `ollama pull qwen3:4b-instruct-2507-q4_K_M`. The extension asks Ollama
+   for answers without a thinking phase (`think: false`), so the model must honour it: a thinking model that
+   ignores it, such as `qwen3:4b` with Ollama 0.40, writes its reasoning into the answer. Instruct variants without
+   a thinking phase are safe choices.
+4. **Upload the model** to every core of the site:
 
    ```bash
    vendor/bin/typo3 solr-chatbot:model:upload <site identifier>
@@ -76,10 +80,10 @@ Ollama is down, the lexical results are used alone and a warning is logged.
 
    Run it again whenever the Ollama URL or the embedding model changes. It replaces the existing model and says
    when a full reindex is needed: vectors created by another model are not comparable.
-4. **Check the reports module.** The section "Solr Chatbot" reports for every site with the chatbot set whether
+5. **Check the reports module.** The section "Solr Chatbot" reports for every site with the chatbot set whether
    Solr is 10.0.x, Ollama answers, the chat and the embedding model are installed and the embedding dimension
    matches the `vector` field.
-5. **Reindex the site** with EXT:solr's index queue, so the chunks are written with vectors.
+6. **Reindex the site** with EXT:solr's index queue, so the chunks are written with vectors.
 
 The site search keeps its query type: the extension never sets `plugin.tx_solr.search.query.type`. Only the
 chatbot's chunks are embedded, pages are not.

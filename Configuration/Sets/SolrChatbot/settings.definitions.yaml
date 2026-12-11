@@ -92,7 +92,7 @@ settings:
     type: int
     category: solrChatbot.retrieval
   solrChatbot.chat.model:
-    default: 'qwen3'
+    default: 'qwen3:4b-instruct-2507-q4_K_M'
     type: string
     category: solrChatbot.chat
   solrChatbot.chat.systemPrompt:

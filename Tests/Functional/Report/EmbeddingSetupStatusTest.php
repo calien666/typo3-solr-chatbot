@@ -37,7 +37,7 @@ final class EmbeddingSetupStatusTest extends AbstractFunctionalTestCase
     {
         $this->writeChatbotSite(getenv('MOCK_BASE_URL') . '/ollama');
         $this->stubSolr('10.0.0', 768);
-        $this->stubOllama(['embeddinggemma:latest', 'qwen3:latest'], 768);
+        $this->stubOllama(['embeddinggemma:latest', 'qwen3:4b-instruct-2507-q4_K_M'], 768);
 
         $statuses = $this->get(EmbeddingSetupStatus::class)->getStatus();
 
@@ -47,7 +47,7 @@ final class EmbeddingSetupStatusTest extends AbstractFunctionalTestCase
         }
         $this->assertSame('10.0.0', $this->statusTitled($statuses, 'Solr version of core core_de')->getValue());
         $this->assertSame('768', $this->statusTitled($statuses, 'Vector dimension of core core_en')->getValue());
-        $this->assertSame('qwen3', $this->statusTitled($statuses, 'Chat model')->getValue());
+        $this->assertSame('qwen3:4b-instruct-2507-q4_K_M', $this->statusTitled($statuses, 'Chat model')->getValue());
     }
 
     #[Test]

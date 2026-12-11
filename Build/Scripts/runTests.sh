@@ -648,7 +648,7 @@ IMAGE_OLLAMA="docker.io/ollama/ollama:0.40.21"
 # Pinned models of the integration suite; the embedding model must return 768 dimensions,
 # the default of solr.vector.dimension.
 OLLAMA_EMBEDDING_MODEL="embeddinggemma:300m"
-OLLAMA_CHAT_MODEL="qwen3:0.6b"
+OLLAMA_CHAT_MODEL="qwen3:4b-instruct-2507-q4_K_M"
 # PostgreSQL 18 moved `PGDATA` and refuses to start with a mount at the old location.
 POSTGRES_TMPFS_MOUNT="/var/lib/postgresql/data"
 if [ "${DBMS}" = "postgres" ] && [ "${DBMS_VERSION}" -ge 18 ]; then
