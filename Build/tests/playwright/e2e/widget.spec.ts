@@ -32,6 +32,23 @@ async function stubAnswer(tokens: string[], options: { delay?: number } = {}): P
   });
 }
 
+/** An answer of many lines, taller than the message list */
+function longAnswer(): string[] {
+  return Array.from({ length: 60 }, (_, line) => `Line ${line + 1} of a long answer about notice periods [1].\n`);
+}
+
+/** Where a message is in the visible area of the message list, in CSS pixels from the top of the list */
+async function positionInList(page: Page, text: string): Promise<{ top: number, bottom: number, height: number, padding: number }> {
+  return page.locator('solr-chatbot').evaluate((element, wanted) => {
+    const list = element.shadowRoot!.querySelector('.messages')!;
+    const messages = Array.from(list.querySelectorAll('.message')).filter((message) => message.textContent === wanted);
+    const message = messages[messages.length - 1];
+    const listBox = list.getBoundingClientRect();
+    const box = message.getBoundingClientRect();
+    return { top: box.top - listBox.top, bottom: box.bottom - listBox.top, height: listBox.height, padding: parseFloat(getComputedStyle(list).paddingTop) };
+  }, text);
+}
+
 async function scriptUrls(page: Page): Promise<string[]> {
   return page.evaluate(() => Array.from(document.querySelectorAll('script[src]')).map((script) => (script as HTMLScriptElement).src));
 }
@@ -249,6 +266,36 @@ test.describe('widget', () => {
     expect(announced).toEqual(['The answer is being written.', `Three months notice [1]. ${notice}`]);
   });
 
+  test('the question of a long answer stays visible when the answer is complete, and the page does not scroll', async ({ page }) => {
+    await stubAnswer(longAnswer(), { delay: 1000 });
+    await open(page);
+    const widget = page.locator('solr-chatbot');
+    const scrollBefore = await page.evaluate(() => window.scrollY);
+
+    await ask(page, 'How long is the notice period?');
+    await expect(widget.getByRole('link', { name: 'Contracts - Notice period' })).toBeAttached();
+
+    const question = await positionInList(page, 'How long is the notice period?');
+    expect(question.top).toBeGreaterThanOrEqual(0);
+    expect(question.bottom).toBeLessThanOrEqual(question.height);
+    expect(await page.evaluate(() => window.scrollY)).toBe(scrollBefore);
+  });
+
+  test('a new question moves to the top of the message list', async ({ page }) => {
+    await stubAnswer(longAnswer());
+    await open(page);
+    const widget = page.locator('solr-chatbot');
+    await ask(page, 'How long is the notice period?');
+    await expect(widget.getByRole('link', { name: 'Contracts - Notice period' })).toBeAttached();
+
+    await ask(page, 'And for old contracts?');
+    await expect(widget.locator('.answer[aria-busy]')).toHaveCount(0);
+    await expect(widget.locator('.messages > .message')).toHaveCount(4);
+
+    const question = await positionInList(page, 'And for old contracts?');
+    expect(Math.abs(question.top - question.padding)).toBeLessThanOrEqual(2);
+  });
+
   test('after an error the question stays in the input', async ({ page }) => {
     await stub({ method: 'POST', urlPath: '/ollama/api/chat' }, { status: 500, body: 'down' });
     await open(page);
@@ -277,6 +324,24 @@ test.describe('widget', () => {
 
     await widget.getByRole('button', { name: 'New conversation' }).click();
     await expect(widget.locator('ol').getByText('Three months.')).toHaveCount(0);
+  });
+
+  test('after a reload the message list shows the last question at its top', async ({ page }) => {
+    await stubAnswer(longAnswer());
+    await open(page);
+    const widget = page.locator('solr-chatbot');
+    for (const question of ['How long is the notice period?', 'And for old contracts?']) {
+      await ask(page, question);
+      await expect(widget.locator('.answer[aria-busy]')).toHaveCount(0);
+      await expect(widget.locator('.answer .sources')).toHaveCount(question === 'And for old contracts?' ? 2 : 1);
+    }
+
+    await page.reload();
+    await widget.getByRole('button', { name: 'Ask a question' }).click();
+    await expect(widget.locator('.messages > .message')).toHaveCount(4);
+
+    const question = await positionInList(page, 'And for old contracts?');
+    expect(Math.abs(question.top - question.padding)).toBeLessThanOrEqual(2);
   });
 
   test('every control is at least 24 by 24 CSS pixels', async ({ page }) => {

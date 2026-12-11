@@ -6,7 +6,7 @@ import { widgetStyles } from './WidgetStyles.js';
  * The default chat widget: `<solr-chatbot endpoint="/_chatbot/ask"></solr-chatbot>`.
  *
  * Attributes: `endpoint` (required), `history-turns`, `maximum-length` and the `label-*` texts of WidgetLabels.
- * The launcher is hidden while the panel is open.
+ * The launcher is hidden while the panel is open. The message list scrolls so that the latest question stays visible.
  * Sites restyle it with the `--solr-chatbot-*` custom properties and the parts `launcher`, `panel`, `header`,
  * `title`, `clear`, `close`, `messages`, `message`, `question`, `answer`, `sources`, `source`, `notice`, `form`,
  * `input`, `send` and `stop`.
@@ -15,6 +15,7 @@ export class SolrChatbotElement extends HTMLElement {
   private client: ChatbotClient | null = null;
   private labels: WidgetLabels | null = null;
   private answer: HTMLElement | null = null;
+  private latestQuestion: HTMLElement | null = null;
   private question = '';
   private readonly root: ShadowRoot;
 
@@ -49,6 +50,10 @@ export class SolrChatbotElement extends HTMLElement {
 
   private get launcher(): HTMLButtonElement {
     return this.byPart('launcher') as HTMLButtonElement;
+  }
+
+  private get messages(): HTMLElement {
+    return this.byPart('messages');
   }
 
   private get input(): HTMLTextAreaElement {
@@ -112,12 +117,12 @@ export class SolrChatbotElement extends HTMLElement {
       const text = this.answer?.querySelector('p');
       if (text) {
         text.textContent += (event as CustomEvent<TokenDetail>).detail.text;
+        this.follow();
       }
     });
     client.addEventListener('done', (event) => {
       const detail = (event as CustomEvent<DoneDetail>).detail;
-      this.finish();
-      this.addMessage('answer', detail.answer, detail.sources, detail.notice);
+      this.complete(detail);
       this.announce(detail.notice === undefined ? detail.answer : `${detail.answer} ${detail.notice}`);
     });
     client.addEventListener('error', (event) => {
@@ -125,6 +130,7 @@ export class SolrChatbotElement extends HTMLElement {
       const message = this.labels!.error(detail.code, detail.retryAfter);
       this.finish();
       this.addMessage('error', message, []);
+      this.follow();
       this.restoreQuestion();
       this.announce(message);
     });
@@ -135,6 +141,7 @@ export class SolrChatbotElement extends HTMLElement {
       this.panel.hidden = false;
       this.launcher.setAttribute('aria-expanded', 'true');
       this.launcher.hidden = true;
+      this.follow();
       this.input.focus();
       return;
     }
@@ -164,6 +171,7 @@ export class SolrChatbotElement extends HTMLElement {
     this.answer = this.addMessage('answer', '', []);
     this.answer.setAttribute('aria-busy', 'true');
     this.byPart('stop').hidden = false;
+    this.follow();
     this.announce(this.labels!.get('answering'));
     void this.client.ask(question);
   }
@@ -179,15 +187,44 @@ export class SolrChatbotElement extends HTMLElement {
   private clear(): void {
     this.client?.clear();
     this.finish();
-    this.byPart('messages').replaceChildren();
+    this.messages.replaceChildren();
+    this.latestQuestion = null;
     this.input.focus();
   }
 
-  /** Removes the answer being written; a complete answer is added as a message of its own */
+  /** Completes the answer being written in place, so the scroll position stays */
+  private complete(detail: DoneDetail): void {
+    const answer = this.answer;
+    this.answer = null;
+    this.byPart('stop').hidden = true;
+    if (answer === null) {
+      return;
+    }
+    answer.querySelector('p')!.textContent = detail.answer;
+    this.appendDetails(answer, detail.sources, detail.notice ?? '');
+    answer.removeAttribute('aria-busy');
+    this.follow();
+  }
+
+  /** Removes the answer being written */
   private finish(): void {
     this.answer?.remove();
     this.answer = null;
     this.byPart('stop').hidden = true;
+  }
+
+  /**
+   * Scrolls the message list, never the page, towards its end, but not beyond the top of the latest question, so the
+   * question stays visible while a long answer grows below it.
+   */
+  private follow(): void {
+    const list = this.messages;
+    if (this.latestQuestion === null || this.panel.hidden) {
+      return;
+    }
+    const padding = Number.parseFloat(getComputedStyle(list).paddingTop) || 0;
+    const questionTop = list.scrollTop + this.latestQuestion.getBoundingClientRect().top - list.getBoundingClientRect().top - padding;
+    list.scrollTop = Math.min(list.scrollHeight - list.clientHeight, Math.max(0, questionTop));
   }
 
   private restoreQuestion(): void {
@@ -199,6 +236,15 @@ export class SolrChatbotElement extends HTMLElement {
   private addMessage(kind: 'question' | 'answer' | 'error', text: string, sources: ChatSource[], notice = ''): HTMLElement {
     const message = this.element('li', kind === 'error' ? 'message answer' : `message ${kind}`, { class: `message ${kind}` });
     message.append(this.element('p', 'text', {}, text));
+    this.appendDetails(message, sources, notice);
+    this.messages.append(message);
+    if (kind === 'question') {
+      this.latestQuestion = message;
+    }
+    return message;
+  }
+
+  private appendDetails(message: HTMLElement, sources: ChatSource[], notice: string): void {
     const links = sources.map((source) => this.sourceItem(source));
     if (links.length > 0) {
       const list = this.element('ol', 'source-list');
@@ -210,9 +256,6 @@ export class SolrChatbotElement extends HTMLElement {
     if (notice !== '') {
       message.append(this.element('p', 'notice', {}, notice));
     }
-    this.byPart('messages').append(message);
-    message.scrollIntoView?.({ block: 'nearest' });
-    return message;
   }
 
   /** Numbered with the source id, so the item "2." is the source the answer cites as [2] */

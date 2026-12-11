@@ -11,7 +11,7 @@ import { widgetStyles } from './WidgetStyles.js';
  * The default chat widget: `<solr-chatbot endpoint="/_chatbot/ask"></solr-chatbot>`.
  *
  * Attributes: `endpoint` (required), `history-turns`, `maximum-length` and the `label-*` texts of WidgetLabels.
- * The launcher is hidden while the panel is open.
+ * The launcher is hidden while the panel is open. The message list scrolls so that the latest question stays visible.
  * Sites restyle it with the `--solr-chatbot-*` custom properties and the parts `launcher`, `panel`, `header`,
  * `title`, `clear`, `close`, `messages`, `message`, `question`, `answer`, `sources`, `source`, `notice`, `form`,
  * `input`, `send` and `stop`.
@@ -22,6 +22,7 @@ export class SolrChatbotElement extends HTMLElement {
         this.client = null;
         this.labels = null;
         this.answer = null;
+        this.latestQuestion = null;
         this.question = '';
         this.root = this.attachShadow({ mode: 'open' });
     }
@@ -50,6 +51,9 @@ export class SolrChatbotElement extends HTMLElement {
     }
     get launcher() {
         return this.byPart('launcher');
+    }
+    get messages() {
+        return this.byPart('messages');
     }
     get input() {
         return this.byPart('input');
@@ -101,12 +105,12 @@ export class SolrChatbotElement extends HTMLElement {
             const text = (_a = this.answer) === null || _a === void 0 ? void 0 : _a.querySelector('p');
             if (text) {
                 text.textContent += event.detail.text;
+                this.follow();
             }
         });
         client.addEventListener('done', (event) => {
             const detail = event.detail;
-            this.finish();
-            this.addMessage('answer', detail.answer, detail.sources, detail.notice);
+            this.complete(detail);
             this.announce(detail.notice === undefined ? detail.answer : `${detail.answer} ${detail.notice}`);
         });
         client.addEventListener('error', (event) => {
@@ -114,6 +118,7 @@ export class SolrChatbotElement extends HTMLElement {
             const message = this.labels.error(detail.code, detail.retryAfter);
             this.finish();
             this.addMessage('error', message, []);
+            this.follow();
             this.restoreQuestion();
             this.announce(message);
         });
@@ -123,6 +128,7 @@ export class SolrChatbotElement extends HTMLElement {
             this.panel.hidden = false;
             this.launcher.setAttribute('aria-expanded', 'true');
             this.launcher.hidden = true;
+            this.follow();
             this.input.focus();
             return;
         }
@@ -150,6 +156,7 @@ export class SolrChatbotElement extends HTMLElement {
         this.answer = this.addMessage('answer', '', []);
         this.answer.setAttribute('aria-busy', 'true');
         this.byPart('stop').hidden = false;
+        this.follow();
         this.announce(this.labels.get('answering'));
         void this.client.ask(question);
     }
@@ -165,15 +172,43 @@ export class SolrChatbotElement extends HTMLElement {
         var _a;
         (_a = this.client) === null || _a === void 0 ? void 0 : _a.clear();
         this.finish();
-        this.byPart('messages').replaceChildren();
+        this.messages.replaceChildren();
+        this.latestQuestion = null;
         this.input.focus();
     }
-    /** Removes the answer being written; a complete answer is added as a message of its own */
+    /** Completes the answer being written in place, so the scroll position stays */
+    complete(detail) {
+        var _a;
+        const answer = this.answer;
+        this.answer = null;
+        this.byPart('stop').hidden = true;
+        if (answer === null) {
+            return;
+        }
+        answer.querySelector('p').textContent = detail.answer;
+        this.appendDetails(answer, detail.sources, (_a = detail.notice) !== null && _a !== void 0 ? _a : '');
+        answer.removeAttribute('aria-busy');
+        this.follow();
+    }
+    /** Removes the answer being written */
     finish() {
         var _a;
         (_a = this.answer) === null || _a === void 0 ? void 0 : _a.remove();
         this.answer = null;
         this.byPart('stop').hidden = true;
+    }
+    /**
+     * Scrolls the message list, never the page, towards its end, but not beyond the top of the latest question, so the
+     * question stays visible while a long answer grows below it.
+     */
+    follow() {
+        const list = this.messages;
+        if (this.latestQuestion === null || this.panel.hidden) {
+            return;
+        }
+        const padding = Number.parseFloat(getComputedStyle(list).paddingTop) || 0;
+        const questionTop = list.scrollTop + this.latestQuestion.getBoundingClientRect().top - list.getBoundingClientRect().top - padding;
+        list.scrollTop = Math.min(list.scrollHeight - list.clientHeight, Math.max(0, questionTop));
     }
     restoreQuestion() {
         if (this.input.value === '') {
@@ -181,9 +216,16 @@ export class SolrChatbotElement extends HTMLElement {
         }
     }
     addMessage(kind, text, sources, notice = '') {
-        var _a;
         const message = this.element('li', kind === 'error' ? 'message answer' : `message ${kind}`, { class: `message ${kind}` });
         message.append(this.element('p', 'text', {}, text));
+        this.appendDetails(message, sources, notice);
+        this.messages.append(message);
+        if (kind === 'question') {
+            this.latestQuestion = message;
+        }
+        return message;
+    }
+    appendDetails(message, sources, notice) {
         const links = sources.map((source) => this.sourceItem(source));
         if (links.length > 0) {
             const list = this.element('ol', 'source-list');
@@ -195,9 +237,6 @@ export class SolrChatbotElement extends HTMLElement {
         if (notice !== '') {
             message.append(this.element('p', 'notice', {}, notice));
         }
-        this.byPart('messages').append(message);
-        (_a = message.scrollIntoView) === null || _a === void 0 ? void 0 : _a.call(message, { block: 'nearest' });
-        return message;
     }
     /** Numbered with the source id, so the item "2." is the source the answer cites as [2] */
     sourceItem(source) {
