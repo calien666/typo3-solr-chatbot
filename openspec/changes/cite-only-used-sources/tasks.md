@@ -10,8 +10,8 @@
 
 ## 2. Widget
 
-- [ ] 2.1 Acceptance tests, then a source list numbered with the source numbers
-- [ ] 2.2 Acceptance tests, then a launcher that is hidden while the panel is open, with focus returning to it on
+- [x] 2.1 Acceptance tests, then a source list numbered with the source numbers
+- [x] 2.2 Acceptance tests, then a launcher that is hidden while the panel is open, with focus returning to it on
       close
 
 ## 3. Chat model

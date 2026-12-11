@@ -107,12 +107,12 @@ button.primary {
   margin-top: 0.5rem;
   color: var(--_muted);
 }
-.sources ul {
+.sources ol {
   margin: 0.25rem 0 0;
   padding-left: 1.25rem;
 }
 .sources a {
-  display: inline-block;
+  display: block;
   min-height: 1.5rem;
   padding: 0.125rem 0;
   color: var(--_accent);

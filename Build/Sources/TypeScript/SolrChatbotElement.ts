@@ -6,6 +6,7 @@ import { widgetStyles } from './WidgetStyles.js';
  * The default chat widget: `<solr-chatbot endpoint="/_chatbot/ask"></solr-chatbot>`.
  *
  * Attributes: `endpoint` (required), `history-turns`, `maximum-length` and the `label-*` texts of WidgetLabels.
+ * The launcher is hidden while the panel is open.
  * Sites restyle it with the `--solr-chatbot-*` custom properties and the parts `launcher`, `panel`, `header`,
  * `title`, `clear`, `close`, `messages`, `message`, `question`, `answer`, `sources`, `source`, `notice`, `form`,
  * `input`, `send` and `stop`.
@@ -133,6 +134,7 @@ export class SolrChatbotElement extends HTMLElement {
     if (this.panel.hidden) {
       this.panel.hidden = false;
       this.launcher.setAttribute('aria-expanded', 'true');
+      this.launcher.hidden = true;
       this.input.focus();
       return;
     }
@@ -145,6 +147,7 @@ export class SolrChatbotElement extends HTMLElement {
     }
     this.panel.hidden = true;
     this.launcher.setAttribute('aria-expanded', 'false');
+    this.launcher.hidden = false;
     if (returnFocus) {
       this.launcher.focus();
     }
@@ -198,7 +201,7 @@ export class SolrChatbotElement extends HTMLElement {
     message.append(this.element('p', 'text', {}, text));
     const links = sources.map((source) => this.sourceItem(source));
     if (links.length > 0) {
-      const list = this.element('ul', 'source-list');
+      const list = this.element('ol', 'source-list');
       list.append(...links);
       const box = this.element('div', 'sources');
       box.append(this.element('p', 'sources-title', {}, this.labels!.get('sources')), list);
@@ -212,8 +215,13 @@ export class SolrChatbotElement extends HTMLElement {
     return message;
   }
 
+  /** Numbered with the source id, so the item "2." is the source the answer cites as [2] */
   private sourceItem(source: ChatSource): HTMLElement {
     const item = document.createElement('li');
+    const number = Number.parseInt(source.id, 10);
+    if (number > 0) {
+      item.value = number;
+    }
     const url = SolrChatbotElement.safeUrl(source.url);
     item.append(url === null ? document.createTextNode(source.title) : this.element('a', 'source', { href: url }, source.title));
     return item;

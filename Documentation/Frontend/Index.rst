@@ -105,6 +105,10 @@ Good to know
 *   Answers and source titles are shown as text. Render them with `textContent` in your own window as well.
 *   The chat window can be used with the keyboard alone: Enter sends, Escape closes. Screen readers announce each
     answer once it is complete.
+*   The sources of an answer are numbered with the numbers the answer cites them with: "2." in the list is `[2]` in
+    the text. Only cited sources are listed.
+*   While the chat window is open, the button that opens it is hidden; closing the window shows it again and moves
+    the focus back to it.
 *   Below the sources of every answer the chat window shows that the linked pages are binding. The answer itself is
     written by a language model and can be wrong; deadlines, dates and fees always need a look at the linked page.
     The text is :confval:`solrChatbot-chat-noticeText`.
