@@ -350,7 +350,16 @@ The widget renders answers and source titles as text and links only `http` and `
 keyboard: Enter sends, Shift+Enter starts a new line, Escape closes and returns focus to the button that opened it.
 A screen reader hears "The answer is being written." once and the complete answer when it is finished, not every
 piece. After an error the question stays in the input. "New conversation" forgets the conversation, which is kept
-in the `sessionStorage` of the browser tab otherwise.
+in the `sessionStorage` of the browser tab otherwise. The notice that the linked pages are binding is shown below
+the sources of every answer that has them, and announced with the answer. When the site is busy, the widget asks to
+try again shortly.
+
+**Accessibility.** The widget targets WCAG 2.2 level AA, which covers BITV 2.0 and EN 301 549. The acceptance suite
+checks it with an axe-core scan for all WCAG 2.0 to 2.2 A and AA rules, and with tests for keyboard use, focus
+return, a single announcement per answer, reflow at 400 % zoom, focus not hidden behind the panel, target sizes of at
+least 24 by 24 CSS pixels, no dragging, reduced motion, the question kept after an error, and labels in the language
+of the page. This holds for the default colours and texts; for your accessibility statement, what you change is
+yours to check.
 
 Its texts come from `EXT:solr_chatbot/Resources/Private/Language/widget.xlf` (English, German) in the language of
 the page; override them like any XLIFF label. The element's attributes, filled by the site set's TypoScript, are
@@ -384,10 +393,11 @@ solr-chatbot::part(panel) {
 | `--solr-chatbot-z-index` | `1000` | Stacking order |
 
 Parts: `launcher`, `panel`, `header`, `title`, `clear`, `close`, `messages`, `message`, `question`, `answer`,
-`sources`, `source`, `form`, `input`, `send`, `stop`.
+`sources`, `source`, `notice`, `form`, `input`, `send`, `stop`.
 
 You are responsible for the contrast of the colours you set: text and controls need a contrast ratio of at least
-4.5:1 and 3:1. Keep a visible focus outline.
+4.5:1 and 3:1, against the panel and against the page behind the launcher. Keep a visible focus outline, keep the
+parts at least 24 by 24 CSS pixels, and do not add animations that ignore `prefers-reduced-motion`.
 
 ### Building a custom UI
 
@@ -398,6 +408,7 @@ question with the recent history, reads the stream and emits an event per object
 <form id="chat"><input name="question"><button>Ask</button></form>
 <p id="answer"></p>
 <ul id="sources"></ul>
+<p id="notice"></p>
 <script type="module">
   // In Composer mode the path is /_assets/<hash>/JavaScript/ChatbotClient.js; read it from the script tag
   // the site set adds.
@@ -406,6 +417,7 @@ question with the recent history, reads the stream and emits an event per object
   const client = new ChatbotClient({ endpoint: '/_chatbot/ask', maximumHistoryTurns: 6 });
   const answer = document.getElementById('answer');
   const sources = document.getElementById('sources');
+  const notice = document.getElementById('notice');
 
   client.addEventListener('token', (event) => answer.append(event.detail.text));
   client.addEventListener('sources', (event) => {
@@ -418,14 +430,16 @@ question with the recent history, reads the stream and emits an event per object
       sources.append(item);
     }
   });
+  client.addEventListener('notice', (event) => notice.textContent = event.detail.text);
   client.addEventListener('error', (event) => {
-    answer.textContent = event.detail.code === 'rate_limited'
-      ? `Please wait ${event.detail.retryAfter} seconds.`
+    answer.textContent = event.detail.code === 'rate_limited' || event.detail.code === 'busy'
+      ? `Please try again in ${event.detail.retryAfter} seconds.`
       : 'The question could not be answered.';
   });
   document.getElementById('chat').addEventListener('submit', (event) => {
     event.preventDefault();
     answer.textContent = '';
+    notice.textContent = '';
     sources.replaceChildren();
     client.ask(event.target.question.value);
   });
@@ -438,14 +452,15 @@ question with the recent history, reads the stream and emits an event per object
 | `ask(question)` | Sends the question; resolves when the answer is complete, failed or cancelled. A running question is cancelled first |
 | `cancel()` | Aborts the running question; its partial answer is not kept |
 | `clear()` | Forgets the conversation |
-| `conversation` | The questions and answers so far, `{role, content, sources}`, oldest first |
+| `conversation` | The questions and answers so far, `{role, content, sources, notice?}`, oldest first |
 | `busy` | Whether a question is running |
 
 | Event | `detail` |
 | :--- | :--- |
 | `token` | `{text}`, a piece of the answer |
 | `sources` | `{sources: [{id, title, url}]}` |
-| `done` | `{answer, sources}`, the complete answer; it is now part of the history |
+| `notice` | `{text}`, the notice that the linked pages are binding; show it with the answer |
+| `done` | `{answer, sources, notice?}`, the complete answer; it is now part of the history |
 | `error` | `{code, status, retryAfter}`: a code of the endpoint, `network_error` or `invalid_response` |
 
 Every question ends with exactly one `done` or `error`, or with none when cancelled. Objects of unknown types in the
