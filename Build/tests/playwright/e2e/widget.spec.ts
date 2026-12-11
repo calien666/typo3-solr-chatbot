@@ -1,4 +1,5 @@
 import { test, expect, Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 
 // The sites of Build/Scripts/setupAcceptanceComposer.sh: "main" loads the widget, "client" only the client module,
 // "none" nothing. Solr and Ollama are answered by the WireMock server.
@@ -7,6 +8,7 @@ const mock = process.env.MOCK_BASE_URL || 'http://mock:8080';
 const widgetPage = 'http://web/';
 const clientPage = 'http://web/client/';
 const nonePage = 'http://web/none/';
+const germanPage = 'http://web/de/';
 const notice = 'The linked pages are binding. Please check dates, deadlines and fees there.';
 
 async function stub(request: object, response: object): Promise<void> {
@@ -295,5 +297,144 @@ test.describe('notice and busy endpoint', () => {
 
     await expect(widget.locator('ol').getByText('Many questions at the moment, please try again shortly.')).toBeVisible();
     await expect(widget.getByRole('textbox', { name: 'Your question' })).toHaveValue('How long is the notice period?');
+  });
+});
+
+test.describe('accessibility', () => {
+  test('axe finds no WCAG 2.2 A or AA violation in the widget with an answer, sources and notice', async ({ page }) => {
+    await stubAnswer(['Three months [1], before 2020 six [2].']);
+    await open(page);
+    await ask(page, 'How long is the notice period?');
+    await expect(page.locator('solr-chatbot').locator('ol').getByText(notice)).toBeVisible();
+
+    const results = await new AxeBuilder({ page })
+      .include('solr-chatbot')
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze();
+
+    expect(results.violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`)).toEqual([]);
+  });
+
+  test('at 400 % zoom the widget reflows without horizontal scrolling and keeps working', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 256 });
+    await stubAnswer(['Three months [1].']);
+    await open(page);
+    const widget = page.locator('solr-chatbot');
+
+    await ask(page, 'How long is the notice period?');
+
+    await expect(widget.locator('ol').getByText('Three months [1].')).toBeVisible();
+    await widget.getByRole('link', { name: 'Contracts - Notice period' }).scrollIntoViewIfNeeded();
+    await expect(widget.getByRole('link', { name: 'Contracts - Notice period' })).toBeInViewport();
+    for (const name of ['Send', 'Close', 'New conversation']) {
+      await widget.getByRole('button', { name }).scrollIntoViewIfNeeded();
+      await expect(widget.getByRole('button', { name })).toBeInViewport();
+    }
+    const overflow = await page.evaluate(() => {
+      const panel = document.querySelector('solr-chatbot')!.shadowRoot!.querySelector('[role="dialog"]')!;
+      return {
+        page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        panel: panel.scrollWidth - panel.clientWidth,
+        right: panel.getBoundingClientRect().right - document.documentElement.clientWidth,
+      };
+    });
+    expect(overflow.page).toBeLessThanOrEqual(0);
+    expect(overflow.panel).toBeLessThanOrEqual(0);
+    expect(overflow.right).toBeLessThanOrEqual(0);
+  });
+
+  test('moving focus to the page behind the open widget closes it, so the focused element is not hidden', async ({ page }) => {
+    await open(page);
+    const widget = page.locator('solr-chatbot');
+    const pageLink = page.getByRole('link', { name: 'Page link' });
+
+    for (let i = 0; i < 8 && !(await pageLink.evaluate((link) => link === document.activeElement)); i++) {
+      await page.keyboard.press('Shift+Tab');
+    }
+
+    await expect(pageLink).toBeFocused();
+    await expect(widget.getByRole('dialog')).toBeHidden();
+  });
+
+  test('the panel cannot be moved or resized by dragging, so nothing needs a dragging movement', async ({ page }) => {
+    await open(page);
+
+    const dragging = await page.locator('solr-chatbot').evaluate((element) => {
+      const root = element.shadowRoot!;
+      return {
+        draggable: root.querySelectorAll('[draggable="true"]').length,
+        resize: getComputedStyle(root.querySelector('[role="dialog"]')!).resize,
+      };
+    });
+
+    expect(dragging).toEqual({ draggable: 0, resize: 'none' });
+  });
+
+  test('with reduced motion the widget opens and closes without animation', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(page);
+
+    const motion = await page.locator('solr-chatbot').evaluate((element) => {
+      const durations: string[] = [];
+      for (const node of [element, ...Array.from(element.shadowRoot!.querySelectorAll('*'))]) {
+        const style = getComputedStyle(node);
+        durations.push(style.transitionDuration, style.animationDuration);
+      }
+      return durations.filter((duration) => duration.split(',').some((part) => parseFloat(part) > 0));
+    });
+
+    expect(motion).toEqual([]);
+  });
+
+  test('on an English page every label is English and the widget has the language of the page', async ({ page }) => {
+    await open(page);
+    const widget = page.locator('solr-chatbot');
+
+    const language = await widget.evaluate((element) => [element.closest('[lang]')?.getAttribute('lang') ?? '', document.documentElement.lang]);
+    expect(language[0]).toBe(language[1]);
+    expect(language[0]).toMatch(/^en/);
+    for (const name of ['Ask a question', 'Close', 'New conversation', 'Send']) {
+      await expect(widget.getByRole('button', { name })).toHaveCount(1);
+    }
+    await expect(widget.getByRole('textbox', { name: 'Your question' })).toBeVisible();
+    await expect(widget.getByRole('dialog', { name: 'Questions about this website' })).toBeVisible();
+  });
+
+  test('on a German page every label is German, the notice and the busy message included', async ({ page }) => {
+    await stub({ method: 'GET', urlPath: '/solr/core_de/select' }, {
+      status: 200,
+      jsonBody: {
+        response: {
+          numFound: 1,
+          docs: [
+            {
+              id: 'a',
+              uid: 1,
+              chunkAnchor_stringS: 'c1',
+              title: 'Kündigungsfrist',
+              pageTitle_stringS: 'Verträge',
+              url: 'http://web/de/vertraege#c1',
+              content: 'Die Kündigungsfrist beträgt drei Monate.',
+            },
+          ],
+        },
+      },
+    });
+    await stubAnswer(['Drei Monate [1].']);
+    await page.goto(germanPage);
+    const widget = page.locator('solr-chatbot');
+
+    const language = await widget.evaluate((element) => [element.closest('[lang]')?.getAttribute('lang') ?? '', document.documentElement.lang]);
+    expect(language[0]).toBe(language[1]);
+    expect(language[0]).toMatch(/^de/);
+    await widget.getByRole('button', { name: 'Frage stellen' }).click();
+    await widget.getByRole('textbox', { name: 'Ihre Frage' }).fill('Wie lang ist die Kündigungsfrist?');
+    await page.keyboard.press('Enter');
+    await expect(widget.locator('ol').getByText('Verbindlich sind die verlinkten Seiten. Bitte prüfen Sie Termine, Fristen und Gebühren dort.')).toBeVisible();
+
+    await page.route('**/_chatbot/ask', (route) => route.fulfill({ status: 503, headers: { 'Retry-After': '10' }, json: { error: 'busy' } }));
+    await widget.getByRole('textbox', { name: 'Ihre Frage' }).fill('Und für alte Verträge?');
+    await page.keyboard.press('Enter');
+    await expect(widget.locator('ol').getByText('Gerade gibt es viele Fragen. Bitte versuchen Sie es gleich noch einmal.')).toBeVisible();
   });
 });
