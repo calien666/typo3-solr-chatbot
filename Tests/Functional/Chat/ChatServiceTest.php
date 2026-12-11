@@ -72,6 +72,58 @@ final class ChatServiceTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
+    public function noticeFollowsTheSourcesOfAGroundedAnswer(): void
+    {
+        $this->stubSolr([$this->doc('a', 'c11')]);
+        $this->stubStreamedAnswer(['Three months [1].']);
+
+        $events = $this->events($this->request(self::QUESTION), 'The linked pages are binding.');
+
+        $this->assertSame(['token', 'sources', 'notice', 'done'], array_column($events, 'type'));
+        $this->assertSame([
+            'type' => 'notice',
+            'text' => 'The linked pages are binding.',
+        ], $events[2]);
+    }
+
+    #[Test]
+    public function emptyNoticeSendsNoNoticeEvent(): void
+    {
+        $this->stubSolr([$this->doc('a', 'c11')]);
+        $this->stubStreamedAnswer(['Three months [1].']);
+
+        $events = $this->events($this->request(self::QUESTION), '');
+
+        $this->assertSame(['token', 'sources', 'done'], array_column($events, 'type'));
+    }
+
+    #[Test]
+    public function answerWithoutChunksHasNoNotice(): void
+    {
+        $this->stubSolr([]);
+
+        $events = $this->events($this->request(self::QUESTION), 'The linked pages are binding.');
+
+        $this->assertSame(['token', 'sources', 'done'], array_column($events, 'type'));
+    }
+
+    #[Test]
+    public function failedAnswerHasNoNotice(): void
+    {
+        $this->stubSolr([$this->doc('a', 'c11')]);
+        $this->stub([
+            'method' => 'POST',
+            'urlPath' => '/ollama/api/chat',
+        ], [
+            'status' => 500,
+        ]);
+
+        $events = $this->events($this->request(self::QUESTION), 'The linked pages are binding.');
+
+        $this->assertSame(['error', 'done'], array_column($events, 'type'));
+    }
+
+    #[Test]
     public function promptContainsSystemPromptRulesAndNumberedChunks(): void
     {
         $this->stubSolr([$this->doc('a', 'c11'), $this->doc('b', 'c12'), $this->doc('c', 'c13')]);
@@ -286,11 +338,11 @@ final class ChatServiceTest extends AbstractFunctionalTestCase
         );
     }
 
-    private function settings(): ChatSettings
+    private function settings(string $noticeText = ''): ChatSettings
     {
         return new ChatSettings(
             new ChatbotConfiguration(getenv('MOCK_BASE_URL') . '/ollama', 'embeddinggemma'),
-            new ChatConfiguration('qwen3', 'You help customers.', 'Sorry, nothing found.', 500, 6, 10, 10, 60),
+            new ChatConfiguration('qwen3', 'You help customers.', 'Sorry, nothing found.', 500, 6, 10, 10, 60, $noticeText),
             new RetrievalConfiguration(resultCount: 5, minimumScore: 0.0, rankConstant: 60, vectorTopK: 20),
         );
     }
@@ -298,10 +350,10 @@ final class ChatServiceTest extends AbstractFunctionalTestCase
     /**
      * @return list<array<string, mixed>>
      */
-    private function events(ChatRequest $request): array
+    private function events(ChatRequest $request, string $noticeText = ''): array
     {
         $events = [];
-        foreach ($this->get(ChatService::class)->answer($request, $this->settings()) as $line) {
+        foreach ($this->get(ChatService::class)->answer($request, $this->settings($noticeText)) as $line) {
             $this->assertStringEndsWith("\n", $line);
             $events[] = json_decode($line, true, 512, JSON_THROW_ON_ERROR);
         }

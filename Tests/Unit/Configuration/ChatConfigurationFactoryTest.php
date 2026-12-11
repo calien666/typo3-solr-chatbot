@@ -24,6 +24,7 @@ final class ChatConfigurationFactoryTest extends TestCase
         $this->assertSame('qwen3', $configuration->model);
         $this->assertSame('You answer questions about our products.', $configuration->systemPrompt);
         $this->assertSame('', $configuration->noAnswerText);
+        $this->assertSame('LLL:EXT:solr_chatbot/Resources/Private/Language/chat.xlf:notice', $configuration->noticeText);
         $this->assertSame(500, $configuration->maximumQuestionLength);
         $this->assertSame(6, $configuration->maximumHistoryTurns);
         $this->assertSame(60, $configuration->timeout);
@@ -108,6 +109,7 @@ final class ChatConfigurationFactoryTest extends TestCase
                     'model' => 'qwen3',
                     'systemPrompt' => 'You answer questions about our products.',
                     'noAnswerText' => '',
+                    'noticeText' => 'LLL:EXT:solr_chatbot/Resources/Private/Language/chat.xlf:notice',
                     'maximumQuestionLength' => $maximumQuestionLength,
                     'maximumHistoryTurns' => $maximumHistoryTurns,
                     'timeout' => $timeout,

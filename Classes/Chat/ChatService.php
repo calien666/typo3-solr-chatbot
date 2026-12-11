@@ -16,7 +16,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
 
 /**
  * Answers a visitor's question from the chunks of the site, as NDJSON lines ready to be streamed: `token` events while
- * the model writes, then `sources` and `done`. A failure ends the stream with an `error` and `done` event.
+ * the model writes, then `sources`, the configured `notice` when the answer used sources, and `done`. A failure ends
+ * the stream with an `error` and `done` event.
  * Neither the question nor the answer is stored or logged.
  */
 #[Autoconfigure(public: true)]
@@ -81,6 +82,9 @@ final readonly class ChatService
             $sources[] = new Source($index + 1, $this->promptBuilder->title($scored), $scored->chunk->url);
         }
         yield $this->encoder->sources($sources);
+        if ($settings->chat->noticeText !== '') {
+            yield $this->encoder->notice($settings->chat->noticeText);
+        }
         yield $this->encoder->done();
     }
 

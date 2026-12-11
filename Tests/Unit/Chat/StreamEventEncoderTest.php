@@ -32,6 +32,12 @@ final class StreamEventEncoderTest extends TestCase
     }
 
     #[Test]
+    public function noticeIsOneJsonLine(): void
+    {
+        $this->assertSame("{\"type\":\"notice\",\"text\":\"The linked pages are binding.\"}\n", (new StreamEventEncoder())->notice('The linked pages are binding.'));
+    }
+
+    #[Test]
     public function sourcesListIdTitleAndUrl(): void
     {
         $line = (new StreamEventEncoder())->sources([

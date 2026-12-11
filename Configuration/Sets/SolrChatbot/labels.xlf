@@ -236,6 +236,16 @@
                 <source>Answer when no content matches the question; the chat model is not asked then. Empty uses a translated default.</source>
             </segment>
         </unit>
+        <unit id="settings.solrChatbot.chat.noticeText">
+            <segment>
+                <source>Notice with answers</source>
+            </segment>
+        </unit>
+        <unit id="settings.description.solrChatbot.chat.noticeText">
+            <segment>
+                <source>Sent with every answer based on sources, below them. An LLL: reference is translated into the language of the page. Empty sends no notice.</source>
+            </segment>
+        </unit>
         <unit id="settings.solrChatbot.chat.maximumQuestionLength">
             <segment>
                 <source>Maximum question length</source>

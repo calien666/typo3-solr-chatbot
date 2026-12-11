@@ -99,6 +99,10 @@ settings:
     default: ''
     type: string
     category: solrChatbot.chat
+  solrChatbot.chat.noticeText:
+    default: 'LLL:EXT:solr_chatbot/Resources/Private/Language/chat.xlf:notice'
+    type: string
+    category: solrChatbot.chat
   solrChatbot.chat.maximumQuestionLength:
     default: 500
     type: int

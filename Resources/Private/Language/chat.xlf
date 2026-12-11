@@ -6,5 +6,10 @@
                 <source>I cannot answer this question from the content of this website.</source>
             </segment>
         </unit>
+        <unit id="notice">
+            <segment>
+                <source>The linked pages are binding. Please check dates, deadlines and fees there.</source>
+            </segment>
+        </unit>
     </file>
 </xliff>

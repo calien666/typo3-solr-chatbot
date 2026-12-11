@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace Calien\SolrChatbot\Domain;
 
 /**
- * How one site answers questions: chat model, prompt, input limits and rate limit. Build it with
- * ChatConfigurationFactory from the site settings. An empty no-answer text means the translated default.
+ * How one site answers questions: chat model, prompt, input limits, rate limit and the notice sent with answers.
+ * Build it with ChatConfigurationFactory from the site settings. An empty no-answer text means the translated default;
+ * the notice text may be an `LLL:` reference until ChatSettingsFactory resolves it, and empty means no notice.
  */
 final readonly class ChatConfiguration
 {
@@ -19,5 +20,6 @@ final readonly class ChatConfiguration
         public int $timeout,
         public int $rateLimit,
         public int $rateLimitInterval,
+        public string $noticeText,
     ) {}
 }
