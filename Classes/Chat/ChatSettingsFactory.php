@@ -64,6 +64,8 @@ final readonly class ChatSettingsFactory
             rateLimit: $chat->rateLimit,
             rateLimitInterval: $chat->rateLimitInterval,
             noticeText: str_starts_with($chat->noticeText, 'LLL:') ? $languageService->sL($chat->noticeText) : $chat->noticeText,
+            maximumConcurrentAnswers: $chat->maximumConcurrentAnswers,
+            maximumAnswerTime: $chat->maximumAnswerTime,
         );
     }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Calien\SolrChatbot\Middleware;
 
+use Calien\SolrChatbot\Chat\AnswerSlotLimiter;
 use Calien\SolrChatbot\Chat\ChatInputParser;
 use Calien\SolrChatbot\Chat\ChatRateLimiter;
 use Calien\SolrChatbot\Chat\ChatService;
@@ -31,9 +32,15 @@ final readonly class ChatbotMiddleware implements MiddlewareInterface
 {
     private const PATH = '/_chatbot/ask';
 
+    /**
+     * Seconds a client waits before asking again when every answer slot of the site is taken.
+     */
+    private const BUSY_RETRY_AFTER = 10;
+
     public function __construct(
         private ChatSettingsFactory $settingsFactory,
         private ChatRateLimiter $rateLimiter,
+        private AnswerSlotLimiter $slotLimiter,
         private ChatInputParser $inputParser,
         private ChatService $chatService,
         private Context $context,
@@ -80,8 +87,12 @@ final readonly class ChatbotMiddleware implements MiddlewareInterface
         if ($scope === null) {
             return $this->error(503, 'not_indexed');
         }
+        $slot = $this->slotLimiter->acquire($site->getIdentifier(), $settings->chat);
+        if ($slot === null) {
+            return $this->error(503, 'busy')->withHeader('Retry-After', (string)self::BUSY_RETRY_AFTER);
+        }
         $events = $this->chatService->answer(new ChatRequest($input->question, $input->history, $scope), $settings);
-        return (new Response(new NdjsonStream($events)))
+        return (new Response(new NdjsonStream($this->slotLimiter->guard($slot, $events))))
             ->withHeader('Content-Type', 'application/x-ndjson; charset=utf-8')
             ->withHeader('Cache-Control', 'no-store')
             ->withHeader('X-Accel-Buffering', 'no');

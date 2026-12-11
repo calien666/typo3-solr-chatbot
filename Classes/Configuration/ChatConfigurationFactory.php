@@ -32,6 +32,8 @@ final class ChatConfigurationFactory
             rateLimit: $this->requireInt($settings, 'solrChatbot.rateLimit.requests'),
             rateLimitInterval: $this->requireInt($settings, 'solrChatbot.rateLimit.interval'),
             noticeText: trim((string)$settings->get('solrChatbot.chat.noticeText', '')),
+            maximumConcurrentAnswers: $this->requireInt($settings, 'solrChatbot.concurrency.maximumAnswers'),
+            maximumAnswerTime: $this->requireInt($settings, 'solrChatbot.concurrency.maximumAnswerTime'),
         );
         $this->validate($configuration);
         return $configuration;
@@ -61,6 +63,12 @@ final class ChatConfigurationFactory
             throw new InvalidSiteSettingException(
                 sprintf('The rate limit of %d requests per %d seconds needs at least 1 request and 1 second.', $configuration->rateLimit, $configuration->rateLimitInterval),
                 1796944506
+            );
+        }
+        if ($configuration->maximumConcurrentAnswers < 0 || $configuration->maximumAnswerTime < 1) {
+            throw new InvalidSiteSettingException(
+                sprintf('The %d concurrent answers must be at least 0 and the answer time %d at least 1 second.', $configuration->maximumConcurrentAnswers, $configuration->maximumAnswerTime),
+                1796979375
             );
         }
     }
