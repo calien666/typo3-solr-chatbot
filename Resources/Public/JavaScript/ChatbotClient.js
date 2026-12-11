@@ -12,9 +12,10 @@
  *   client.addEventListener('token', (event) => output.append(event.detail.text));
  *   await client.ask('How long is the notice period?');
  *
- * Every request ends with exactly one `done` or one `error` event, or with none when it was cancelled. An answer based
- * on sources may bring a `notice` (the linked pages are binding); show it with the answer. Render the texts as text,
- * never as HTML.
+ * Before the first token, `status` events tell what the endpoint is doing (`searching`, then `writing`); show them until
+ * the first token arrives, and ignore codes you do not know. Every request ends with exactly one `done` or one `error`
+ * event, or with none when it was cancelled. An answer based on sources may bring a `notice` (the linked pages are
+ * binding); show it with the answer. Render the texts as text, never as HTML.
  */
 var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
     function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
@@ -214,26 +215,29 @@ export class ChatbotClient extends EventTarget {
         });
     }
     handle(object, answer, status, signal) {
-        var _a, _b, _c, _d;
+        var _a, _b, _c, _d, _e;
         const event = (object !== null && object !== void 0 ? object : {});
         if (signal.aborted || answer.finished) {
             return;
         }
         switch (event.type) {
+            case 'status':
+                this.emit('status', { code: String((_a = event.code) !== null && _a !== void 0 ? _a : '') });
+                break;
             case 'token':
-                answer.text += String((_a = event.text) !== null && _a !== void 0 ? _a : '');
-                this.emit('token', { text: String((_b = event.text) !== null && _b !== void 0 ? _b : '') });
+                answer.text += String((_b = event.text) !== null && _b !== void 0 ? _b : '');
+                this.emit('token', { text: String((_c = event.text) !== null && _c !== void 0 ? _c : '') });
                 break;
             case 'sources':
                 answer.sources = ChatbotClient.sources(event.sources);
                 this.emit('sources', { sources: answer.sources });
                 break;
             case 'notice':
-                answer.notice = String((_c = event.text) !== null && _c !== void 0 ? _c : '');
+                answer.notice = String((_d = event.text) !== null && _d !== void 0 ? _d : '');
                 this.emit('notice', { text: answer.notice });
                 break;
             case 'error':
-                throw new ResponseError({ code: String((_d = event.code) !== null && _d !== void 0 ? _d : 'invalid_response'), status });
+                throw new ResponseError({ code: String((_e = event.code) !== null && _e !== void 0 ? _e : 'invalid_response'), status });
             case 'done':
                 answer.finished = true;
                 break;

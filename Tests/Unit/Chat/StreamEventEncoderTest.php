@@ -12,6 +12,12 @@ use PHPUnit\Framework\TestCase;
 final class StreamEventEncoderTest extends TestCase
 {
     #[Test]
+    public function statusCarriesItsCode(): void
+    {
+        $this->assertSame("{\"type\":\"status\",\"code\":\"searching\"}\n", (new StreamEventEncoder())->status('searching'));
+    }
+
+    #[Test]
     public function tokenIsOneJsonLine(): void
     {
         $this->assertSame("{\"type\":\"token\",\"text\":\"Drei Monate\\n<b>[1]</b>\"}\n", (new StreamEventEncoder())->token("Drei Monate\n<b>[1]</b>"));

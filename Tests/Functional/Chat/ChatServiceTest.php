@@ -43,6 +43,14 @@ final class ChatServiceTest extends AbstractFunctionalTestCase
 
         $this->assertSame([
             [
+                'type' => 'status',
+                'code' => 'searching',
+            ],
+            [
+                'type' => 'status',
+                'code' => 'writing',
+            ],
+            [
                 'type' => 'token',
                 'text' => 'Three months ',
             ],
@@ -88,8 +96,8 @@ final class ChatServiceTest extends AbstractFunctionalTestCase
                     'url' => 'http://localhost/contracts#c13',
                 ],
             ],
-        ], $events[2]);
-        $this->assertSame(['token', 'token', 'sources', 'notice', 'done'], array_column($events, 'type'));
+        ], $events[4]);
+        $this->assertSame(['status', 'status', 'token', 'token', 'sources', 'notice', 'done'], array_column($events, 'type'));
     }
 
     #[Test]
@@ -100,8 +108,8 @@ final class ChatServiceTest extends AbstractFunctionalTestCase
 
         $events = $this->events($this->request(self::QUESTION), 'The linked pages are binding.');
 
-        $this->assertSame(['token', 'sources', 'done'], array_column($events, 'type'));
-        $this->assertSame([], $events[1]['sources']);
+        $this->assertSame(['status', 'status', 'token', 'sources', 'done'], array_column($events, 'type'));
+        $this->assertSame([], $events[3]['sources']);
     }
 
     #[Test]
@@ -112,8 +120,8 @@ final class ChatServiceTest extends AbstractFunctionalTestCase
 
         $events = $this->events($this->request('Which technology are you built on?'), 'The linked pages are binding.');
 
-        $this->assertSame(['token', 'token', 'sources', 'done'], array_column($events, 'type'));
-        $this->assertSame([], $events[2]['sources']);
+        $this->assertSame(['status', 'status', 'token', 'token', 'sources', 'done'], array_column($events, 'type'));
+        $this->assertSame([], $events[4]['sources']);
     }
 
     #[Test]
@@ -124,11 +132,11 @@ final class ChatServiceTest extends AbstractFunctionalTestCase
 
         $events = $this->events($this->request(self::QUESTION), 'The linked pages are binding.');
 
-        $this->assertSame(['token', 'sources', 'notice', 'done'], array_column($events, 'type'));
+        $this->assertSame(['status', 'status', 'token', 'sources', 'notice', 'done'], array_column($events, 'type'));
         $this->assertSame([
             'type' => 'notice',
             'text' => 'The linked pages are binding.',
-        ], $events[2]);
+        ], $events[4]);
     }
 
     #[Test]
@@ -139,7 +147,7 @@ final class ChatServiceTest extends AbstractFunctionalTestCase
 
         $events = $this->events($this->request(self::QUESTION), '');
 
-        $this->assertSame(['token', 'sources', 'done'], array_column($events, 'type'));
+        $this->assertSame(['status', 'status', 'token', 'sources', 'done'], array_column($events, 'type'));
     }
 
     #[Test]
@@ -149,7 +157,7 @@ final class ChatServiceTest extends AbstractFunctionalTestCase
 
         $events = $this->events($this->request(self::QUESTION), 'The linked pages are binding.');
 
-        $this->assertSame(['token', 'sources', 'done'], array_column($events, 'type'));
+        $this->assertSame(['status', 'token', 'sources', 'done'], array_column($events, 'type'));
     }
 
     #[Test]
@@ -165,7 +173,7 @@ final class ChatServiceTest extends AbstractFunctionalTestCase
 
         $events = $this->events($this->request(self::QUESTION), 'The linked pages are binding.');
 
-        $this->assertSame(['error', 'done'], array_column($events, 'type'));
+        $this->assertSame(['status', 'status', 'error', 'done'], array_column($events, 'type'));
     }
 
     #[Test]
@@ -195,6 +203,10 @@ final class ChatServiceTest extends AbstractFunctionalTestCase
         $events = $this->events($this->request(self::QUESTION));
 
         $this->assertSame([
+            [
+                'type' => 'status',
+                'code' => 'searching',
+            ],
             [
                 'type' => 'token',
                 'text' => 'Sorry, nothing found.',
@@ -279,7 +291,7 @@ final class ChatServiceTest extends AbstractFunctionalTestCase
         foreach ($this->findRequests('GET', '/solr/core_en/select', 'urlPath') as $request) {
             $this->assertStringContainsString('question=' . rawurlencode('And how much does it cost?'), $request['url']);
         }
-        $this->assertSame(['token', 'sources', 'done'], array_column($events, 'type'));
+        $this->assertSame(['status', 'status', 'token', 'sources', 'done'], array_column($events, 'type'));
     }
 
     #[Test]
@@ -312,6 +324,14 @@ final class ChatServiceTest extends AbstractFunctionalTestCase
 
         $this->assertSame([
             [
+                'type' => 'status',
+                'code' => 'searching',
+            ],
+            [
+                'type' => 'status',
+                'code' => 'writing',
+            ],
+            [
                 'type' => 'token',
                 'text' => 'Three ',
             ],
@@ -338,6 +358,10 @@ final class ChatServiceTest extends AbstractFunctionalTestCase
         $events = $this->events($this->request(self::QUESTION));
 
         $this->assertSame([
+            [
+                'type' => 'status',
+                'code' => 'searching',
+            ],
             [
                 'type' => 'error',
                 'code' => 'retrieval_failed',

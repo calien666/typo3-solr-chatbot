@@ -1,7 +1,8 @@
 import { test, expect } from '@playwright/test';
 
 // The answer of the chat endpoint must reach the browser while the model writes, not after it finished: the mocked
-// Ollama sends its answer slowly in pieces, and the first token has to arrive well before the done event.
+// Ollama sends its answer slowly in pieces, and the first token has to arrive well before the done event. The status
+// lines have to arrive before the model sends anything.
 
 const mock = process.env.MOCK_BASE_URL || 'http://mock:8080';
 const endpoint = 'http://web/_chatbot/ask';
@@ -75,12 +76,13 @@ test('tokens of the answer arrive before it is done', async () => {
   }
 
   const types = arrivals.map((arrival) => arrival.type);
-  expect(types[0]).toBe('token');
+  expect(types.slice(0, 3)).toEqual(['status', 'status', 'token']);
   expect(types.at(-1)).toBe('done');
   expect(types).not.toContain('error');
-  const firstToken = arrivals[0].at;
+  const firstToken = arrivals[2].at;
   const doneAt = arrivals.at(-1)!.at;
   expect(doneAt - firstToken, JSON.stringify(arrivals)).toBeGreaterThan(1500);
+  expect(firstToken - arrivals[1].at, JSON.stringify(arrivals)).toBeGreaterThan(500);
 });
 
 test('questions above the maximum length are rejected', async () => {

@@ -277,10 +277,12 @@ examples.
 holds earlier questions and answers, oldest first; the server keeps no conversation state. Site and language come
 from the URL, the visitor's frontend user groups from the session cookie.
 
-**Answer.** Status 200, `Content-Type: application/x-ndjson`, one JSON object per line, sent while the model writes:
+**Answer.** Status 200, `Content-Type: application/x-ndjson`, one JSON object per line, sent while the answer is
+found and written:
 
 | `type` | Fields | Meaning |
 | :--- | :--- | :--- |
+| `status` | `code`: `searching` or `writing` | Before the first token: the site's content is searched, then the chat model is asked |
 | `token` | `text` | A piece of the answer, plain text; `[n]` cites source `n` |
 | `sources` | `sources`: list of `id`, `title`, `url` | The sources the answer cites, with anchored URLs; `id` is the `n` of `[n]` |
 | `notice` | `text` | After `sources` of an answer that cites sources: the linked pages are binding (`noticeText`) |
@@ -293,6 +295,11 @@ the text is the source with the `id` 2 even when source 1 is not listed. Without
 and every answer without citations, get an empty source list and no notice. A follow-up with
 history is first turned into a standalone question by the chat model, which only changes what is searched. Clients
 must ignore objects of types they do not know; new types may be added.
+
+`status` exists so a user interface can show honest progress during the seconds before the first token: `searching`
+comes first, `writing` when the chat model is asked. Without matching content there is no `writing`, because the
+model is not asked. Show the latest status until the first `token`, and ignore codes you do not know; new codes may
+be added.
 
 **Rejections** come before any answer, as JSON `{"error": "<code>"}`:
 
@@ -414,6 +421,7 @@ question with the recent history, reads the stream and emits an event per object
 
 ```html
 <form id="chat"><input name="question"><button>Ask</button></form>
+<p id="status" aria-live="polite"></p>
 <p id="answer"></p>
 <ol id="sources"></ol>
 <p id="notice"></p>
@@ -427,7 +435,13 @@ question with the recent history, reads the stream and emits an event per object
   const sources = document.getElementById('sources');
   const notice = document.getElementById('notice');
 
-  client.addEventListener('token', (event) => answer.append(event.detail.text));
+  const status = document.getElementById('status');
+  const progress = { searching: 'Searching the website …', writing: 'Writing the answer …' };
+  client.addEventListener('status', (event) => status.textContent = progress[event.detail.code] ?? status.textContent);
+  client.addEventListener('token', (event) => {
+    status.textContent = '';
+    answer.append(event.detail.text);
+  });
   client.addEventListener('sources', (event) => {
     for (const source of event.detail.sources) {
       const item = document.createElement('li');
@@ -441,6 +455,7 @@ question with the recent history, reads the stream and emits an event per object
   });
   client.addEventListener('notice', (event) => notice.textContent = event.detail.text);
   client.addEventListener('error', (event) => {
+    status.textContent = '';
     answer.textContent = event.detail.code === 'rate_limited' || event.detail.code === 'busy'
       ? `Please try again in ${event.detail.retryAfter} seconds.`
       : 'The question could not be answered.';
@@ -466,6 +481,7 @@ question with the recent history, reads the stream and emits an event per object
 
 | Event | `detail` |
 | :--- | :--- |
+| `status` | `{code}`, before the first token: `searching`, then `writing`; ignore unknown codes |
 | `token` | `{text}`, a piece of the answer |
 | `sources` | `{sources: [{id, title, url}]}`, the cited sources; `id` is the `n` of `[n]`, empty when nothing is cited |
 | `notice` | `{text}`, the notice that the linked pages are binding; show it with the answer |

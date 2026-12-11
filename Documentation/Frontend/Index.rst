@@ -86,16 +86,18 @@ With `loadMode` set to `client`, the page loads :file:`ChatbotClient.js`. Import
    const { ChatbotClient } = await import(url);
    const client = new ChatbotClient({ endpoint: '/_chatbot/ask', maximumHistoryTurns: 6 });
 
+   client.addEventListener('status', (event) => showProgress(event.detail.code));
    client.addEventListener('token', (event) => answer.append(event.detail.text));
    client.addEventListener('sources', (event) => showSources(event.detail.sources));
    client.addEventListener('notice', (event) => showNotice(event.detail.text));
    client.addEventListener('error', (event) => showError(event.detail.code, event.detail.retryAfter));
    await client.ask('How long is the notice period?');
 
-`token`, `sources`, `notice`, `done` and `error` carry the objects of the answer, see :ref:`chat`. Show the notice
-with the answer; the error code `busy` means the site answers many questions at the moment. Every question ends with
-exactly one `done` or `error`. `cancel()` stops the running question and `clear()` forgets the conversation, which
-the client keeps in the browser tab. Objects of an unknown type are skipped.
+`status`, `token`, `sources`, `notice`, `done` and `error` carry the objects of the answer, see :ref:`chat`. Show
+the status until the first token arrives and the notice with the answer; the error code `busy` means the site answers
+many questions at the moment. Every question ends with exactly one `done` or `error`. `cancel()` stops the running
+question and `clear()` forgets the conversation, which the client keeps in the browser tab. Objects of an unknown
+type are skipped.
 
 .. _frontend-good-to-know:
 
