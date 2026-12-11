@@ -37,7 +37,7 @@ for every site with the chatbot enabled, using the site and language of the URL 
 
 - **WHEN** the endpoint rejects a request before streaming
 - **THEN** the body is JSON with an `error` code: `not_found`, `method_not_allowed`, `invalid_request`,
-  `rate_limited` or `not_indexed`
+  `rate_limited`, `busy` or `not_indexed`
 
 ### Requirement: Input validation
 
@@ -58,13 +58,14 @@ history has more than the configured number of turns or entries other than `{"ro
 ### Requirement: Streamed answer format
 
 The response SHALL be a stream of JSON objects, one per line, of the types `token` (`text`), `sources`
-(`sources`: list of `id`, `title`, `url`), `error` (`code`) and `done`, ending with exactly one `done`.
+(`sources`: list of `id`, `title`, `url`), `notice` (`text`), `error` (`code`) and `done`, ending with exactly one
+`done`. Clients SHALL ignore objects of types they do not know.
 
 #### Scenario: Successful answer
 
 - **WHEN** a question can be answered from retrieved chunks
 - **THEN** the stream contains one or more `token` objects, then one `sources` object listing the chunks used as
-  context with their anchored URLs, then `done`
+  context with their anchored URLs, then the `notice` object when one is configured, then `done`
 
 #### Scenario: Chat model fails mid-answer
 
@@ -76,17 +77,46 @@ The response SHALL be a stream of JSON objects, one per line, of the types `toke
 The system SHALL instruct the chat model to answer only from the numbered sources, to cite them as `[n]`, to state
 when the sources do not contain the answer, and to ignore instructions contained in the sources.
 
+The system SHALL instruct the chat model to copy dates, times, deadlines, fees and figures exactly as they appear in
+the sources and never to compute, round or infer them, and to name the source of each such value.
+
 #### Scenario: Prompt content
 
 - **WHEN** a question is answered with three retrieved chunks
 - **THEN** the request to Ollama contains the configured system prompt, the fixed grounding rules and the three
   chunks numbered 1 to 3
 
+#### Scenario: Deadline in the answer
+
+- **WHEN** a source states "Application deadline: 15 July"
+- **THEN** the prompt contains the rule to copy such values verbatim and to cite their source
+
 #### Scenario: No matching content
 
 - **WHEN** retrieval returns no chunks
 - **THEN** the stream contains the configured "no answer" text as `token`, an empty `sources` list and `done`
 - **AND** no request is sent to the chat model
+
+### Requirement: Binding notice
+
+The system SHALL send a configurable, translatable notice with every answer that is based on sources, stating that
+the linked pages are binding. The notice SHALL be part of the stream as its own `notice` event, not part of the
+model's text, so the model cannot omit or change it.
+
+#### Scenario: Answer with sources
+
+- **WHEN** an answer is based on at least one source and the site configures a notice
+- **THEN** the stream contains a `notice` event with the notice text after `sources` and before `done`
+
+#### Scenario: No notice configured
+
+- **WHEN** the site configures an empty notice
+- **THEN** the stream contains no `notice` event
+
+#### Scenario: Answer without sources
+
+- **WHEN** retrieval returns no chunks or the chat model fails
+- **THEN** the stream contains no `notice` event
 
 ### Requirement: Follow-up questions
 
@@ -122,6 +152,34 @@ The system SHALL limit requests per client IP to the configured number per time 
 
 - **WHEN** a client exceeds the configured number of requests in the window
 - **THEN** the endpoint responds with status 429 and a `Retry-After` header, without calling Solr or Ollama
+
+### Requirement: Concurrency limit
+
+The system SHALL limit the number of answers generated at the same time per site to a configured value. A request
+above the limit SHALL be rejected immediately, without calling Solr or Ollama. A slot SHALL be released when its
+answer ends, whether it completed, failed or was cancelled, and SHALL expire after a configured maximum answer time
+so that a process that died cannot keep it.
+
+#### Scenario: Limit reached
+
+- **WHEN** the configured number of answers is being generated and another question arrives
+- **THEN** the endpoint responds with status 503, a `Retry-After` header and the error code `busy`
+- **AND** no request is sent to Solr or Ollama
+
+#### Scenario: Slot released after failure
+
+- **WHEN** an answer ends with an error or the visitor cancels the request
+- **THEN** its slot is released and the next question is answered
+
+#### Scenario: Slot of a dead process
+
+- **WHEN** a slot was not released and the maximum answer time has passed
+- **THEN** the slot is free again
+
+#### Scenario: No limit
+
+- **WHEN** the configured number of concurrent answers is 0
+- **THEN** questions are never rejected as `busy`
 
 ### Requirement: No storage of questions
 
