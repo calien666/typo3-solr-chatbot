@@ -1,0 +1,261 @@
+import { ChatbotClient, ChatSource, DoneDetail, ErrorDetail, TokenDetail } from './ChatbotClient.js';
+import { WidgetLabels } from './WidgetLabels.js';
+import { widgetStyles } from './WidgetStyles.js';
+
+/**
+ * The default chat widget: `<solr-chatbot endpoint="/_chatbot/ask"></solr-chatbot>`.
+ *
+ * Attributes: `endpoint` (required), `history-turns`, `maximum-length` and the `label-*` texts of WidgetLabels.
+ * Sites restyle it with the `--solr-chatbot-*` custom properties and the parts `launcher`, `panel`, `header`,
+ * `title`, `clear`, `close`, `messages`, `message`, `question`, `answer`, `sources`, `source`, `form`, `input`,
+ * `send` and `stop`.
+ */
+export class SolrChatbotElement extends HTMLElement {
+  private client: ChatbotClient | null = null;
+  private labels: WidgetLabels | null = null;
+  private answer: HTMLElement | null = null;
+  private question = '';
+  private readonly root: ShadowRoot;
+
+  constructor() {
+    super();
+    this.root = this.attachShadow({ mode: 'open' });
+  }
+
+  connectedCallback(): void {
+    if (this.client !== null) {
+      return;
+    }
+    this.labels = new WidgetLabels(this);
+    this.client = new ChatbotClient({
+      endpoint: this.getAttribute('endpoint') ?? '_chatbot/ask',
+      maximumHistoryTurns: this.numberAttribute('history-turns', 6),
+    });
+    this.render();
+    this.listen(this.client);
+    for (const entry of this.client.conversation) {
+      this.addMessage(entry.role === 'user' ? 'question' : 'answer', entry.content, entry.sources);
+    }
+  }
+
+  disconnectedCallback(): void {
+    this.client?.cancel();
+  }
+
+  private get panel(): HTMLElement {
+    return this.byPart('panel');
+  }
+
+  private get launcher(): HTMLButtonElement {
+    return this.byPart('launcher') as HTMLButtonElement;
+  }
+
+  private get input(): HTMLTextAreaElement {
+    return this.byPart('input') as HTMLTextAreaElement;
+  }
+
+  private render(): void {
+    const labels = this.labels!;
+    const style = document.createElement('style');
+    style.textContent = widgetStyles;
+    const panel = this.element('section', 'panel', { role: 'dialog', 'aria-labelledby': 'title', id: 'panel', hidden: '' });
+    const header = this.element('div', 'header');
+    header.append(
+      this.element('h2', 'title', { id: 'title' }, labels.get('title')),
+      this.element('button', 'clear', { type: 'button' }, labels.get('clear')),
+      this.element('button', 'close', { type: 'button' }, labels.get('close')),
+    );
+    const form = this.element('form', 'form');
+    const maximumLength = this.numberAttribute('maximum-length', 0);
+    form.append(
+      this.element('label', 'label', { for: 'input' }, labels.get('input')),
+      this.element('textarea', 'input', { id: 'input', rows: '2', ...(maximumLength > 0 ? { maxlength: String(maximumLength) } : {}) }),
+      this.element('button', 'send', { type: 'submit', class: 'primary' }, labels.get('send')),
+      this.element('button', 'stop', { type: 'button', hidden: '' }, labels.get('stop')),
+    );
+    panel.append(header, this.element('ol', 'messages'), form);
+    const live = this.element('div', 'live', { 'aria-live': 'polite', class: 'visually-hidden' });
+    const launcher = this.element('button', 'launcher', { type: 'button', 'aria-expanded': 'false', 'aria-controls': 'panel', class: 'primary' }, labels.get('open'));
+    this.root.append(style, panel, launcher, live);
+
+    launcher.addEventListener('click', () => this.toggle());
+    this.byPart('close').addEventListener('click', () => this.close(true));
+    this.byPart('clear').addEventListener('click', () => this.clear());
+    this.byPart('stop').addEventListener('click', () => this.stop());
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      this.send();
+    });
+    this.input.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+        event.preventDefault();
+        this.send();
+      }
+    });
+    panel.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        this.close(true);
+      }
+    });
+    this.addEventListener('focusout', (event) => {
+      const target = event.relatedTarget as Node | null;
+      if (target !== null && !this.contains(target) && target !== this) {
+        this.close(false);
+      }
+    });
+  }
+
+  private listen(client: ChatbotClient): void {
+    client.addEventListener('token', (event) => {
+      const text = this.answer?.querySelector('p');
+      if (text) {
+        text.textContent += (event as CustomEvent<TokenDetail>).detail.text;
+      }
+    });
+    client.addEventListener('done', (event) => {
+      const detail = (event as CustomEvent<DoneDetail>).detail;
+      this.finish();
+      this.addMessage('answer', detail.answer, detail.sources);
+      this.announce(detail.answer);
+    });
+    client.addEventListener('error', (event) => {
+      const detail = (event as CustomEvent<ErrorDetail>).detail;
+      const message = this.labels!.error(detail.code, detail.retryAfter);
+      this.finish();
+      this.addMessage('error', message, []);
+      this.restoreQuestion();
+      this.announce(message);
+    });
+  }
+
+  private toggle(): void {
+    if (this.panel.hidden) {
+      this.panel.hidden = false;
+      this.launcher.setAttribute('aria-expanded', 'true');
+      this.input.focus();
+      return;
+    }
+    this.close(true);
+  }
+
+  private close(returnFocus: boolean): void {
+    if (this.panel.hidden) {
+      return;
+    }
+    this.panel.hidden = true;
+    this.launcher.setAttribute('aria-expanded', 'false');
+    if (returnFocus) {
+      this.launcher.focus();
+    }
+  }
+
+  private send(): void {
+    const question = this.input.value.trim();
+    if (question === '' || this.client === null) {
+      return;
+    }
+    this.question = question;
+    this.input.value = '';
+    this.addMessage('question', question, []);
+    this.answer = this.addMessage('answer', '', []);
+    this.answer.setAttribute('aria-busy', 'true');
+    this.byPart('stop').hidden = false;
+    this.announce(this.labels!.get('answering'));
+    void this.client.ask(question);
+  }
+
+  private stop(): void {
+    this.client?.cancel();
+    this.finish();
+    this.restoreQuestion();
+    this.announce(this.labels!.get('stopped'));
+    this.input.focus();
+  }
+
+  private clear(): void {
+    this.client?.clear();
+    this.finish();
+    this.byPart('messages').replaceChildren();
+    this.input.focus();
+  }
+
+  /** Removes the answer being written; a complete answer is added as a message of its own */
+  private finish(): void {
+    this.answer?.remove();
+    this.answer = null;
+    this.byPart('stop').hidden = true;
+  }
+
+  private restoreQuestion(): void {
+    if (this.input.value === '') {
+      this.input.value = this.question;
+    }
+  }
+
+  private addMessage(kind: 'question' | 'answer' | 'error', text: string, sources: ChatSource[]): HTMLElement {
+    const message = this.element('li', kind === 'error' ? 'message answer' : `message ${kind}`, { class: `message ${kind}` });
+    message.append(this.element('p', 'text', {}, text));
+    const links = sources.map((source) => this.sourceItem(source));
+    if (links.length > 0) {
+      const list = this.element('ul', 'source-list');
+      list.append(...links);
+      const box = this.element('div', 'sources');
+      box.append(this.element('p', 'sources-title', {}, this.labels!.get('sources')), list);
+      message.append(box);
+    }
+    this.byPart('messages').append(message);
+    message.scrollIntoView?.({ block: 'nearest' });
+    return message;
+  }
+
+  private sourceItem(source: ChatSource): HTMLElement {
+    const item = document.createElement('li');
+    const url = SolrChatbotElement.safeUrl(source.url);
+    item.append(url === null ? document.createTextNode(source.title) : this.element('a', 'source', { href: url }, source.title));
+    return item;
+  }
+
+  private announce(text: string): void {
+    this.byPart('live').textContent = text;
+  }
+
+  private element(tag: string, part: string, attributes: Record<string, string> = {}, text = ''): HTMLElement {
+    const element = document.createElement(tag);
+    element.setAttribute('part', part);
+    if (!('class' in attributes)) {
+      element.className = part.split(' ')[0];
+    }
+    for (const [name, value] of Object.entries(attributes)) {
+      element.setAttribute(name, value);
+    }
+    element.dataset.part = part.split(' ')[0];
+    if (text !== '') {
+      element.textContent = text;
+    }
+    return element;
+  }
+
+  private byPart(name: string): HTMLElement {
+    return this.root.querySelector(`[data-part="${name}"]`) as HTMLElement;
+  }
+
+  private numberAttribute(name: string, fallback: number): number {
+    const value = Number.parseInt(this.getAttribute(name) ?? '', 10);
+    return Number.isNaN(value) ? fallback : value;
+  }
+
+  /** Only web links are rendered as links, so a source can never run script */
+  private static safeUrl(url: string): string | null {
+    try {
+      const parsed = new URL(url, document.baseURI);
+      return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.href : null;
+    } catch {
+      return null;
+    }
+  }
+}
+
+if (!customElements.get('solr-chatbot')) {
+  customElements.define('solr-chatbot', SolrChatbotElement);
+}

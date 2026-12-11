@@ -211,6 +211,11 @@
                 <source>Concurrent answers</source>
             </segment>
         </unit>
+        <unit id="categories.solrChatbot.frontend">
+            <segment>
+                <source>Frontend</source>
+            </segment>
+        </unit>
         <unit id="settings.solrChatbot.chat.model">
             <segment>
                 <source>Chat model</source>
@@ -319,6 +324,16 @@
         <unit id="settings.description.solrChatbot.concurrency.maximumAnswerTime">
             <segment>
                 <source>Seconds after which the place of an answer is free again even if its request never finished, for example because the PHP process died.</source>
+            </segment>
+        </unit>
+        <unit id="settings.solrChatbot.frontend.loadMode">
+            <segment>
+                <source>JavaScript on the pages</source>
+            </segment>
+        </unit>
+        <unit id="settings.description.solrChatbot.frontend.loadMode">
+            <segment>
+                <source>Chat widget: the default chat window on every page. Client module only: the JavaScript client for a chat interface of your own. Nothing: no JavaScript of the chatbot.</source>
             </segment>
         </unit>
     </file>

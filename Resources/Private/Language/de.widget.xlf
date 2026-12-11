@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:2.0" version="2.0" srcLang="en" trgLang="de">
+    <file id="solr_chatbot-widget">
+        <unit id="widget.title">
+            <segment>
+                <source>Questions about this website</source>
+                <target>Fragen zu dieser Website</target>
+            </segment>
+        </unit>
+        <unit id="widget.open">
+            <segment>
+                <source>Ask a question</source>
+                <target>Frage stellen</target>
+            </segment>
+        </unit>
+        <unit id="widget.close">
+            <segment>
+                <source>Close</source>
+                <target>Schließen</target>
+            </segment>
+        </unit>
+        <unit id="widget.input">
+            <segment>
+                <source>Your question</source>
+                <target>Ihre Frage</target>
+            </segment>
+        </unit>
+        <unit id="widget.send">
+            <segment>
+                <source>Send</source>
+                <target>Senden</target>
+            </segment>
+        </unit>
+        <unit id="widget.stop">
+            <segment>
+                <source>Stop</source>
+                <target>Anhalten</target>
+            </segment>
+        </unit>
+        <unit id="widget.clear">
+            <segment>
+                <source>New conversation</source>
+                <target>Neues Gespräch</target>
+            </segment>
+        </unit>
+        <unit id="widget.sources">
+            <segment>
+                <source>Sources</source>
+                <target>Quellen</target>
+            </segment>
+        </unit>
+        <unit id="widget.answering">
+            <segment>
+                <source>The answer is being written.</source>
+                <target>Die Antwort wird geschrieben.</target>
+            </segment>
+        </unit>
+        <unit id="widget.stopped">
+            <segment>
+                <source>The answer was stopped.</source>
+                <target>Die Antwort wurde angehalten.</target>
+            </segment>
+        </unit>
+        <unit id="widget.error">
+            <segment>
+                <source>The question could not be answered. Please try again later.</source>
+                <target>Die Frage konnte nicht beantwortet werden. Bitte versuchen Sie es später noch einmal.</target>
+            </segment>
+        </unit>
+        <unit id="widget.rateLimited">
+            <segment>
+                <source>Too many questions. Please try again in %s seconds.</source>
+                <target>Zu viele Fragen. Bitte versuchen Sie es in %s Sekunden noch einmal.</target>
+            </segment>
+        </unit>
+    </file>
+</xliff>
