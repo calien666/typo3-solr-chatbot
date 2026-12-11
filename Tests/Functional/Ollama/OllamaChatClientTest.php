@@ -84,6 +84,29 @@ final class OllamaChatClientTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
+    public function completeSendsTheJsonSchemaAsFormat(): void
+    {
+        $this->stubChat(200, (string)json_encode([
+            'message' => [
+                'role' => 'assistant',
+                'content' => '{"question":"How much?","route":"content"}',
+            ],
+            'done' => true,
+        ]));
+        $schema = [
+            'type' => 'object',
+            'required' => [
+                'question',
+            ],
+        ];
+
+        $answer = $this->get(OllamaChatClient::class)->complete($this->ollama(), $this->chat(), $this->messages(), $schema);
+
+        $this->assertSame('{"question":"How much?","route":"content"}', $answer);
+        $this->assertSame($schema, json_decode($this->findRequests('POST', '/ollama/api/chat')[0]['body'], true)['format']);
+    }
+
+    #[Test]
     public function streamEndingWithoutDoneFailsAfterTheTokensReceived(): void
     {
         $this->stubChat(200, self::lines([

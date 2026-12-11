@@ -23,7 +23,8 @@ interface ChatClientInterface
 
     /**
      * @param list<ChatMessage> $messages
+     * @param array<string, mixed> $format JSON schema the answer must match; empty for free text
      * @throws ChatModelFailedException
      */
-    public function complete(ChatbotConfiguration $server, ChatConfiguration $chat, array $messages): string;
+    public function complete(ChatbotConfiguration $server, ChatConfiguration $chat, array $messages, array $format = []): string;
 }

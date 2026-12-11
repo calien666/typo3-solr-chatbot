@@ -19,9 +19,9 @@
 
 ## 4. Chat service and endpoint
 
-- [ ] 4.1 Functional tests for `ChatService`: grounded answer, no-context short circuit, follow-up resolution,
+- [x] 4.1 Functional tests for `ChatService`: grounded answer, no-context short circuit, follow-up resolution,
       visitor isolation, no storage
-- [ ] 4.2 Implement `ChatService`
+- [x] 4.2 Implement `ChatService`
 - [ ] 4.3 Functional tests for `ChatbotMiddleware`: routing per site and language, disabled site, method, input
       validation, rate limit
 - [ ] 4.4 Implement `ChatbotMiddleware` and its registration

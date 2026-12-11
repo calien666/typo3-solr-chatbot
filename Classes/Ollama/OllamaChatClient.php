@@ -54,31 +54,36 @@ final readonly class OllamaChatClient implements ChatClientInterface
         throw new ChatModelFailedException(sprintf('The answer of chat model %s ended before it was done.', $chat->model), 1796944695);
     }
 
-    public function complete(ChatbotConfiguration $server, ChatConfiguration $chat, array $messages): string
+    public function complete(ChatbotConfiguration $server, ChatConfiguration $chat, array $messages, array $format = []): string
     {
-        $response = $this->send($server, $chat, $messages, false);
+        $response = $this->send($server, $chat, $messages, false, $format);
         return trim($this->content($this->decodeLine((string)$response->getBody(), $chat)));
     }
 
     /**
      * @param list<ChatMessage> $messages
+     * @param array<string, mixed> $format
      */
-    private function send(ChatbotConfiguration $server, ChatConfiguration $chat, array $messages, bool $stream): ResponseInterface
+    private function send(ChatbotConfiguration $server, ChatConfiguration $chat, array $messages, bool $stream, array $format = []): ResponseInterface
     {
+        $body = [
+            'model' => $chat->model,
+            'messages' => array_map(static fn(ChatMessage $message): array => [
+                'role' => $message->role,
+                'content' => $message->content,
+            ], $messages),
+            'stream' => $stream,
+            'think' => false,
+        ];
+        if ($format !== []) {
+            $body['format'] = $format;
+        }
         try {
             $response = $this->requestFactory->request(rtrim($server->ollamaUrl, '/') . '/api/chat', 'POST', [
                 'http_errors' => false,
                 'stream' => $stream,
                 'timeout' => $chat->timeout,
-                'json' => [
-                    'model' => $chat->model,
-                    'messages' => array_map(static fn(ChatMessage $message): array => [
-                        'role' => $message->role,
-                        'content' => $message->content,
-                    ], $messages),
-                    'stream' => $stream,
-                    'think' => false,
-                ],
+                'json' => $body,
             ]);
         } catch (ClientExceptionInterface $exception) {
             throw new ChatModelFailedException(sprintf('Ollama did not answer for chat model %s: %s', $chat->model, $exception->getMessage()), 1796944693, $exception);

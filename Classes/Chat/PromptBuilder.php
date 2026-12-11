@@ -22,8 +22,8 @@ final class PromptBuilder
 
     private const STANDALONE_RULES = <<<'RULES'
         Rewrite the follow-up question of the visitor into a standalone question that can be understood without the
-        conversation. Keep its language. Reply with the standalone question only, without an answer and without any
-        explanation.
+        conversation. Keep its language. Do not answer it. Reply with JSON only, in the form
+        {"question": "<the standalone question>", "route": "content"}.
         RULES;
 
     /**
