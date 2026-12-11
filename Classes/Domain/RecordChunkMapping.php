@@ -16,6 +16,7 @@ final readonly class RecordChunkMapping
      * @param list<string> $fields Record columns to read, the first one is the heading
      * @param string $contentElementRelation Column relating the record to its content elements, empty for none
      * @param list<string> $metadata Fields of the record document every chunk copies
+     * @param string $dateField Record column holding the date of the content, empty for none
      */
     public function __construct(
         public string $source,
@@ -23,5 +24,6 @@ final readonly class RecordChunkMapping
         public array $fields = [],
         public string $contentElementRelation = '',
         public array $metadata = [],
+        public string $dateField = '',
     ) {}
 }

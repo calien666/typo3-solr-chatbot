@@ -91,6 +91,26 @@ settings:
     default: 20
     type: int
     category: solrChatbot.retrieval
+  solrChatbot.retrieval.queryFields:
+    default: 'title^2 content'
+    type: string
+    category: solrChatbot.retrieval
+  solrChatbot.retrieval.minimumMatch:
+    default: '2<-1 5<75%'
+    type: string
+    category: solrChatbot.retrieval
+  solrChatbot.retrieval.typeBoosts:
+    default: []
+    type: stringlist
+    category: solrChatbot.retrieval
+  solrChatbot.retrieval.recencyWeight:
+    default: 0.3
+    type: number
+    category: solrChatbot.retrieval
+  solrChatbot.retrieval.recencyHalfLife:
+    default: 365
+    type: int
+    category: solrChatbot.retrieval
   solrChatbot.chat.model:
     default: 'qwen3:4b-instruct-2507-q4_K_M'
     type: string
@@ -118,6 +138,18 @@ settings:
   solrChatbot.chat.timeout:
     default: 60
     type: int
+    category: solrChatbot.chat
+  solrChatbot.chat.temperature:
+    default: ''
+    type: string
+    category: solrChatbot.chat
+  solrChatbot.chat.contextLength:
+    default: 0
+    type: int
+    category: solrChatbot.chat
+  solrChatbot.chat.timezone:
+    default: ''
+    type: string
     category: solrChatbot.chat
   solrChatbot.rateLimit.requests:
     default: 10

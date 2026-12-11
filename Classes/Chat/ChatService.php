@@ -13,6 +13,7 @@ use Calien\SolrChatbot\Exception\RetrievalFailedException;
 use Calien\SolrChatbot\Retrieval\RetrievalService;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
+use TYPO3\CMS\Core\Context\Context;
 
 /**
  * Answers a visitor's question from the chunks of the site, as NDJSON lines ready to be streamed: a `status` event
@@ -31,6 +32,7 @@ final readonly class ChatService
         private CitationParser $citationParser,
         private QuestionAnalysisParser $analysisParser,
         private StreamEventEncoder $encoder,
+        private Context $context,
         private LoggerInterface $logger,
     ) {}
 
@@ -70,8 +72,8 @@ final readonly class ChatService
             $request->question,
             $chunks,
             $request->history,
-            $settings->chat->systemPrompt,
-            $settings->chat->noAnswerText,
+            $settings->chat,
+            $this->today($settings->chat->timezone),
         );
         yield $this->encoder->status('writing');
         $answer = '';
@@ -112,6 +114,16 @@ final readonly class ChatService
             $sources[] = new Source($number, $this->promptBuilder->title($scored), $scored->chunk->url);
         }
         return $sources;
+    }
+
+    /**
+     * The date of the context, in the time zone of the site or the PHP default time zone
+     */
+    private function today(string $timezone): \DateTimeImmutable
+    {
+        $now = $this->context->getPropertyFromAspect('date', 'full');
+        $now = $now instanceof \DateTimeImmutable ? $now : new \DateTimeImmutable();
+        return $now->setTimezone(new \DateTimeZone($timezone !== '' ? $timezone : date_default_timezone_get()));
     }
 
     /**

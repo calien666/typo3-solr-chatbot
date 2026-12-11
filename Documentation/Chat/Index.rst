@@ -139,6 +139,14 @@ Ask from the command line
 The command answers as an anonymous visitor and prints the answer, its sources and the notice. It fails when the
 answer fails.
 
+With `-v` it first lists the retrieved chunks with their rank after fusion, their lexical and vector rank, score,
+date, title and URL. Use it to see why a question gets the sources it gets before you change the settings in
+:ref:`configuration-retrieval-tuning`:
+
+.. code-block:: bash
+
+   vendor/bin/typo3 solr-chatbot:ask -v <site identifier> <language id> "What is new on the website?"
+
 .. _chat-good-to-know:
 
 Good to know

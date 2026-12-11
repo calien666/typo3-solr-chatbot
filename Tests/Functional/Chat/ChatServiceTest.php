@@ -16,6 +16,8 @@ use Calien\SolrChatbot\Domain\SolrCore;
 use Calien\SolrChatbot\Tests\Functional\AbstractFunctionalTestCase;
 use Calien\SolrChatbot\Tests\Functional\WireMockTrait;
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Context\Context;
+use TYPO3\CMS\Core\Context\DateTimeAspect;
 use TYPO3\CMS\Core\Core\Environment;
 
 final class ChatServiceTest extends AbstractFunctionalTestCase
@@ -193,6 +195,28 @@ final class ChatServiceTest extends AbstractFunctionalTestCase
         $this->assertStringContainsString("[1] Contracts - Title a\nContent a", $last);
         $this->assertStringContainsString("[2] Contracts - Title b\nContent b", $last);
         $this->assertStringContainsString("[3] Contracts - Title c\nContent c", $last);
+    }
+
+    #[Test]
+    public function promptStatesTodayAndTheSourceDatesInTheTimeZoneOfTheSite(): void
+    {
+        $this->get(Context::class)->setAspect('date', new DateTimeAspect(new \DateTimeImmutable('2026-12-12T23:30:00Z')));
+        $this->stubSolr([[...$this->doc('a', 'c11'), 'chunkDate_dateS' => '2026-02-28T23:30:00Z'], $this->doc('b', 'c12')]);
+        $this->stubStreamedAnswer(['Yes.']);
+        $settings = $this->settings();
+        $chat = $settings->chat;
+        $settings = new ChatSettings(
+            $settings->server,
+            new ChatConfiguration($chat->model, $chat->systemPrompt, $chat->noAnswerText, 500, 6, 10, 10, 60, '', 4, 120, timezone: 'Europe/Berlin'),
+            $settings->retrieval,
+        );
+
+        iterator_to_array($this->get(ChatService::class)->answer($this->request(self::QUESTION), $settings), false);
+
+        $body = $this->chatRequests()[0];
+        $this->assertStringContainsString('Today is 2026-12-13 (Sunday).', $body['messages'][0]['content']);
+        $this->assertStringContainsString("[1] Contracts - Title a (2026-03-01)\nContent a", $body['messages'][1]['content']);
+        $this->assertStringContainsString("[2] Contracts - Title b\nContent b", $body['messages'][1]['content']);
     }
 
     #[Test]

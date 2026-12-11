@@ -21,6 +21,7 @@ final readonly class ChunkIndexer
     public function __construct(
         private ChunkSizer $sizer,
         private ChunkDocumentFactory $documentFactory,
+        private ChunkDateResolver $dateResolver,
         private StaleChunkRemover $staleChunkRemover,
         private VectorDocumentWriter $writer,
         private EventDispatcherInterface $eventDispatcher,
@@ -42,7 +43,12 @@ final readonly class ChunkIndexer
                     $kept[] = $event->getText();
                 }
             }
-            $documents = $this->documentFactory->create($context->document, $this->sizer->size($kept, $context->chunking), $context->mapping->metadata ?? []);
+            $documents = $this->documentFactory->create(
+                $context->document,
+                $this->sizer->size($kept, $context->chunking),
+                $context->mapping->metadata ?? [],
+                $this->dateResolver->resolve($context),
+            );
             $event = new AfterChunkDocumentsCreatedEvent($documents, $context);
             $this->eventDispatcher->dispatch($event);
             $documents = $event->getDocuments();

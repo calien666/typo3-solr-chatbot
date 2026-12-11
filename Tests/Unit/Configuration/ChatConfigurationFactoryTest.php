@@ -35,6 +35,38 @@ final class ChatConfigurationFactoryTest extends TestCase
     }
 
     #[Test]
+    public function modelOptionsAndTimeZoneAreRead(): void
+    {
+        $settings = SiteSettings::createFromSettingsTree(self::settings(chat: [
+            'temperature' => ' 0.2 ',
+            'contextLength' => 8192,
+            'timezone' => ' Europe/Berlin ',
+        ]));
+
+        $configuration = (new ChatConfigurationFactory())->fromSiteSettings($settings);
+
+        $this->assertSame(0.2, $configuration->temperature);
+        $this->assertSame(8192, $configuration->contextLength);
+        $this->assertSame('Europe/Berlin', $configuration->timezone);
+    }
+
+    #[Test]
+    public function withoutModelOptionsTheModelDefaultsApply(): void
+    {
+        $settings = SiteSettings::createFromSettingsTree(self::settings(chat: [
+            'temperature' => '',
+            'contextLength' => 0,
+            'timezone' => '',
+        ]));
+
+        $configuration = (new ChatConfigurationFactory())->fromSiteSettings($settings);
+
+        $this->assertNull($configuration->temperature);
+        $this->assertSame(0, $configuration->contextLength);
+        $this->assertSame('', $configuration->timezone);
+    }
+
+    #[Test]
     public function zeroConcurrentAnswersIsAccepted(): void
     {
         $settings = SiteSettings::createFromSettingsTree(self::settings(maximumConcurrentAnswers: 0));
@@ -109,9 +141,26 @@ final class ChatConfigurationFactoryTest extends TestCase
             'tree' => self::settings(maximumAnswerTime: 0),
             'expectedCode' => 1796979375,
         ];
+        yield 'temperature that is no number' => [
+            'tree' => self::settings(chat: ['temperature' => 'warm']),
+            'expectedCode' => 1797031679,
+        ];
+        yield 'negative temperature' => [
+            'tree' => self::settings(chat: ['temperature' => '-0.5']),
+            'expectedCode' => 1797031679,
+        ];
+        yield 'negative context length' => [
+            'tree' => self::settings(chat: ['contextLength' => -1]),
+            'expectedCode' => 1797031680,
+        ];
+        yield 'unknown time zone' => [
+            'tree' => self::settings(chat: ['timezone' => 'Europe/Worms']),
+            'expectedCode' => 1797031681,
+        ];
     }
 
     /**
+     * @param array<string, mixed> $chat Further chat settings
      * @return array<string, mixed>
      */
     private static function settings(
@@ -122,6 +171,7 @@ final class ChatConfigurationFactoryTest extends TestCase
         int $rateLimitInterval = 60,
         int $maximumConcurrentAnswers = 4,
         int $maximumAnswerTime = 120,
+        array $chat = [],
     ): array {
         return [
             'solrChatbot' => [
@@ -133,6 +183,7 @@ final class ChatConfigurationFactoryTest extends TestCase
                     'maximumQuestionLength' => $maximumQuestionLength,
                     'maximumHistoryTurns' => $maximumHistoryTurns,
                     'timeout' => $timeout,
+                    ...$chat,
                 ],
                 'rateLimit' => [
                     'requests' => $rateLimit,

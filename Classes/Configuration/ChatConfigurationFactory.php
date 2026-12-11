@@ -34,9 +34,34 @@ final class ChatConfigurationFactory
             noticeText: trim((string)$settings->get('solrChatbot.chat.noticeText', '')),
             maximumConcurrentAnswers: $this->requireInt($settings, 'solrChatbot.concurrency.maximumAnswers'),
             maximumAnswerTime: $this->requireInt($settings, 'solrChatbot.concurrency.maximumAnswerTime'),
+            temperature: $this->temperature(trim((string)$settings->get('solrChatbot.chat.temperature', ''))),
+            contextLength: $settings->has('solrChatbot.chat.contextLength') ? $this->requireInt($settings, 'solrChatbot.chat.contextLength') : 0,
+            timezone: trim((string)$settings->get('solrChatbot.chat.timezone', '')),
         );
         $this->validate($configuration);
+        $this->validateModelOptions($configuration);
         return $configuration;
+    }
+
+    private function temperature(string $value): ?float
+    {
+        if ($value === '') {
+            return null;
+        }
+        if (!is_numeric($value) || (float)$value < 0) {
+            throw new InvalidSiteSettingException(sprintf('The temperature "%s" must be empty or a number of at least 0.', $value), 1797031679);
+        }
+        return (float)$value;
+    }
+
+    private function validateModelOptions(ChatConfiguration $configuration): void
+    {
+        if ($configuration->contextLength < 0) {
+            throw new InvalidSiteSettingException(sprintf('The context length %d must be at least 0.', $configuration->contextLength), 1797031680);
+        }
+        if ($configuration->timezone !== '' && !in_array($configuration->timezone, \DateTimeZone::listIdentifiers(), true)) {
+            throw new InvalidSiteSettingException(sprintf('The time zone "%s" is unknown.', $configuration->timezone), 1797031681);
+        }
     }
 
     private function requireInt(SiteSettings $settings, string $identifier): int

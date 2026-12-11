@@ -38,6 +38,20 @@ return [
                 'enableRichtext' => true,
             ],
         ],
+        'datetime' => [
+            'label' => 'Date',
+            'config' => [
+                'type' => 'datetime',
+            ],
+        ],
+        'start_date' => [
+            'label' => 'Start',
+            'config' => [
+                'type' => 'datetime',
+                'dbType' => 'date',
+                'format' => 'date',
+            ],
+        ],
         'content_elements' => [
             'label' => 'Content elements',
             'config' => [
@@ -49,7 +63,7 @@ return [
     ],
     'types' => [
         '0' => [
-            'showitem' => 'title, teaser, bodytext, content_elements',
+            'showitem' => 'title, teaser, bodytext, datetime, start_date, content_elements',
         ],
     ],
 ];

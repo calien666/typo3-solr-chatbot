@@ -23,8 +23,14 @@ final class RetrievalConfigurationFactory
             minimumScore: (float)$this->require($settings, 'solrChatbot.retrieval.minimumScore'),
             rankConstant: (int)$this->require($settings, 'solrChatbot.retrieval.rankConstant'),
             vectorTopK: (int)$this->require($settings, 'solrChatbot.retrieval.vectorTopK'),
+            queryFields: (string)preg_replace('/\s+/', ' ', trim((string)$settings->get('solrChatbot.retrieval.queryFields', 'title content'))),
+            minimumMatch: trim((string)$settings->get('solrChatbot.retrieval.minimumMatch', '')),
+            typeBoosts: $this->typeBoosts($settings->get('solrChatbot.retrieval.typeBoosts', [])),
+            recencyWeight: (float)$this->number($settings, 'solrChatbot.retrieval.recencyWeight', 0.0),
+            recencyHalfLife: (int)$this->number($settings, 'solrChatbot.retrieval.recencyHalfLife', 365),
         );
         $this->validate($configuration);
+        $this->validateQuery($configuration);
         return $configuration;
     }
 
@@ -35,6 +41,43 @@ final class RetrievalConfigurationFactory
             throw new MissingSiteSettingException(sprintf('Site setting %s is missing or not a number.', $identifier), 1796944133);
         }
         return $value;
+    }
+
+    private function number(SiteSettings $settings, string $identifier, int|float $default): int|float|string
+    {
+        return $settings->has($identifier) ? $this->require($settings, $identifier) : $default;
+    }
+
+    /**
+     * @return array<string, float>
+     */
+    private function typeBoosts(mixed $entries): array
+    {
+        $boosts = [];
+        foreach (is_array($entries) ? $entries : [] as $entry) {
+            $entry = is_scalar($entry) ? (string)$entry : '';
+            if (preg_match('/^\s*([a-zA-Z0-9_]+)\s*:\s*([0-9]+(?:\.[0-9]+)?)\s*$/', $entry, $match) !== 1 || (float)$match[2] <= 0) {
+                throw new InvalidSiteSettingException(sprintf('The type boost "%s" is not of the form <type>:<factor above 0>.', $entry), 1797031675);
+            }
+            $boosts[$match[1]] = (float)$match[2];
+        }
+        return $boosts;
+    }
+
+    private function validateQuery(RetrievalConfiguration $configuration): void
+    {
+        if (preg_match('/^[a-zA-Z0-9_]+(\^[0-9]+(\.[0-9]+)?)?( [a-zA-Z0-9_]+(\^[0-9]+(\.[0-9]+)?)?)*$/', $configuration->queryFields) !== 1) {
+            throw new InvalidSiteSettingException(sprintf('The query fields "%s" are no list of fields with optional ^weight.', $configuration->queryFields), 1797031673);
+        }
+        if (preg_match('/^[0-9<>%\- ]*$/', $configuration->minimumMatch) !== 1) {
+            throw new InvalidSiteSettingException(sprintf('The minimum match "%s" may only contain digits, <, -, %% and spaces.', $configuration->minimumMatch), 1797031674);
+        }
+        if ($configuration->recencyWeight < 0 || $configuration->recencyWeight > 1) {
+            throw new InvalidSiteSettingException(sprintf('The recency weight %f must be between 0 and 1.', $configuration->recencyWeight), 1797031676);
+        }
+        if ($configuration->recencyWeight > 0 && $configuration->recencyHalfLife < 1) {
+            throw new InvalidSiteSettingException(sprintf('The recency half-life %d must be at least 1 day.', $configuration->recencyHalfLife), 1797031678);
+        }
     }
 
     private function validate(RetrievalConfiguration $configuration): void

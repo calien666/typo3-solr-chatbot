@@ -16,7 +16,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
 use TYPO3\CMS\Core\Http\RequestFactory;
 
 /**
- * Chat with a model of Ollama through its native `/api/chat` endpoint, with thinking switched off.
+ * Chat with a model of Ollama through its native `/api/chat` endpoint, with thinking switched off and the model
+ * options of the site.
  */
 #[AsAlias(ChatClientInterface::class)]
 #[Autoconfigure(public: true)]
@@ -78,6 +79,10 @@ final readonly class OllamaChatClient implements ChatClientInterface
         if ($format !== []) {
             $body['format'] = $format;
         }
+        $options = $this->options($chat);
+        if ($options !== []) {
+            $body['options'] = $options;
+        }
         try {
             $response = $this->requestFactory->request(rtrim($server->ollamaUrl, '/') . '/api/chat', 'POST', [
                 'http_errors' => false,
@@ -92,6 +97,21 @@ final readonly class OllamaChatClient implements ChatClientInterface
             throw new ChatModelFailedException(sprintf('Ollama refused chat model %s with HTTP %d.', $chat->model, $response->getStatusCode()), 1796944694);
         }
         return $response;
+    }
+
+    /**
+     * @return array<string, int|float> The configured model options; the defaults of the model apply to the others
+     */
+    private function options(ChatConfiguration $chat): array
+    {
+        $options = [];
+        if ($chat->temperature !== null) {
+            $options['temperature'] = $chat->temperature;
+        }
+        if ($chat->contextLength > 0) {
+            $options['num_ctx'] = $chat->contextLength;
+        }
+        return $options;
     }
 
     /**

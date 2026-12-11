@@ -67,6 +67,37 @@ final class OllamaChatClientTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
+    public function configuredModelOptionsAreSent(): void
+    {
+        $this->stubChat(200, self::lines([['done' => true]]));
+        $chat = new ChatConfiguration('qwen3', '', '', 500, 6, 10, 10, 60, '', 4, 120, temperature: 0.2, contextLength: 8192);
+
+        iterator_to_array($this->get(OllamaChatClient::class)->stream($this->ollama(), $chat, $this->messages()));
+
+        $body = json_decode($this->findRequests('POST', '/ollama/api/chat')[0]['body'], true);
+        $this->assertIsArray($body);
+        $this->assertSame([
+            'temperature' => 0.2,
+            'num_ctx' => 8192,
+        ], $body['options'] ?? null);
+    }
+
+    #[Test]
+    public function completeSendsOnlyTheConfiguredOption(): void
+    {
+        $this->stubChat(200, json_encode(['message' => ['role' => 'assistant', 'content' => 'Answer'], 'done' => true]) . "\n");
+        $chat = new ChatConfiguration('qwen3', '', '', 500, 6, 10, 10, 60, '', 4, 120, temperature: 0.0);
+
+        $this->get(OllamaChatClient::class)->complete($this->ollama(), $chat, $this->messages());
+
+        $body = json_decode($this->findRequests('POST', '/ollama/api/chat')[0]['body'], true);
+        $this->assertIsArray($body);
+        $this->assertEquals([
+            'temperature' => 0,
+        ], $body['options'] ?? null);
+    }
+
+    #[Test]
     public function completeReturnsTheWholeAnswer(): void
     {
         $this->stubChat(200, (string)json_encode([

@@ -196,6 +196,56 @@
                 <source>Chunks the vector query and the lexical query return before fusion. At least the number of chunks.</source>
             </segment>
         </unit>
+        <unit id="settings.solrChatbot.retrieval.queryFields">
+            <segment>
+                <source>Query fields</source>
+            </segment>
+        </unit>
+        <unit id="settings.description.solrChatbot.retrieval.queryFields">
+            <segment>
+                <source>Fields of the lexical query with their weight, as edismax qf, for example title^2 content.</source>
+            </segment>
+        </unit>
+        <unit id="settings.solrChatbot.retrieval.minimumMatch">
+            <segment>
+                <source>Minimum match</source>
+            </segment>
+        </unit>
+        <unit id="settings.description.solrChatbot.retrieval.minimumMatch">
+            <segment>
+                <source>How many words of the question, after the stop words of the core are removed, a chunk must contain to be found lexically, as edismax mm. Empty uses the Solr default.</source>
+            </segment>
+        </unit>
+        <unit id="settings.solrChatbot.retrieval.typeBoosts">
+            <segment>
+                <source>Type boosts</source>
+            </segment>
+        </unit>
+        <unit id="settings.description.solrChatbot.retrieval.typeBoosts">
+            <segment>
+                <source>Score factor per record type, as type:factor, for example tx_news_domain_model_news:1.5. Other types keep 1.</source>
+            </segment>
+        </unit>
+        <unit id="settings.solrChatbot.retrieval.recencyWeight">
+            <segment>
+                <source>Recency weight</source>
+            </segment>
+        </unit>
+        <unit id="settings.description.solrChatbot.retrieval.recencyWeight">
+            <segment>
+                <source>How much newer chunks are preferred, from 0 to 1. 0 switches the recency boost off.</source>
+            </segment>
+        </unit>
+        <unit id="settings.solrChatbot.retrieval.recencyHalfLife">
+            <segment>
+                <source>Recency half-life</source>
+            </segment>
+        </unit>
+        <unit id="settings.description.solrChatbot.retrieval.recencyHalfLife">
+            <segment>
+                <source>Age in days at which the recency boost of a chunk is halved.</source>
+            </segment>
+        </unit>
         <unit id="categories.solrChatbot.chat">
             <segment>
                 <source>Chat</source>
@@ -284,6 +334,36 @@
         <unit id="settings.description.solrChatbot.chat.timeout">
             <segment>
                 <source>Seconds an answer of the chat model may take.</source>
+            </segment>
+        </unit>
+        <unit id="settings.solrChatbot.chat.temperature">
+            <segment>
+                <source>Temperature</source>
+            </segment>
+        </unit>
+        <unit id="settings.description.solrChatbot.chat.temperature">
+            <segment>
+                <source>Temperature of the chat model, for example 0.2. Empty uses the default of the model.</source>
+            </segment>
+        </unit>
+        <unit id="settings.solrChatbot.chat.contextLength">
+            <segment>
+                <source>Context length</source>
+            </segment>
+        </unit>
+        <unit id="settings.description.solrChatbot.chat.contextLength">
+            <segment>
+                <source>Context window of the chat model in tokens (num_ctx). 0 uses the default of the model.</source>
+            </segment>
+        </unit>
+        <unit id="settings.solrChatbot.chat.timezone">
+            <segment>
+                <source>Time zone</source>
+            </segment>
+        </unit>
+        <unit id="settings.description.solrChatbot.chat.timezone">
+            <segment>
+                <source>Time zone of today's date given to the chat model, for example Europe/Berlin. Empty uses the time zone of the server.</source>
             </segment>
         </unit>
         <unit id="settings.solrChatbot.rateLimit.requests">

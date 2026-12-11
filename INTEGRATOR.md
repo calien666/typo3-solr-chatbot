@@ -29,6 +29,11 @@ in the site's `settings.yaml`.
 | `solrChatbot.retrieval.vectorTopK` | int | `20` | Candidates of the lexical and of the vector query; at least `resultCount` |
 | `solrChatbot.retrieval.rankConstant` | int | `60` | k of Reciprocal Rank Fusion, at least 1 |
 | `solrChatbot.retrieval.minimumScore` | number | `0` | Chunks with a lower fused score are dropped; `0` keeps all |
+| `solrChatbot.retrieval.queryFields` | string | `title^2 content` | Fields of the lexical query with their weights (edismax `qf`) |
+| `solrChatbot.retrieval.minimumMatch` | string | `2<-1 5<75%` | Words of the question a chunk must contain (edismax `mm`); empty: Solr default |
+| `solrChatbot.retrieval.typeBoosts` | stringlist | `[]` | Score factor per record type, entries `type:factor`, for example `tx_news_domain_model_news:1.5` |
+| `solrChatbot.retrieval.recencyWeight` | number | `0.3` | How much newer chunks are preferred, 0 to 1; `0` switches the recency boost off |
+| `solrChatbot.retrieval.recencyHalfLife` | int | `365` | Age in days at which the recency boost of a chunk is halved |
 | `solrChatbot.chat.model` | string | `qwen3:4b-instruct-2507-q4_K_M` | Ollama model that writes the answers; it must honour `think: false` |
 | `solrChatbot.chat.systemPrompt` | text | role and tone | Instructions before the fixed grounding rules |
 | `solrChatbot.chat.noAnswerText` | string | empty | Answer when no chunk matches or the sources do not answer the question, in every language; empty: built-in label of the language |
@@ -36,6 +41,9 @@ in the site's `settings.yaml`.
 | `solrChatbot.chat.maximumQuestionLength` | int | `500` | Longest question in characters |
 | `solrChatbot.chat.maximumHistoryTurns` | int | `6` | Question and answer pairs a client may send along |
 | `solrChatbot.chat.timeout` | int | `60` | Seconds one chat model request may take, streamed answer included |
+| `solrChatbot.chat.temperature` | string | empty | Ollama option `temperature`, for example `0.2`; empty: default of the model |
+| `solrChatbot.chat.contextLength` | int | `0` | Ollama option `num_ctx` in tokens; `0`: default of the model |
+| `solrChatbot.chat.timezone` | string | empty | Time zone of today's date in the prompt, for example `Europe/Berlin`; empty: PHP default |
 | `solrChatbot.rateLimit.requests` | int | `10` | Questions per client address and site within the interval |
 | `solrChatbot.rateLimit.interval` | int | `60` | Sliding window of the rate limit in seconds |
 | `solrChatbot.concurrency.maximumAnswers` | int | `4` | Answers of the site written at the same time; further questions get `busy`; `0`: no limit |
@@ -58,6 +66,21 @@ chunk with 1 / (`rankConstant` + rank) per query it appears in; the `resultCount
 to the chat model. A chunk ranked first by one query scores 1 / 61 ≈ 0.016 with the default rank constant, so a
 minimum score above that requires both queries to find a chunk. When the vector query fails, for example because
 Ollama is down, the lexical results are used alone and a warning is logged.
+
+The lexical query searches the question in the `queryFields` with the analyzers of the Solr core, so the stop words
+and synonyms maintained for the core in EXT:solr's backend module apply to the chatbot as they do to the site search.
+Add filler words of questions such as "gibt" there. Of the remaining words, a chunk must contain the share
+`minimumMatch` asks for. The vector query uses the whole question.
+
+Every chunk carries the date of its content: a page its "last updated" date, else its last change of content, a
+record the column its mapping names in `dateField`. With a `recencyWeight` w above 0, a chunk's score is multiplied
+by (1 − w) + w / (1 + age / `recencyHalfLife`), its age being the distance to today in days in either direction, so
+upcoming events count as recent; a chunk without a date gets 1 − w. The `typeBoosts` multiply the score of their
+types. Both boosts apply in the lexical query, as edismax `boost` function, and to the fused score. The chat model
+sees today's date and the date of every source. Reindex the site after an update so the chunks get their dates.
+
+To see what a question retrieves, run the `ask` command with `-v`: it lists the chunks with their fused, lexical and
+vector ranks, score, date, title and URL before the answer.
 
 ## Solr and Ollama setup
 
@@ -182,6 +205,7 @@ plugin.tx_solr.index.queue.news.chatbot {
     fields = title, teaser, bodytext
     contentElementRelation = content_elements
     metadata = datetime, category_stringM
+    dateField = datetime
 }
 ```
 
@@ -190,6 +214,8 @@ plugin.tx_solr.index.queue.news.chatbot {
 - `contentElementRelation`: optional field relating the record to content elements (`content_elements` of EXT:news);
   they are read like content element records and get chunks of their own.
 - `metadata`: optional Solr fields of the record document that every chunk copies, such as a date or categories.
+- `dateField`: optional column of the record with the date of its content, a Unix timestamp or a `date`/`datetime`
+  column: `datetime` for EXT:news, the start date for events. Without it, the chunks of the record have no date.
 
 Without a `chatbot` block a record gets no chunks. Record chunks link to the record document's URL, the detail page;
 chunks of related content elements add `#c<uid>`. They copy type, uid, site, language and access of the record
@@ -505,4 +531,4 @@ stream are skipped, so a client keeps working when the endpoint gains new events
 | Command | Purpose | Delivered by |
 | :--- | :--- | :--- |
 | `solr-chatbot:model:upload <site>` | Upload the embedding model to the Solr cores of a site | `add-embedding-model-setup` |
-| `solr-chatbot:ask <site> <language id> <question>` | Answer a question as an anonymous visitor, with sources | `add-chat-endpoint` |
+| `solr-chatbot:ask <site> <language id> <question>` | Answer a question as an anonymous visitor, with sources; with `-v` the retrieved chunks first | `add-chat-endpoint`, `tune-retrieval` |

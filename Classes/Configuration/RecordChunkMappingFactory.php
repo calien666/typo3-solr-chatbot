@@ -40,12 +40,17 @@ final class RecordChunkMappingFactory
         if ($source === '') {
             throw new InvalidRecordChunkMappingException(sprintf('plugin.tx_solr.index.queue.%s.chatbot.source is missing.', $name), 1796951720);
         }
+        $dateField = trim((string)($chatbot['dateField'] ?? ''));
+        if ($dateField !== '' && preg_match('/^[a-zA-Z0-9_]+$/', $dateField) !== 1) {
+            throw new InvalidRecordChunkMappingException(sprintf('plugin.tx_solr.index.queue.%s.chatbot.dateField "%s" is no column name.', $name, $dateField), 1797031641);
+        }
         return new RecordChunkMapping(
             source: $source,
             table: trim((string)($configuration['type'] ?? '')) ?: $name,
             fields: $this->list($chatbot['fields'] ?? ''),
             contentElementRelation: trim((string)($chatbot['contentElementRelation'] ?? '')),
             metadata: $this->list($chatbot['metadata'] ?? ''),
+            dateField: $dateField,
         );
     }
 

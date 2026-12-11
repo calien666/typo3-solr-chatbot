@@ -12,21 +12,34 @@ use Calien\SolrChatbot\Exception\RetrievalFailedException;
 use Psr\Http\Client\ClientExceptionInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
+use TYPO3\CMS\Core\Context\Context;
 use TYPO3\CMS\Core\Http\RequestFactory;
 
 /**
  * Finds the chunks that best answer a visitor's question: a lexical and a vector query, both restricted to the chunks
- * of the scope's site that the visitor may see, fused with Reciprocal Rank Fusion. Without vectors, for example while
- * Ollama is down, the lexical results are returned alone.
+ * of the scope's site that the visitor may see, fused with Reciprocal Rank Fusion and boosted by the type and age of
+ * the chunks. Without vectors, for example while Ollama is down, the lexical results are returned alone.
  */
 #[Autoconfigure(public: true)]
 final readonly class RetrievalService
 {
-    private const FIELDS = 'id,uid,chunkAnchor_stringS,title,pageTitle_stringS,url,content';
+    /**
+     * Key of the lexical rank in ScoredChunk::$ranks
+     */
+    public const LEXICAL = 0;
+
+    /**
+     * Key of the vector rank in ScoredChunk::$ranks
+     */
+    public const VECTOR = 1;
+
+    private const FIELDS = 'id,uid,chunkAnchor_stringS,title,pageTitle_stringS,url,content,type,chunkDate_dateS';
 
     public function __construct(
         private RequestFactory $requestFactory,
+        private LexicalQueryBuilder $lexicalQueryBuilder,
         private ReciprocalRankFusion $fusion,
+        private Context $context,
         private LoggerInterface $logger,
     ) {}
 
@@ -36,14 +49,12 @@ final readonly class RetrievalService
      */
     public function retrieve(string $question, RetrievalScope $scope, RetrievalConfiguration $configuration): array
     {
-        $lexical = $this->select($scope, "{!edismax qf='title content' v=\$question}", $question, $configuration->vectorTopK);
+        $lexical = $this->select($scope, $this->lexicalQueryBuilder->parameters($question, $configuration), $configuration->vectorTopK);
         try {
-            $vector = $this->select(
-                $scope,
-                sprintf('{!knn_text_to_vector model=language-models f=vector topK=%d v=$question}', $configuration->vectorTopK),
-                $question,
-                $configuration->vectorTopK
-            );
+            $vector = $this->select($scope, [
+                ['q', sprintf('{!knn_text_to_vector model=language-models f=vector topK=%d v=$question}', $configuration->vectorTopK)],
+                ['question', $question],
+            ], $configuration->vectorTopK);
         } catch (RetrievalFailedException $exception) {
             $this->logger->warning('The vector query of Solr core {core} failed, only lexical results are used: {message}', [
                 'core' => $scope->core->name,
@@ -51,18 +62,22 @@ final readonly class RetrievalService
             ]);
             $vector = [];
         }
-        return $this->fusion->fuse([$lexical, $vector], $configuration);
+        $now = $this->context->getPropertyFromAspect('date', 'full');
+        return $this->fusion->fuse([
+            self::LEXICAL => $lexical,
+            self::VECTOR => $vector,
+        ], $configuration, $now instanceof \DateTimeImmutable ? $now : null);
     }
 
     /**
+     * @param list<array{string, string}> $query The query parameters, `q` and the parameters it references
      * @return list<RetrievedChunk>
      */
-    private function select(RetrievalScope $scope, string $query, string $question, int $rows): array
+    private function select(RetrievalScope $scope, array $query, int $rows): array
     {
         $parameters = [
             ['defType', 'lucene'],
-            ['q', $query],
-            ['question', $question],
+            ...$query,
             ['fq', 'isChatbotChunk_boolS:true'],
             ['fq', sprintf('siteHash:"%s"', addcslashes($scope->siteHash, '"\\'))],
             ['fq', '{!typo3access}' . implode(',', $scope->userGroups)],
@@ -108,6 +123,17 @@ final readonly class RetrievalService
             pageTitle: (string)($doc['pageTitle_stringS'] ?? ''),
             url: (string)($doc['url'] ?? ''),
             content: (string)($doc['content'] ?? ''),
+            type: (string)($doc['type'] ?? ''),
+            date: $this->date($doc['chunkDate_dateS'] ?? null),
         );
+    }
+
+    private function date(mixed $value): ?\DateTimeImmutable
+    {
+        if (!is_string($value) || $value === '') {
+            return null;
+        }
+        $date = \DateTimeImmutable::createFromFormat('!Y-m-d\\TH:i:s+', $value, new \DateTimeZone('UTC'));
+        return $date === false ? null : $date;
     }
 }
