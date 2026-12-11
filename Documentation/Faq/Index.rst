@@ -50,6 +50,14 @@ Each site writes at most :confval:`solrChatbot-concurrency-maximumAnswers` answe
 the answer that the chatbot is busy, without waiting, and visitors are asked to try again shortly. How many answers
 your server can write at once depends on Ollama and on the PHP workers, see :ref:`chat-peak-load`.
 
+Can we name the chat window in our accessibility statement?
+===========================================================
+
+Yes, with its default colours and texts. The chat window targets WCAG 2.2 level AA, which covers BITV 2.0 and
+EN 301 549, and every change is checked with an axe-core scan and tests for keyboard use, focus, announcements,
+zoom and motion. Colours, fonts and sizes you change are yours to check: text needs a contrast of at least 4.5:1,
+controls 3:1. See :ref:`frontend-accessibility`.
+
 Can visitors see content from protected pages?
 ==============================================
 
