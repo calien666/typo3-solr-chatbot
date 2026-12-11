@@ -199,10 +199,11 @@ The chat model writes the answer from the retrieved chunks, see :ref:`chat`.
 ..  confval:: solrChatbot.chat.model
     :name: solrChatbot-chat-model
     :type: string
-    :default: `qwen3`
+    :default: `qwen3:4b-instruct-2507-q4_K_M`
 
-    Ollama model that writes the answers, as Ollama lists it, for example `qwen3:8b`. The reports module shows
-    whether it is installed.
+    Ollama model that writes the answers, as Ollama lists it. The reports module shows whether it is installed.
+    The chatbot asks for answers without a thinking phase (`think: false`), so the model must honour it: a thinking
+    model that ignores it, such as `qwen3:4b` with Ollama 0.40, writes its reasoning into the answer.
 
 ..  confval:: solrChatbot.chat.systemPrompt
     :name: solrChatbot-chat-systemPrompt

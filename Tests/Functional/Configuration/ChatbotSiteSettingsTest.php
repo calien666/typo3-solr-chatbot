@@ -102,7 +102,7 @@ final class ChatbotSiteSettingsTest extends AbstractFunctionalTestCase
 
         $configuration = $this->get(ChatConfigurationFactory::class)->fromSiteSettings($settings);
 
-        $this->assertSame('qwen3', $configuration->model);
+        $this->assertSame('qwen3:4b-instruct-2507-q4_K_M', $configuration->model);
         $this->assertStringContainsString('website', $configuration->systemPrompt);
         $this->assertSame('', $configuration->noAnswerText);
         $this->assertSame(500, $configuration->maximumQuestionLength);

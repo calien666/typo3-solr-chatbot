@@ -16,6 +16,6 @@
 
 ## 3. Chat model
 
-- [ ] 3.1 Tests, then the default chat model `qwen3:4b-instruct-2507-q4_K_M`
-- [ ] 3.2 `INTEGRATOR.md`, `Documentation/` and the setting label: the default and that the chat model must honour
+- [x] 3.1 Tests, then the default chat model `qwen3:4b-instruct-2507-q4_K_M`
+- [x] 3.2 `INTEGRATOR.md`, `Documentation/` and the setting label: the default and that the chat model must honour
       `think: false`

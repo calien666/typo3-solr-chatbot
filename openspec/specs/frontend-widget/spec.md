@@ -34,7 +34,8 @@ A site setting SHALL decide whether the page loads the widget, only the client, 
 ### Requirement: Safe rendering of answers
 
 The widget SHALL render answers and source titles as text, never as HTML, and render sources as links to their
-URLs.
+URLs. The sources SHALL be an ordered list numbered with the `id` of each source, so a citation `[n]` in the answer
+matches the list item "n.".
 
 #### Scenario: Markup in an answer
 
@@ -45,6 +46,11 @@ URLs.
 
 - **WHEN** an answer arrives with two sources
 - **THEN** the widget lists both titles as links to their anchored URLs
+
+#### Scenario: Numbered sources
+
+- **WHEN** an answer citing only `[2]` arrives with the source of `id` 2
+- **THEN** the widget lists that source as item number 2
 
 ### Requirement: Accessibility
 
@@ -134,3 +140,18 @@ The widget SHALL expose its colours, spacing and fonts as CSS custom properties 
 
 - **WHEN** a site sets `--solr-chatbot-accent` on the element
 - **THEN** the widget uses that colour for its accent elements
+
+### Requirement: Launcher while the panel is open
+
+The widget SHALL hide its launcher while the panel is open and show it again when the panel closes. Closing with
+Escape or the close button SHALL return focus to the launcher.
+
+#### Scenario: Panel opened
+
+- **WHEN** a visitor opens the widget with the launcher
+- **THEN** the launcher is hidden and focus is in the input field
+
+#### Scenario: Panel closed
+
+- **WHEN** a visitor closes the widget with Escape
+- **THEN** the launcher is visible again and has focus
