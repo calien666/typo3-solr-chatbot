@@ -23,7 +23,7 @@ type Received = [string, unknown];
 
 function record(client: ChatbotClient): Received[] {
   const received: Received[] = [];
-  for (const type of ['token', 'sources', 'done', 'error']) {
+  for (const type of ['token', 'sources', 'notice', 'done', 'error']) {
     client.addEventListener(type, (event) => received.push([type, (event as CustomEvent).detail]));
   }
   return received;
@@ -98,7 +98,7 @@ test('a line split across network chunks is emitted once, also inside a multi-by
 test('objects of an unknown type are ignored', async () => {
   server.replyWith(ChatServer.stream(ChatServer.lines([
     { type: 'token', text: 'Yes.' },
-    { type: 'notice', text: 'The linked pages are binding.' },
+    { type: 'progress', text: 'Searching…' },
     { type: 'done' },
   ])));
   const client = new ChatbotClient({ endpoint, storage: new MemoryStorage() });
@@ -107,6 +107,32 @@ test('objects of an unknown type are ignored', async () => {
   await client.ask('Is it so?');
 
   assert.deepEqual(received.map(([type]) => type), ['token', 'done']);
+});
+
+test('the notice of an answer is emitted, carried by done and stored with the answer', async () => {
+  const notice = 'The linked pages are binding.';
+  server.replyWith(ChatServer.stream(ChatServer.lines([
+    { type: 'token', text: 'Three months [1].' },
+    { type: 'sources', sources },
+    { type: 'notice', text: notice },
+    { type: 'done' },
+  ])));
+  const storage = new MemoryStorage();
+  const client = new ChatbotClient({ endpoint, storage });
+  const received = record(client);
+
+  await client.ask('How long is the notice period?');
+
+  assert.deepEqual(received.slice(2), [
+    ['notice', { text: notice }],
+    ['done', { answer: 'Three months [1].', sources, notice }],
+  ]);
+  assert.deepEqual(new ChatbotClient({ endpoint, storage }).conversation[1], {
+    role: 'assistant',
+    content: 'Three months [1].',
+    sources,
+    notice,
+  });
 });
 
 test('a follow-up question carries the first question and its answer as history', async () => {
@@ -178,6 +204,16 @@ test('a rate limited request emits rate_limited with the retry delay', async () 
   await client.ask('How long is the notice period?');
 
   assert.deepEqual(received, [['error', { code: 'rate_limited', status: 429, retryAfter: 30 }]]);
+});
+
+test('a busy endpoint emits busy with the retry delay', async () => {
+  server.replyWith(ChatServer.json(503, { error: 'busy' }, { 'Retry-After': '10' }));
+  const client = new ChatbotClient({ endpoint, storage: new MemoryStorage() });
+  const received = record(client);
+
+  await client.ask('How long is the notice period?');
+
+  assert.deepEqual(received, [['error', { code: 'busy', status: 503, retryAfter: 10 }]]);
 });
 
 test('a rejected request emits the error code of its body', async () => {

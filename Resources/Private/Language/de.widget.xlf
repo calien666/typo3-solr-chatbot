@@ -73,5 +73,11 @@
                 <target>Zu viele Fragen. Bitte versuchen Sie es in %s Sekunden noch einmal.</target>
             </segment>
         </unit>
+        <unit id="widget.busy">
+            <segment>
+                <source>Many questions at the moment, please try again shortly.</source>
+                <target>Gerade gibt es viele Fragen. Bitte versuchen Sie es gleich noch einmal.</target>
+            </segment>
+        </unit>
     </file>
 </xliff>

@@ -26,8 +26,18 @@
 - [x] 5.1 `INTEGRATOR.md`: using the client in a custom UI (plain JavaScript example), loading modes, theming
       variables and parts
 
-## 6. Completion
+## 6. Accessibility, notice and busy endpoint
 
-- [x] 6.1 All lanes of the AGENTS.md definition of green pass, including `acceptance`
-- [ ] 6.2 `openspec validate add-frontend-client --strict` passes
-- [ ] 6.3 Archive with `openspec archive add-frontend-client --yes` and commit the result
+- [x] 6.1 Client tests for the `notice` event and the `busy` error, then the client
+- [x] 6.2 Acceptance tests for the notice below the sources and the `busy` message with the question kept, then the
+      widget and its labels in English and German
+- [ ] 6.3 Acceptance tests for the accessibility scenarios, including an axe-core scan (`@axe-core/playwright` in
+      the acceptance suite only, not in the shipped assets), then what the widget still lacks
+- [ ] 6.4 `INTEGRATOR.md` and `Documentation/`: what the widget guarantees for an accessibility statement, the
+      integrator's responsibility for the contrast of custom colours and for focus styles, the notice
+
+## 7. Completion
+
+- [ ] 7.1 All lanes of the AGENTS.md definition of green pass, including `acceptance`
+- [ ] 7.2 `openspec validate add-frontend-client --strict` passes
+- [ ] 7.3 Archive with `openspec archive add-frontend-client --yes` and commit the result

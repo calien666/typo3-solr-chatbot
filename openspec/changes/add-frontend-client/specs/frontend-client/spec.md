@@ -26,6 +26,17 @@ for every object of the response stream.
 - **WHEN** the endpoint streams three `token` objects, one `sources` object and `done`
 - **THEN** the client emits three `token` events in order, one `sources` event and one `done` event
 
+#### Scenario: Notice
+
+- **WHEN** the endpoint streams a `notice` object before `done`
+- **THEN** the client emits a `notice` event with its text, the `done` event carries the notice, and the stored
+  answer keeps it
+
+#### Scenario: Unknown object type
+
+- **WHEN** the endpoint streams an object of a type the client does not know
+- **THEN** the client ignores it and emits no error
+
 #### Scenario: Stream split across network chunks
 
 - **WHEN** a JSON line of the stream arrives split across two network chunks
@@ -48,13 +59,18 @@ with each question, and allow clearing the conversation.
 
 ### Requirement: Errors and cancellation
 
-The client SHALL emit an `error` event for HTTP errors (including 400, 404, 429 with the `Retry-After` value) and
-stream `error` objects, and SHALL allow cancelling a running request.
+The client SHALL emit an `error` event for HTTP errors (including 400, 404, 429 and 503 with the `Retry-After`
+value) and stream `error` objects, and SHALL allow cancelling a running request.
 
 #### Scenario: Rate limited
 
 - **WHEN** the endpoint answers with status 429 and `Retry-After: 30`
 - **THEN** the client emits an `error` event with the code `rate_limited` and the retry delay 30
+
+#### Scenario: Busy
+
+- **WHEN** the endpoint answers with status 503, `Retry-After: 10` and the error `busy`
+- **THEN** the client emits an `error` event with the code `busy` and the retry delay 10
 
 #### Scenario: Cancel
 

@@ -7,8 +7,8 @@ import { widgetStyles } from './WidgetStyles.js';
  *
  * Attributes: `endpoint` (required), `history-turns`, `maximum-length` and the `label-*` texts of WidgetLabels.
  * Sites restyle it with the `--solr-chatbot-*` custom properties and the parts `launcher`, `panel`, `header`,
- * `title`, `clear`, `close`, `messages`, `message`, `question`, `answer`, `sources`, `source`, `form`, `input`,
- * `send` and `stop`.
+ * `title`, `clear`, `close`, `messages`, `message`, `question`, `answer`, `sources`, `source`, `notice`, `form`,
+ * `input`, `send` and `stop`.
  */
 export class SolrChatbotElement extends HTMLElement {
   private client: ChatbotClient | null = null;
@@ -34,7 +34,7 @@ export class SolrChatbotElement extends HTMLElement {
     this.render();
     this.listen(this.client);
     for (const entry of this.client.conversation) {
-      this.addMessage(entry.role === 'user' ? 'question' : 'answer', entry.content, entry.sources);
+      this.addMessage(entry.role === 'user' ? 'question' : 'answer', entry.content, entry.sources, entry.notice);
     }
   }
 
@@ -116,8 +116,8 @@ export class SolrChatbotElement extends HTMLElement {
     client.addEventListener('done', (event) => {
       const detail = (event as CustomEvent<DoneDetail>).detail;
       this.finish();
-      this.addMessage('answer', detail.answer, detail.sources);
-      this.announce(detail.answer);
+      this.addMessage('answer', detail.answer, detail.sources, detail.notice);
+      this.announce(detail.notice === undefined ? detail.answer : `${detail.answer} ${detail.notice}`);
     });
     client.addEventListener('error', (event) => {
       const detail = (event as CustomEvent<ErrorDetail>).detail;
@@ -193,7 +193,7 @@ export class SolrChatbotElement extends HTMLElement {
     }
   }
 
-  private addMessage(kind: 'question' | 'answer' | 'error', text: string, sources: ChatSource[]): HTMLElement {
+  private addMessage(kind: 'question' | 'answer' | 'error', text: string, sources: ChatSource[], notice = ''): HTMLElement {
     const message = this.element('li', kind === 'error' ? 'message answer' : `message ${kind}`, { class: `message ${kind}` });
     message.append(this.element('p', 'text', {}, text));
     const links = sources.map((source) => this.sourceItem(source));
@@ -203,6 +203,9 @@ export class SolrChatbotElement extends HTMLElement {
       const box = this.element('div', 'sources');
       box.append(this.element('p', 'sources-title', {}, this.labels!.get('sources')), list);
       message.append(box);
+    }
+    if (notice !== '') {
+      message.append(this.element('p', 'notice', {}, notice));
     }
     this.byPart('messages').append(message);
     message.scrollIntoView?.({ block: 'nearest' });

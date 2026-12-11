@@ -121,6 +121,13 @@ page {
             noTrimWrap = | label-rate-limited="|"|
         }
 
+        220 = TEXT
+        220 {
+            data = LLL:EXT:solr_chatbot/Resources/Private/Language/widget.xlf:widget.busy
+            htmlSpecialChars = 1
+            noTrimWrap = | label-busy="|"|
+        }
+
         999 = TEXT
         999.value = ></solr-chatbot>
     }
