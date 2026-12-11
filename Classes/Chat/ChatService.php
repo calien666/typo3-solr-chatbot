@@ -16,8 +16,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
 
 /**
  * Answers a visitor's question from the chunks of the site, as NDJSON lines ready to be streamed: `token` events while
- * the model writes, then `sources`, the configured `notice` when the answer used sources, and `done`. A failure ends
- * the stream with an `error` and `done` event.
+ * the model writes, then `sources` with the sources the answer cites, the configured `notice` when it cites any, and
+ * `done`. A failure ends the stream with an `error` and `done` event.
  * Neither the question nor the answer is stored or logged.
  */
 #[Autoconfigure(public: true)]
@@ -27,6 +27,7 @@ final readonly class ChatService
         private RetrievalService $retrieval,
         private ChatClientInterface $chatClient,
         private PromptBuilder $promptBuilder,
+        private CitationParser $citationParser,
         private QuestionAnalysisParser $analysisParser,
         private StreamEventEncoder $encoder,
         private LoggerInterface $logger,
@@ -63,9 +64,17 @@ final readonly class ChatService
      */
     private function streamAnswer(ChatRequest $request, ChatSettings $settings, array $chunks): \Generator
     {
-        $messages = $this->promptBuilder->answerMessages($request->question, $chunks, $request->history, $settings->chat->systemPrompt);
+        $messages = $this->promptBuilder->answerMessages(
+            $request->question,
+            $chunks,
+            $request->history,
+            $settings->chat->systemPrompt,
+            $settings->chat->noAnswerText,
+        );
+        $answer = '';
         try {
             foreach ($this->chatClient->stream($settings->server, $settings->chat, $messages) as $token) {
+                $answer .= $token;
                 yield $this->encoder->token($token);
             }
         } catch (ChatModelFailedException $exception) {
@@ -77,15 +86,29 @@ final readonly class ChatService
             yield $this->encoder->done();
             return;
         }
-        $sources = [];
-        foreach ($chunks as $index => $scored) {
-            $sources[] = new Source($index + 1, $this->promptBuilder->title($scored), $scored->chunk->url);
-        }
+        $sources = $this->citedSources($answer, $chunks, $settings->chat->noAnswerText);
         yield $this->encoder->sources($sources);
-        if ($settings->chat->noticeText !== '') {
+        if ($sources !== [] && $settings->chat->noticeText !== '') {
             yield $this->encoder->notice($settings->chat->noticeText);
         }
         yield $this->encoder->done();
+    }
+
+    /**
+     * @param list<ScoredChunk> $chunks
+     * @return list<Source> The sources the answer cites, with the numbers of the prompt; none for a refusal
+     */
+    private function citedSources(string $answer, array $chunks, string $noAnswerText): array
+    {
+        if ($this->citationParser->isRefusal($answer, $noAnswerText)) {
+            return [];
+        }
+        $sources = [];
+        foreach ($this->citationParser->citedNumbers($answer, count($chunks)) as $number) {
+            $scored = $chunks[$number - 1];
+            $sources[] = new Source($number, $this->promptBuilder->title($scored), $scored->chunk->url);
+        }
+        return $sources;
     }
 
     /**

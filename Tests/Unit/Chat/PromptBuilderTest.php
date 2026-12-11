@@ -16,7 +16,7 @@ final class PromptBuilderTest extends TestCase
     #[Test]
     public function systemMessageCarriesTheSystemPromptAndTheGroundingRules(): void
     {
-        $messages = (new PromptBuilder())->answerMessages('Question?', [self::chunk(1)], [], 'You help customers.');
+        $messages = (new PromptBuilder())->answerMessages('Question?', [self::chunk(1)], [], 'You help customers.', 'Sorry, nothing found.');
 
         $this->assertSame('system', $messages[0]->role);
         $this->assertStringStartsWith('You help customers.', $messages[0]->content);
@@ -29,7 +29,7 @@ final class PromptBuilderTest extends TestCase
     #[Test]
     public function groundingRulesRequireDatesAndFiguresVerbatimWithTheirSource(): void
     {
-        $messages = (new PromptBuilder())->answerMessages('When is the application deadline?', [self::chunk(1)], [], '');
+        $messages = (new PromptBuilder())->answerMessages('When is the application deadline?', [self::chunk(1)], [], '', 'Sorry, nothing found.');
 
         $this->assertStringContainsString('dates, times, deadlines, fees and figures', $messages[0]->content);
         $this->assertStringContainsString('exactly as they appear in the sources', $messages[0]->content);
@@ -38,9 +38,21 @@ final class PromptBuilderTest extends TestCase
     }
 
     #[Test]
+    public function groundingRulesMakeTheModelReplyWithTheNoAnswerTextWithoutCitations(): void
+    {
+        $messages = (new PromptBuilder())->answerMessages('Which technology are you built on?', [self::chunk(1)], [], '', 'Sorry, nothing found.');
+
+        $this->assertStringContainsString(
+            'reply with exactly this text and nothing else, without any citation: "Sorry, nothing found."',
+            $messages[0]->content
+        );
+        $this->assertStringContainsString('Cite only the sources a statement is based on', $messages[0]->content);
+    }
+
+    #[Test]
     public function lastMessageNumbersTheSourcesAndEndsWithTheQuestion(): void
     {
-        $messages = (new PromptBuilder())->answerMessages('How long is the notice period?', [self::chunk(1), self::chunk(2), self::chunk(3)], [], '');
+        $messages = (new PromptBuilder())->answerMessages('How long is the notice period?', [self::chunk(1), self::chunk(2), self::chunk(3)], [], '', 'Sorry, nothing found.');
 
         $this->assertCount(2, $messages);
         $last = $messages[1];
@@ -55,7 +67,7 @@ final class PromptBuilderTest extends TestCase
     #[Test]
     public function emptySystemPromptLeavesOnlyTheRules(): void
     {
-        $messages = (new PromptBuilder())->answerMessages('Question?', [self::chunk(1)], [], '');
+        $messages = (new PromptBuilder())->answerMessages('Question?', [self::chunk(1)], [], '', 'Sorry, nothing found.');
 
         $this->assertStringStartsWith('Answer only from the numbered sources', $messages[0]->content);
     }
@@ -68,7 +80,7 @@ final class PromptBuilderTest extends TestCase
             new ChatMessage('assistant', 'Three months [1].'),
         ];
 
-        $messages = (new PromptBuilder())->answerMessages('And the fee?', [self::chunk(1)], $history, '');
+        $messages = (new PromptBuilder())->answerMessages('And the fee?', [self::chunk(1)], $history, '', 'Sorry, nothing found.');
 
         $this->assertCount(4, $messages);
         $this->assertEquals($history, [$messages[1], $messages[2]]);

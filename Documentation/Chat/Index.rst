@@ -47,10 +47,11 @@ The response has the content type `application/x-ndjson`: one JSON object per li
     source with the id 1.
 
 `sources`
-    The content elements the answer was written from, with their anchored URLs.
+    The sources the answer cites, with their anchored URLs, in ascending order. `id` is the number of the citation,
+    so `[2]` is the source with the id 2, even when source 1 is not listed. Empty when the answer cites nothing.
 
 `notice`
-    Sent after `sources` when the answer is based on sources: the text of
+    Sent after `sources` when the answer cites sources: the text of
     :confval:`solrChatbot-chat-noticeText`. Show it with the answer.
 
 `error`
@@ -61,7 +62,8 @@ The response has the content type `application/x-ndjson`: one JSON object per li
     Always the last line, exactly once.
 
 When no content matches, the answer is the text of :confval:`solrChatbot-chat-noAnswerText`, with an empty source
-list and no notice. Ignore lines of types you do not know; new types may be added.
+list and no notice. When the content found does not answer the question, the chat model is told to reply with the
+same text, and the answer gets an empty source list and no notice as well. Ignore lines of types you do not know; new types may be added.
 
 Rejected requests
 =================

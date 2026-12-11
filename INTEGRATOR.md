@@ -31,8 +31,8 @@ in the site's `settings.yaml`.
 | `solrChatbot.retrieval.minimumScore` | number | `0` | Chunks with a lower fused score are dropped; `0` keeps all |
 | `solrChatbot.chat.model` | string | `qwen3` | Ollama model that writes the answers |
 | `solrChatbot.chat.systemPrompt` | text | role and tone | Instructions before the fixed grounding rules |
-| `solrChatbot.chat.noAnswerText` | string | empty | Answer when no chunk matches, in every language; empty: built-in label of the language |
-| `solrChatbot.chat.noticeText` | string | `LLL:EXT:solr_chatbot/…/chat.xlf:notice` | Notice sent with every answer based on sources; an `LLL:` reference is translated, empty sends none |
+| `solrChatbot.chat.noAnswerText` | string | empty | Answer when no chunk matches or the sources do not answer the question, in every language; empty: built-in label of the language |
+| `solrChatbot.chat.noticeText` | string | `LLL:EXT:solr_chatbot/…/chat.xlf:notice` | Notice sent with every answer that cites sources; an `LLL:` reference is translated, empty sends none |
 | `solrChatbot.chat.maximumQuestionLength` | int | `500` | Longest question in characters |
 | `solrChatbot.chat.maximumHistoryTurns` | int | `6` | Question and answer pairs a client may send along |
 | `solrChatbot.chat.timeout` | int | `60` | Seconds one chat model request may take, streamed answer included |
@@ -278,12 +278,15 @@ from the URL, the visitor's frontend user groups from the session cookie.
 | `type` | Fields | Meaning |
 | :--- | :--- | :--- |
 | `token` | `text` | A piece of the answer, plain text; `[n]` cites source `n` |
-| `sources` | `sources`: list of `id`, `title`, `url` | Content elements used as context, with anchored URLs |
-| `notice` | `text` | After `sources` of an answer based on sources: the linked pages are binding (`noticeText`) |
+| `sources` | `sources`: list of `id`, `title`, `url` | The sources the answer cites, with anchored URLs; `id` is the `n` of `[n]` |
+| `notice` | `text` | After `sources` of an answer that cites sources: the linked pages are binding (`noticeText`) |
 | `error` | `code`: `retrieval_failed` or `chat_model_failed` | The answer broke off |
 | `done` | | Last line, exactly once |
 
-Without matching content the answer is `noAnswerText` with an empty source list and no notice. A follow-up with
+`sources` lists only what the answer cites, in ascending order and with the numbers of the citations, so `[2]` in
+the text is the source with the `id` 2 even when source 1 is not listed. Without matching content the answer is
+`noAnswerText`; the model is told to reply with the same text when the sources do not answer the question. Both,
+and every answer without citations, get an empty source list and no notice. A follow-up with
 history is first turned into a standalone question by the chat model, which only changes what is searched. Clients
 must ignore objects of types they do not know; new types may be added.
 
