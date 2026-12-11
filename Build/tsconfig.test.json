@@ -1,0 +1,12 @@
+{
+	"extends": "./tsconfig.json",
+	"compilerOptions": {
+		"rootDir": ".",
+		"outDir": "../.Build/tests/javascript",
+		"types": ["node"]
+	},
+	"include": [
+		"Sources/TypeScript/**/*.ts",
+		"tests/javascript/**/*.ts"
+	]
+}

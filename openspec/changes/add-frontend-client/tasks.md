@@ -2,9 +2,9 @@
 
 ## 1. Client
 
-- [ ] 1.1 TypeScript unit tests (run through `runTests.sh`) for the NDJSON parser, including split lines
-- [ ] 1.2 Implement the NDJSON parser
-- [ ] 1.3 Tests for asking, history, clearing, errors and cancellation, then `ChatbotClient`
+- [x] 1.1 TypeScript unit tests (run through `runTests.sh`) for the NDJSON parser, including split lines
+- [x] 1.2 Implement the NDJSON parser
+- [x] 1.3 Tests for asking, history, clearing, errors and cancellation, then `ChatbotClient`
 
 ## 2. Widget
 

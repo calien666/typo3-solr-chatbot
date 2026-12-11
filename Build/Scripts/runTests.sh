@@ -403,6 +403,7 @@ Options:
               failing on every warning
             - unit (default): PHP unit tests
             - unitRandom: PHP unit tests in random order, add -o <number> to use a custom seed
+            - unitJs: TypeScript unit tests of the frontend client with the Node test runner
 
     -b <docker|podman>
         Container environment:
@@ -810,6 +811,11 @@ case ${TEST_SUITE} in
             ${CONTAINER_BIN} logs "solr-${SUFFIX}" > "${ROOT_DIR}/.Build/tests/integration-logs/solr.log" 2>&1
             ${CONTAINER_BIN} logs "ollama-${SUFFIX}" > "${ROOT_DIR}/.Build/tests/integration-logs/ollama.log" 2>&1
         fi
+        ;;
+    unitJs)
+        COMMAND="[ -e node_modules/.bin/tsc ] || npm ci || exit 1; npm test"
+        ${CONTAINER_BIN} run ${CONTAINER_COMMON_PARAMS} -w ${ROOT_DIR}/Build -e HOME=${ROOT_DIR}/.Build/.cache --name unit-js-${SUFFIX} ${IMAGE_NODEJS} /bin/sh -c "${COMMAND}"
+        SUITE_EXIT_CODE=$?
         ;;
     lintJs)
         COMMAND="[ -e node_modules/.bin/eslint ] || npm ci || exit 1; npm run lint"

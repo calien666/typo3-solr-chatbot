@@ -20,6 +20,9 @@ jobs:
       - name: "Lint TypeScript"
         run: "Build/Scripts/runTests.sh -b docker -s lintJs"
 
+      - name: "Unit test JavaScript"
+        run: "Build/Scripts/runTests.sh -b docker -s unitJs"
+
       - name: "Build JavaScript"
         run: "Build/Scripts/runTests.sh -b docker -s buildJs"
 
