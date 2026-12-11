@@ -11,9 +11,9 @@
 
 ## 2. Extension point
 
-- [ ] 2.1 Unit tests, then `ChunkSourceInterface`, `ChunkSourceContext` and the source registry (tagged iterator)
-- [ ] 2.2 Functional tests, then `ModifyContentElementTextEvent` and `AfterChunkDocumentsCreatedEvent`
-- [ ] 2.3 Move the current behaviour into the source `renderedHtml`; existing tests stay green unchanged
+- [x] 2.1 Unit tests, then `ChunkSourceInterface`, `ChunkSourceContext` and the source registry (tagged iterator)
+- [x] 2.2 Functional tests, then `ModifyContentElementTextEvent` and `AfterChunkDocumentsCreatedEvent`
+- [x] 2.3 Move the current behaviour into the source `renderedHtml`; existing tests stay green unchanged
 
 ## 3. Configuration
 

@@ -4,10 +4,16 @@ services:
     autoconfigure: true
     public: false
 
+  # Only collected by the chunk source registry's tagged iterator.
+  _instanceof:
+    Calien\SolrChatbot\ChunkSource\ChunkSourceInterface:
+      public: true
+
   Calien\SolrChatbot\:
     resource: '../Classes/*'
     exclude:
       - '../Classes/Domain/*'
+      - '../Classes/Event/*'
       - '../Classes/Exception/*'
 
   # Only collected by the reports module's tagged iterator.
