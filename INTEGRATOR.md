@@ -40,6 +40,7 @@ in the site's `settings.yaml`.
 | `solrChatbot.rateLimit.interval` | int | `60` | Sliding window of the rate limit in seconds |
 | `solrChatbot.concurrency.maximumAnswers` | int | `4` | Answers of the site written at the same time; further questions get `busy`; `0`: no limit |
 | `solrChatbot.concurrency.maximumAnswerTime` | int | `120` | Seconds after which the slot of an answer is free even if its request never ended |
+| `solrChatbot.frontend.loadMode` | `widget`, `client`, `none` | `widget` | JavaScript the pages load, see "Frontend" |
 
 ```yaml
 solrChatbot:
@@ -47,8 +48,6 @@ solrChatbot:
     url: 'http://ollama:11434'
     embeddingModel: 'embeddinggemma'
 ```
-
-Further settings arrive with `add-frontend-client`: what the frontend loads.
 
 ### How chunks are retrieved
 
@@ -260,6 +259,10 @@ plugin.tx_solr.search.query.filter.solrChatbotExcludeChunks = -isChatbotChunk_bo
 Keep it when you configure `plugin.tx_solr.search.query.filter` yourself. A `sys_template` record with "Clear
 setup" discards the TypoScript of all site sets, this filter included; add the line to that record in that case.
 
+For the frontend, the site set adds the JavaScript module and the `<solr-chatbot>` element to the `PAGE` object named
+`page` (`page.includeJSFooter.solrChatbotWidget`, `page.footerData.1796970000`, or
+`page.includeJSFooter.solrChatbotClient` in client mode). Sites whose page object has another name copy these lines.
+
 ## HTTP API contract
 
 The contract is public API; changing it is a breaking change. The manual page "Chat endpoint" has the same with
@@ -328,11 +331,126 @@ site. Questions above it are rejected at once with `503 busy`, so they hold neit
 - **Several web servers.** The slots are shared through the database, but the lock that protects them is local to a
   web server, so with several servers the limit can be exceeded for a moment.
 
-## Building a custom UI
+## Frontend
 
-Integrators can build their own UI on the HTTP API above. Read the response body as a stream, split it at line
-breaks and render `token` texts as text, never as HTML. The dependency-free JavaScript client module and the default
-widget are delivered by `add-frontend-client`.
+`solrChatbot.frontend.loadMode` decides what the pages of a site load:
+
+| Value | The pages load |
+| :--- | :--- |
+| `widget` | The chat widget `<solr-chatbot>`, a button in the lower right corner that opens the chat |
+| `client` | Only the client module `ChatbotClient.js`, for a chat interface of your own |
+| `none` | No JavaScript of the chatbot |
+
+Nothing is loaded while `solrChatbot.enabled` is off. All modules are plain ES modules without dependencies, loaded
+with `type="module"`.
+
+### The widget
+
+The widget renders answers and source titles as text and links only `http` and `https` URLs. It is operated by
+keyboard: Enter sends, Shift+Enter starts a new line, Escape closes and returns focus to the button that opened it.
+A screen reader hears "The answer is being written." once and the complete answer when it is finished, not every
+piece. After an error the question stays in the input. "New conversation" forgets the conversation, which is kept
+in the `sessionStorage` of the browser tab otherwise.
+
+Its texts come from `EXT:solr_chatbot/Resources/Private/Language/widget.xlf` (English, German) in the language of
+the page; override them like any XLIFF label. The element's attributes, filled by the site set's TypoScript, are
+`endpoint`, `history-turns`, `maximum-length` and one `label-*` per text.
+
+**Theming.** Set custom properties on the element, for example in the site's CSS:
+
+```css
+solr-chatbot {
+  --solr-chatbot-accent: #8a1538;
+  --solr-chatbot-font: "Source Sans 3", sans-serif;
+}
+solr-chatbot::part(panel) {
+  width: 32rem;
+}
+```
+
+| Custom property | Default | Used for |
+| :--- | :--- | :--- |
+| `--solr-chatbot-accent` | `#0b5cad` | Buttons, links, focus outline |
+| `--solr-chatbot-accent-text` | `#ffffff` | Text on accent-coloured buttons |
+| `--solr-chatbot-background` | `#ffffff` | Panel, input and secondary buttons |
+| `--solr-chatbot-text` | `#1a1a1a` | Text |
+| `--solr-chatbot-muted` | `#4a4a4a` | The sources of an answer |
+| `--solr-chatbot-border` | `#6b6b6b` | Borders of panel and input |
+| `--solr-chatbot-error` | `#a4161a` | Error messages |
+| `--solr-chatbot-focus` | accent | Focus outline |
+| `--solr-chatbot-font` | `inherit` | Font family |
+| `--solr-chatbot-spacing` | `1rem` | Distance to the window edge and inner spacing |
+| `--solr-chatbot-radius` | `0.5rem` | Corner radius |
+| `--solr-chatbot-z-index` | `1000` | Stacking order |
+
+Parts: `launcher`, `panel`, `header`, `title`, `clear`, `close`, `messages`, `message`, `question`, `answer`,
+`sources`, `source`, `form`, `input`, `send`, `stop`.
+
+You are responsible for the contrast of the colours you set: text and controls need a contrast ratio of at least
+4.5:1 and 3:1. Keep a visible focus outline.
+
+### Building a custom UI
+
+Set `loadMode` to `client` and build on `ChatbotClient`, or use the HTTP API above directly. The client posts the
+question with the recent history, reads the stream and emits an event per object:
+
+```html
+<form id="chat"><input name="question"><button>Ask</button></form>
+<p id="answer"></p>
+<ul id="sources"></ul>
+<script type="module">
+  // In Composer mode the path is /_assets/<hash>/JavaScript/ChatbotClient.js; read it from the script tag
+  // the site set adds.
+  const url = document.querySelector('script[src*="/JavaScript/ChatbotClient.js"]').src;
+  const { ChatbotClient } = await import(url);
+  const client = new ChatbotClient({ endpoint: '/_chatbot/ask', maximumHistoryTurns: 6 });
+  const answer = document.getElementById('answer');
+  const sources = document.getElementById('sources');
+
+  client.addEventListener('token', (event) => answer.append(event.detail.text));
+  client.addEventListener('sources', (event) => {
+    for (const source of event.detail.sources) {
+      const item = document.createElement('li');
+      const link = document.createElement('a');
+      link.href = source.url;
+      link.textContent = source.title;
+      item.append(link);
+      sources.append(item);
+    }
+  });
+  client.addEventListener('error', (event) => {
+    answer.textContent = event.detail.code === 'rate_limited'
+      ? `Please wait ${event.detail.retryAfter} seconds.`
+      : 'The question could not be answered.';
+  });
+  document.getElementById('chat').addEventListener('submit', (event) => {
+    event.preventDefault();
+    answer.textContent = '';
+    sources.replaceChildren();
+    client.ask(event.target.question.value);
+  });
+</script>
+```
+
+| Member | Meaning |
+| :--- | :--- |
+| `new ChatbotClient({endpoint, maximumHistoryTurns, storage, storageKey})` | `endpoint` is `<language base>_chatbot/ask`; `maximumHistoryTurns` (default 6) must not exceed `solrChatbot.chat.maximumHistoryTurns`; `storage` defaults to `sessionStorage`, `null` keeps nothing |
+| `ask(question)` | Sends the question; resolves when the answer is complete, failed or cancelled. A running question is cancelled first |
+| `cancel()` | Aborts the running question; its partial answer is not kept |
+| `clear()` | Forgets the conversation |
+| `conversation` | The questions and answers so far, `{role, content, sources}`, oldest first |
+| `busy` | Whether a question is running |
+
+| Event | `detail` |
+| :--- | :--- |
+| `token` | `{text}`, a piece of the answer |
+| `sources` | `{sources: [{id, title, url}]}` |
+| `done` | `{answer, sources}`, the complete answer; it is now part of the history |
+| `error` | `{code, status, retryAfter}`: a code of the endpoint, `network_error` or `invalid_response` |
+
+Every question ends with exactly one `done` or `error`, or with none when cancelled. Objects of unknown types in the
+stream are skipped, so a client keeps working when the endpoint gains new events. Render all texts as text
+(`textContent`), never as HTML.
 
 ## Console commands
 

@@ -24,8 +24,12 @@ The extension is a retrieval-augmented generation pipeline on top of EXT:solr:
    returns JSON (`{"question", "route": "content"}`, schema passed as Ollama's `format`); then retrieval, the
    grounded prompt and the streamed answer follow. `NdjsonStream` is a `SelfEmittableStreamInterface`, so TYPO3
    emits and flushes every line as it is produced. Change: `add-chat-endpoint`.
-5. **Frontend.** A framework-free TypeScript client and an optional default widget. Change:
-   `add-frontend-client`.
+5. **Frontend.** `ChatbotClient.js` is a single ES module without dependencies that posts a question, parses the
+   NDJSON stream and emits events. `<solr-chatbot>` (`SolrChatbotElement.js`, with `WidgetLabels.js` and
+   `WidgetStyles.js`) is a native custom element with shadow DOM on top of it. The site set's TypoScript adds one
+   of them to `page` with `type="module"`, depending on `solrChatbot.frontend.loadMode`; the element gets its
+   endpoint, limits and XLIFF labels as attributes. TypeScript sources are in `Build/Sources/TypeScript/`, compiled
+   1:1 by `tsc` into `Resources/Public/JavaScript/`, and committed. Change: `add-frontend-client`.
 
 The extension depends only on TYPO3 core and EXT:solr, and works in Composer and classic mode.
 
@@ -106,6 +110,7 @@ Select a suite with `-s <suite>`; `unit` is the default.
 | `renderDocumentation` | Render `Documentation/` with the official rendering container, failing on every warning |
 | `unit` | PHP unit tests |
 | `unitRandom` | PHP unit tests in random order (`-o <number>` for a seed) |
+| `unitJs` | TypeScript unit tests of the client with the Node test runner |
 
 ### Options
 
@@ -127,6 +132,14 @@ Build/Scripts/runTests.sh -s unit
 Build/Scripts/runTests.sh -s functional -d postgres -i 17 -p 8.5
 Build/Scripts/runTests.sh -s cgl -n
 ```
+
+### Frontend tests
+
+The client is tested by `unitJs`: `Build/tests/javascript/*.test.ts` are compiled together with the sources by
+`Build/tsconfig.test.json` into `.Build/tests/javascript` and run with `node --test`. They talk to a real HTTP
+server started per test (`ChatServer`), which streams its answer in separate network chunks. The widget and the
+loading modes are covered by `Build/tests/playwright/e2e/widget.spec.ts` in the `acceptance` suite, whose instance
+has a site per loading mode: `http://web/` (widget), `http://web/client/` and `http://web/none/`.
 
 ### Shared WireMock server
 

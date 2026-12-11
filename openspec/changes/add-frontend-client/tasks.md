@@ -23,11 +23,11 @@
 
 ## 5. Documentation
 
-- [ ] 5.1 `INTEGRATOR.md`: using the client in a custom UI (plain JavaScript example), loading modes, theming
+- [x] 5.1 `INTEGRATOR.md`: using the client in a custom UI (plain JavaScript example), loading modes, theming
       variables and parts
 
 ## 6. Completion
 
-- [ ] 6.1 All lanes of the AGENTS.md definition of green pass, including `acceptance`
+- [x] 6.1 All lanes of the AGENTS.md definition of green pass, including `acceptance`
 - [ ] 6.2 `openspec validate add-frontend-client --strict` passes
 - [ ] 6.3 Archive with `openspec archive add-frontend-client --yes` and commit the result

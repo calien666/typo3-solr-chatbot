@@ -42,5 +42,6 @@ retrieval and Ollama for the answer.
    SolrAndOllama/Index
    Indexing/Index
    Chat/Index
+   Frontend/Index
    Developer/Index
    Faq/Index

@@ -288,3 +288,14 @@ Concurrent answers
 
     Seconds after which the place of an answer is free again, even if its request never finished, for example
     because the PHP process died. Keep it above :confval:`solrChatbot-chat-timeout`.
+
+Frontend
+========
+
+..  confval:: solrChatbot.frontend.loadMode
+    :name: solrChatbot-frontend-loadMode
+    :type: string
+    :default: `widget`
+
+    JavaScript the pages of the site load: `widget` for the chat window, `client` for the client module only,
+    `none` for nothing. See :ref:`frontend`.
