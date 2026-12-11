@@ -61,5 +61,10 @@
                 <source>Too many questions. Please try again in %s seconds.</source>
             </segment>
         </unit>
+        <unit id="widget.busy">
+            <segment>
+                <source>Many questions at the moment, please try again shortly.</source>
+            </segment>
+        </unit>
     </file>
 </xliff>

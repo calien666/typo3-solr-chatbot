@@ -26,7 +26,7 @@ export class WidgetLabels {
         if (code === 'rate_limited' && retryAfter !== undefined) {
             return this.texts.rateLimited.replace('%s', String(retryAfter));
         }
-        return this.texts.error;
+        return code === 'busy' ? this.texts.busy : this.texts.error;
     }
 }
 WidgetLabels.defaults = {
@@ -42,4 +42,5 @@ WidgetLabels.defaults = {
     stopped: 'The answer was stopped.',
     error: 'The question could not be answered. Please try again later.',
     rateLimited: 'Too many questions. Please try again in %s seconds.',
+    busy: 'Many questions at the moment, please try again shortly.',
 };

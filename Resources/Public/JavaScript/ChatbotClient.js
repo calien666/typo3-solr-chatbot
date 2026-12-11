@@ -12,8 +12,9 @@
  *   client.addEventListener('token', (event) => output.append(event.detail.text));
  *   await client.ask('How long is the notice period?');
  *
- * Every request ends with exactly one `done` or one `error` event, or with none when it was cancelled. Render the
- * texts as text, never as HTML.
+ * Every request ends with exactly one `done` or one `error` event, or with none when it was cancelled. An answer based
+ * on sources may bring a `notice` (the linked pages are binding); show it with the answer. Render the texts as text,
+ * never as HTML.
  */
 var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
     function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
@@ -68,9 +69,13 @@ class Conversation {
     recent(turns) {
         return turns < 1 ? [] : this.entries.slice(-2 * turns).map(({ role, content }) => ({ role, content }));
     }
-    add(question, answer, sources) {
+    add(question, answer) {
         var _a;
-        this.entries.push({ role: 'user', content: question, sources: [] }, { role: 'assistant', content: answer, sources });
+        const entry = { role: 'assistant', content: answer.text, sources: answer.sources };
+        if (answer.notice !== '') {
+            entry.notice = answer.notice;
+        }
+        this.entries.push({ role: 'user', content: question, sources: [] }, entry);
         (_a = this.storage) === null || _a === void 0 ? void 0 : _a.setItem(this.key, JSON.stringify(this.entries));
     }
     clear() {
@@ -98,7 +103,11 @@ class Answer {
     constructor() {
         this.text = '';
         this.sources = [];
+        this.notice = '';
         this.finished = false;
+    }
+    get detail() {
+        return this.notice === '' ? { answer: this.text, sources: this.sources } : { answer: this.text, sources: this.sources, notice: this.notice };
     }
 }
 class ResponseError {
@@ -134,8 +143,8 @@ export class ChatbotClient extends EventTarget {
             this.controller = controller;
             try {
                 const answer = yield this.request(question, controller.signal);
-                this.history.add(question, answer.text, answer.sources);
-                this.emit('done', { answer: answer.text, sources: answer.sources });
+                this.history.add(question, answer);
+                this.emit('done', answer.detail);
             }
             catch (error) {
                 if (!controller.signal.aborted) {
@@ -205,7 +214,7 @@ export class ChatbotClient extends EventTarget {
         });
     }
     handle(object, answer, status, signal) {
-        var _a, _b, _c;
+        var _a, _b, _c, _d;
         const event = (object !== null && object !== void 0 ? object : {});
         if (signal.aborted || answer.finished) {
             return;
@@ -219,8 +228,12 @@ export class ChatbotClient extends EventTarget {
                 answer.sources = ChatbotClient.sources(event.sources);
                 this.emit('sources', { sources: answer.sources });
                 break;
+            case 'notice':
+                answer.notice = String((_c = event.text) !== null && _c !== void 0 ? _c : '');
+                this.emit('notice', { text: answer.notice });
+                break;
             case 'error':
-                throw new ResponseError({ code: String((_c = event.code) !== null && _c !== void 0 ? _c : 'invalid_response'), status });
+                throw new ResponseError({ code: String((_d = event.code) !== null && _d !== void 0 ? _d : 'invalid_response'), status });
             case 'done':
                 answer.finished = true;
                 break;

@@ -6,8 +6,9 @@
  *   client.addEventListener('token', (event) => output.append(event.detail.text));
  *   await client.ask('How long is the notice period?');
  *
- * Every request ends with exactly one `done` or one `error` event, or with none when it was cancelled. Render the
- * texts as text, never as HTML.
+ * Every request ends with exactly one `done` or one `error` event, or with none when it was cancelled. An answer based
+ * on sources may bring a `notice` (the linked pages are binding); show it with the answer. Render the texts as text,
+ * never as HTML.
  */
 
 export interface ChatSource {
@@ -20,6 +21,8 @@ export interface ChatEntry {
   role: 'user' | 'assistant';
   content: string;
   sources: ChatSource[];
+  /** The notice sent with an answer, if any */
+  notice?: string;
 }
 
 export interface TokenDetail {
@@ -30,13 +33,18 @@ export interface SourcesDetail {
   sources: ChatSource[];
 }
 
+export interface NoticeDetail {
+  text: string;
+}
+
 export interface DoneDetail {
   answer: string;
   sources: ChatSource[];
+  notice?: string;
 }
 
 /**
- * `code` is the error code of the endpoint (`rate_limited`, `invalid_request`, `chat_model_failed`, …) or one of the
+ * `code` is the error code of the endpoint (`rate_limited`, `busy`, `invalid_request`, `chat_model_failed`, …) or one of the
  * client: `network_error` when the endpoint could not be reached, `invalid_response` when the answer was broken.
  */
 export interface ErrorDetail {
@@ -105,8 +113,12 @@ class Conversation {
     return turns < 1 ? [] : this.entries.slice(-2 * turns).map(({ role, content }) => ({ role, content }));
   }
 
-  add(question: string, answer: string, sources: ChatSource[]): void {
-    this.entries.push({ role: 'user', content: question, sources: [] }, { role: 'assistant', content: answer, sources });
+  add(question: string, answer: Answer): void {
+    const entry: ChatEntry = { role: 'assistant', content: answer.text, sources: answer.sources };
+    if (answer.notice !== '') {
+      entry.notice = answer.notice;
+    }
+    this.entries.push({ role: 'user', content: question, sources: [] }, entry);
     this.storage?.setItem(this.key, JSON.stringify(this.entries));
   }
 
@@ -134,7 +146,12 @@ class Conversation {
 class Answer {
   text = '';
   sources: ChatSource[] = [];
+  notice = '';
   finished = false;
+
+  get detail(): DoneDetail {
+    return this.notice === '' ? { answer: this.text, sources: this.sources } : { answer: this.text, sources: this.sources, notice: this.notice };
+  }
 }
 
 class ResponseError {
@@ -175,8 +192,8 @@ export class ChatbotClient extends EventTarget {
     this.controller = controller;
     try {
       const answer = await this.request(question, controller.signal);
-      this.history.add(question, answer.text, answer.sources);
-      this.emit('done', { answer: answer.text, sources: answer.sources });
+      this.history.add(question, answer);
+      this.emit('done', answer.detail);
     } catch (error) {
       if (!controller.signal.aborted) {
         this.emit('error', error instanceof ResponseError ? error.detail : { code: 'network_error' });
@@ -253,6 +270,10 @@ export class ChatbotClient extends EventTarget {
       case 'sources':
         answer.sources = ChatbotClient.sources(event.sources);
         this.emit('sources', { sources: answer.sources });
+        break;
+      case 'notice':
+        answer.notice = String(event.text ?? '');
+        this.emit('notice', { text: answer.notice });
         break;
       case 'error':
         throw new ResponseError({ code: String(event.code ?? 'invalid_response'), status });

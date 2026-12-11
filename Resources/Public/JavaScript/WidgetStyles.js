@@ -117,6 +117,11 @@ button.primary {
   padding: 0.125rem 0;
   color: var(--_accent);
 }
+.message .notice {
+  margin-top: 0.5rem;
+  color: var(--_muted);
+  font-size: 0.9em;
+}
 .form {
   display: flex;
   flex-wrap: wrap;

@@ -7,6 +7,7 @@ const mock = process.env.MOCK_BASE_URL || 'http://mock:8080';
 const widgetPage = 'http://web/';
 const clientPage = 'http://web/client/';
 const nonePage = 'http://web/none/';
+const notice = 'The linked pages are binding. Please check dates, deadlines and fees there.';
 
 async function stub(request: object, response: object): Promise<void> {
   const result = await fetch(`${mock}/__admin/mappings`, {
@@ -36,6 +37,11 @@ async function scriptUrls(page: Page): Promise<string[]> {
 async function open(page: Page): Promise<void> {
   await page.goto(widgetPage);
   await page.locator('solr-chatbot').getByRole('button', { name: 'Ask a question' }).click();
+}
+
+async function ask(page: Page, question: string): Promise<void> {
+  await page.locator('solr-chatbot').getByRole('textbox', { name: 'Your question' }).fill(question);
+  await page.keyboard.press('Enter');
 }
 
 test.beforeEach(async () => {
@@ -200,7 +206,7 @@ test.describe('widget', () => {
     await expect(widget.locator('ol').getByText('Three months notice.')).toBeVisible();
 
     const announced = await page.evaluate(() => (window as unknown as { announced: string[] }).announced.filter((text) => text !== ''));
-    expect(announced).toEqual(['The answer is being written.', 'Three months notice.']);
+    expect(announced).toEqual(['The answer is being written.', `Three months notice. ${notice}`]);
   });
 
   test('after an error the question stays in the input', async ({ page }) => {
@@ -255,5 +261,39 @@ test.describe('widget', () => {
     await page.locator('solr-chatbot').getByRole('button', { name: 'Ask a question' }).click();
 
     await expect(page.locator('solr-chatbot').getByRole('button', { name: 'Send' })).toHaveCSS('background-color', 'rgb(255, 0, 0)');
+  });
+});
+
+test.describe('notice and busy endpoint', () => {
+  test('the notice of an answer is shown below its sources, also after a reload', async ({ page }) => {
+    await stubAnswer(['Three months [1].']);
+    await open(page);
+    const widget = page.locator('solr-chatbot');
+
+    await ask(page, 'How long is the notice period?');
+
+    const shown = widget.locator('ol').getByText(notice);
+    await expect(shown).toBeVisible();
+    const below = await widget.locator('ol').evaluate((list, text) => {
+      const sources = list.querySelector('.sources');
+      const element = Array.from(list.querySelectorAll('*')).find((candidate) => candidate.textContent === text);
+      return sources !== null && element !== undefined && (sources.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+    }, notice);
+    expect(below).toBe(true);
+
+    await page.reload();
+    await widget.getByRole('button', { name: 'Ask a question' }).click();
+    await expect(widget.locator('ol').getByText(notice)).toBeVisible();
+  });
+
+  test('a busy endpoint gets its own message and the question stays in the input', async ({ page }) => {
+    await page.route('**/_chatbot/ask', (route) => route.fulfill({ status: 503, headers: { 'Retry-After': '10' }, json: { error: 'busy' } }));
+    await open(page);
+    const widget = page.locator('solr-chatbot');
+
+    await ask(page, 'How long is the notice period?');
+
+    await expect(widget.locator('ol').getByText('Many questions at the moment, please try again shortly.')).toBeVisible();
+    await expect(widget.getByRole('textbox', { name: 'Your question' })).toHaveValue('How long is the notice period?');
   });
 });
