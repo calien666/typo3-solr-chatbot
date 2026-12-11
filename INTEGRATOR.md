@@ -32,11 +32,14 @@ in the site's `settings.yaml`.
 | `solrChatbot.chat.model` | string | `qwen3` | Ollama model that writes the answers |
 | `solrChatbot.chat.systemPrompt` | text | role and tone | Instructions before the fixed grounding rules |
 | `solrChatbot.chat.noAnswerText` | string | empty | Answer when no chunk matches, in every language; empty: built-in label of the language |
+| `solrChatbot.chat.noticeText` | string | `LLL:EXT:solr_chatbot/…/chat.xlf:notice` | Notice sent with every answer based on sources; an `LLL:` reference is translated, empty sends none |
 | `solrChatbot.chat.maximumQuestionLength` | int | `500` | Longest question in characters |
 | `solrChatbot.chat.maximumHistoryTurns` | int | `6` | Question and answer pairs a client may send along |
 | `solrChatbot.chat.timeout` | int | `60` | Seconds one chat model request may take, streamed answer included |
 | `solrChatbot.rateLimit.requests` | int | `10` | Questions per client address and site within the interval |
 | `solrChatbot.rateLimit.interval` | int | `60` | Sliding window of the rate limit in seconds |
+| `solrChatbot.concurrency.maximumAnswers` | int | `4` | Answers of the site written at the same time; further questions get `busy`; `0`: no limit |
+| `solrChatbot.concurrency.maximumAnswerTime` | int | `120` | Seconds after which the slot of an answer is free even if its request never ended |
 
 ```yaml
 solrChatbot:
@@ -273,11 +276,13 @@ from the URL, the visitor's frontend user groups from the session cookie.
 | :--- | :--- | :--- |
 | `token` | `text` | A piece of the answer, plain text; `[n]` cites source `n` |
 | `sources` | `sources`: list of `id`, `title`, `url` | Content elements used as context, with anchored URLs |
+| `notice` | `text` | After `sources` of an answer based on sources: the linked pages are binding (`noticeText`) |
 | `error` | `code`: `retrieval_failed` or `chat_model_failed` | The answer broke off |
 | `done` | | Last line, exactly once |
 
-Without matching content the answer is `noAnswerText` with an empty source list. A follow-up with history is first
-turned into a standalone question by the chat model, which only changes what is searched.
+Without matching content the answer is `noAnswerText` with an empty source list and no notice. A follow-up with
+history is first turned into a standalone question by the chat model, which only changes what is searched. Clients
+must ignore objects of types they do not know; new types may be added.
 
 **Rejections** come before any answer, as JSON `{"error": "<code>"}`:
 
@@ -288,6 +293,7 @@ turned into a standalone question by the chat model, which only changes what is 
 | 405 | `method_not_allowed` | Not `POST` |
 | 429 | `rate_limited` | Rate limit exceeded; `Retry-After` gives the seconds to wait |
 | 503 | `not_indexed` | The language has no Solr core |
+| 503 | `busy` | Every answer slot of the site is taken; `Retry-After` (10 seconds) gives the time to wait |
 
 **Proxies.** Every line is flushed as it is written, and `X-Accel-Buffering: no` tells nginx not to buffer. Apache
 in front of PHP-FPM needs a FastCGI worker with `flushpackets=on` (`<Proxy "fcgi://php-fpm:9000" flushpackets=on>`,
@@ -296,11 +302,31 @@ for `/_chatbot/ask`, or the answer arrives in one piece at the end.
 
 **Good to know**
 
-- Answers come from a language model and can be incomplete or wrong; the linked sources are what counts.
+- Answers come from a language model and can be incomplete or wrong; the linked sources are what counts. The model
+  is told to copy dates, deadlines, fees and figures verbatim and to cite them, and every answer with sources ends
+  with the notice that the linked pages are binding.
 - Questions and answers are not stored or logged by the extension. Logs of web server, proxies and Ollama are the
   operator's.
 - When Ollama is down, the stream ends with `error`; the site search is not affected.
-- Every question keeps a PHP worker busy until its answer is complete; plan workers and rate limit accordingly.
+- Every question keeps a PHP worker busy until its answer is complete; see [Peak load](#peak-load).
+
+### Peak load
+
+At peak times, such as the start of a semester, many visitors ask at the same time. The rate limit only restrains
+single clients; the number of answers written at once is limited by `solrChatbot.concurrency.maximumAnswers` per
+site. Questions above it are rejected at once with `503 busy`, so they hold neither a PHP worker nor Ollama.
+
+- **Ollama.** It writes as many answers of a model at once as `OLLAMA_NUM_PARALLEL` allows; further requests wait in
+  its queue (`OLLAMA_MAX_QUEUE`) and run into `solrChatbot.chat.timeout`. Set `maximumAnswers` to at most the
+  parallel requests of the chat model, summed over all sites sharing the Ollama server. Every parallel request needs
+  its own context memory on the GPU.
+- **Indexing.** Embeddings for indexing and for every question run on the same Ollama server as the answers
+  (`solrChatbot.ollama.url`). Schedule full reindexing outside peak times.
+- **PHP workers.** Plan at least `maximumAnswers` workers per site on top of the ones the pages need.
+- **Answer time.** Keep `maximumAnswerTime` above `solrChatbot.chat.timeout`. It only matters when a PHP process dies
+  during an answer; its slot is free again after that time.
+- **Several web servers.** The slots are shared through the database, but the lock that protects them is local to a
+  web server, so with several servers the limit can be exceeded for a moment.
 
 ## Building a custom UI
 
