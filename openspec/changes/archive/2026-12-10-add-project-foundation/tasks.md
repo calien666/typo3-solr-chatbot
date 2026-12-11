@@ -34,8 +34,8 @@
 - [x] 3.1 Add GitHub Actions workflows for every lane of the AGENTS.md definition of green, including the PHP and
       DBMS matrix
 - [x] 3.2 Add the built-assets check (fresh `buildJs`, then fail on `git status --porcelain` differences)
-- [x] 3.3 Run `openspecGate` on every pull request against `main`. Making it and the other CI lanes required
-      checks is deferred until the repository is public, see `DEVELOPER.md`
+- [x] 3.3 Run `openspecGate` on every pull request against `main`, and make it and the other CI lanes required
+      checks of the branch protection of `main`, see `DEVELOPER.md`
 
 ## 4. Completion
 

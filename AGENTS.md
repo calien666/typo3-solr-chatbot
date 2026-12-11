@@ -144,6 +144,9 @@ One default run proves very little. Say which lanes ran; a skipped lane is repor
   links, in commits and pull requests alike.
 - Pull request bodies describe the change and what a reviewer needs; no test-run results.
 - `main` is only changed through pull requests that meet section 2's acceptance criteria.
+- Pull requests are merged with `gh pr merge <n> --rebase`, never `--merge` or `--squash`, so `main` keeps every
+  commit of the story. Before merging with `--delete-branch`, retarget the pull requests stacked on that branch to
+  `main`.
 
 ## 4. PHP rules
 
