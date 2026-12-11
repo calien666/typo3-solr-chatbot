@@ -7,11 +7,22 @@ namespace Calien\SolrChatbot\Chat;
 use Calien\SolrChatbot\Domain\Source;
 
 /**
- * Encodes the events of a streamed answer as NDJSON lines: `token`, `sources`, `notice`, `error` and `done`.
+ * Encodes the events of a streamed answer as NDJSON lines: `status`, `token`, `sources`, `notice`, `error` and `done`.
  */
 final class StreamEventEncoder
 {
     private const FLAGS = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR;
+
+    /**
+     * @param string $code What the endpoint does before the first token: `searching` or `writing`
+     */
+    public function status(string $code): string
+    {
+        return $this->line([
+            'type' => 'status',
+            'code' => $code,
+        ]);
+    }
 
     public function token(string $text): string
     {

@@ -23,7 +23,7 @@ type Received = [string, unknown];
 
 function record(client: ChatbotClient): Received[] {
   const received: Received[] = [];
-  for (const type of ['token', 'sources', 'notice', 'done', 'error']) {
+  for (const type of ['status', 'token', 'sources', 'notice', 'done', 'error']) {
     client.addEventListener(type, (event) => received.push([type, (event as CustomEvent).detail]));
   }
   return received;
@@ -77,6 +77,33 @@ test('every object of the stream is emitted as an event, in order', async () => 
     ['token', { text: '[1].' }],
     ['sources', { sources }],
     ['done', { answer: 'Three months [1].', sources }],
+  ]);
+});
+
+test('a status before the answer is emitted with its code and is not part of the answer', async () => {
+  server.replyWith(ChatServer.stream(ChatServer.lines([
+    { type: 'status', code: 'searching' },
+    { type: 'status', code: 'writing' },
+    { type: 'token', text: 'Yes.' },
+    { type: 'sources', sources: [] },
+    { type: 'done' },
+  ])));
+  const storage = new MemoryStorage();
+  const client = new ChatbotClient({ endpoint, storage });
+  const received = record(client);
+
+  await client.ask('Is it so?');
+
+  assert.deepEqual(received, [
+    ['status', { code: 'searching' }],
+    ['status', { code: 'writing' }],
+    ['token', { text: 'Yes.' }],
+    ['sources', { sources: [] }],
+    ['done', { answer: 'Yes.', sources: [] }],
+  ]);
+  assert.deepEqual(client.conversation, [
+    { role: 'user', content: 'Is it so?', sources: [] },
+    { role: 'assistant', content: 'Yes.', sources: [] },
   ]);
 });
 

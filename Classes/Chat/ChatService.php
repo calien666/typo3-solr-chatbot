@@ -15,8 +15,9 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
 
 /**
- * Answers a visitor's question from the chunks of the site, as NDJSON lines ready to be streamed: `token` events while
- * the model writes, then `sources` with the sources the answer cites, the configured `notice` when it cites any, and
+ * Answers a visitor's question from the chunks of the site, as NDJSON lines ready to be streamed: a `status` event
+ * `searching` before the chunks are retrieved and `writing` before the model is asked, `token` events while the model
+ * writes, then `sources` with the sources the answer cites, the configured `notice` when it cites any, and
  * `done`. A failure ends the stream with an `error` and `done` event.
  * Neither the question nor the answer is stored or logged.
  */
@@ -38,6 +39,7 @@ final readonly class ChatService
      */
     public function answer(ChatRequest $request, ChatSettings $settings): \Generator
     {
+        yield $this->encoder->status('searching');
         try {
             $chunks = $this->retrieval->retrieve($this->retrievalQuestion($request, $settings), $request->scope, $settings->retrieval);
         } catch (RetrievalFailedException $exception) {
@@ -71,6 +73,7 @@ final readonly class ChatService
             $settings->chat->systemPrompt,
             $settings->chat->noAnswerText,
         );
+        yield $this->encoder->status('writing');
         $answer = '';
         try {
             foreach ($this->chatClient->stream($settings->server, $settings->chat, $messages) as $token) {

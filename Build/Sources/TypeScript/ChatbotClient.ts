@@ -6,9 +6,10 @@
  *   client.addEventListener('token', (event) => output.append(event.detail.text));
  *   await client.ask('How long is the notice period?');
  *
- * Every request ends with exactly one `done` or one `error` event, or with none when it was cancelled. An answer based
- * on sources may bring a `notice` (the linked pages are binding); show it with the answer. Render the texts as text,
- * never as HTML.
+ * Before the first token, `status` events tell what the endpoint is doing (`searching`, then `writing`); show them until
+ * the first token arrives, and ignore codes you do not know. Every request ends with exactly one `done` or one `error`
+ * event, or with none when it was cancelled. An answer based on sources may bring a `notice` (the linked pages are
+ * binding); show it with the answer. Render the texts as text, never as HTML.
  */
 
 export interface ChatSource {
@@ -23,6 +24,11 @@ export interface ChatEntry {
   sources: ChatSource[];
   /** The notice sent with an answer, if any */
   notice?: string;
+}
+
+/** `code` is `searching` while the site's content is searched and `writing` while the chat model is asked */
+export interface StatusDetail {
+  code: string;
 }
 
 export interface TokenDetail {
@@ -263,6 +269,9 @@ export class ChatbotClient extends EventTarget {
       return;
     }
     switch (event.type) {
+      case 'status':
+        this.emit('status', { code: String(event.code ?? '') });
+        break;
       case 'token':
         answer.text += String(event.text ?? '');
         this.emit('token', { text: String(event.text ?? '') });

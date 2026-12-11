@@ -32,15 +32,23 @@ follow-up such as "And how much does it cost?" finds the right content.
 The answer
 ==========
 
-The response has the content type `application/x-ndjson`: one JSON object per line, sent while the model writes.
+The response has the content type `application/x-ndjson`: one JSON object per line, sent while the answer is found
+and written.
 
 .. code-block:: text
 
+   {"type":"status","code":"searching"}
+   {"type":"status","code":"writing"}
    {"type":"token","text":"Three "}
    {"type":"token","text":"months [1]."}
    {"type":"sources","sources":[{"id":1,"title":"Contracts","url":"https://example.org/contracts#c42"}]}
    {"type":"notice","text":"The linked pages are binding. Please check dates, deadlines and fees there."}
    {"type":"done"}
+
+`status`
+    What the endpoint is doing before the first token: `searching` while it searches the content of the site,
+    `writing` while it waits for the chat model. Show it until the first `token` arrives and ignore codes you do not
+    know. Without matching content there is no `writing`, as the chat model is not asked.
 
 `token`
     A piece of the answer text. Join all pieces in order. The text is plain text, never HTML. `[1]` cites the
@@ -63,7 +71,8 @@ The response has the content type `application/x-ndjson`: one JSON object per li
 
 When no content matches, the answer is the text of :confval:`solrChatbot-chat-noAnswerText`, with an empty source
 list and no notice. When the content found does not answer the question, the chat model is told to reply with the
-same text, and the answer gets an empty source list and no notice as well. Ignore lines of types you do not know; new types may be added.
+same text, and the answer gets an empty source list and no notice as well. Ignore lines of types you do not know;
+new types may be added.
 
 Rejected requests
 =================
