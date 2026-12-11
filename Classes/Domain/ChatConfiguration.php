@@ -12,6 +12,11 @@ namespace Calien\SolrChatbot\Domain;
  */
 final readonly class ChatConfiguration
 {
+    /**
+     * @param float|null $temperature The `temperature` option of the chat model, null for the default of the model
+     * @param int $contextLength The `num_ctx` option of the chat model, 0 for the default of the model
+     * @param string $timezone The time zone of today's date in the prompt, empty for the PHP default time zone
+     */
     public function __construct(
         public string $model,
         public string $systemPrompt,
@@ -24,5 +29,8 @@ final readonly class ChatConfiguration
         public string $noticeText,
         public int $maximumConcurrentAnswers,
         public int $maximumAnswerTime,
+        public ?float $temperature = null,
+        public int $contextLength = 0,
+        public string $timezone = '',
     ) {}
 }

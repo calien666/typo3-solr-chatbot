@@ -9,6 +9,10 @@ namespace Calien\SolrChatbot\Domain;
  */
 final readonly class RetrievedChunk
 {
+    /**
+     * @param string $type The record type of the chunk, `pages` or the table of a record
+     * @param \DateTimeImmutable|null $date The date of the content, null when the chunk has none
+     */
     public function __construct(
         public string $id,
         public int $pageUid,
@@ -17,5 +21,7 @@ final readonly class RetrievedChunk
         public string $pageTitle,
         public string $url,
         public string $content,
+        public string $type = '',
+        public ?\DateTimeImmutable $date = null,
     ) {}
 }

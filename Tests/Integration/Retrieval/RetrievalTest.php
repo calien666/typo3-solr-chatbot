@@ -123,6 +123,28 @@ final class RetrievalTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
+    public function tunedQueryWithBoostsFindsTheChunkAndItsDate(): void
+    {
+        $configuration = new RetrievalConfiguration(
+            resultCount: 5,
+            minimumScore: 0.0,
+            rankConstant: 60,
+            vectorTopK: 20,
+            queryFields: 'title^2 content',
+            minimumMatch: '2<-1 5<75%',
+            typeBoosts: ['pages' => 1.2],
+            recencyWeight: 0.5,
+            recencyHalfLife: 365,
+        );
+
+        $result = $this->retrieve('What is the article number of the replacement filter?', [0, -1], $configuration);
+
+        $this->assertSame('c13', $result[0]->chunk->anchor ?? null, $this->dump($result));
+        $this->assertSame('2026-03-01', $result[0]->chunk->date?->format('Y-m-d'), $this->dump($result));
+        $this->assertArrayHasKey(RetrievalService::LEXICAL, $result[0]->ranks, $this->dump($result));
+    }
+
+    #[Test]
     public function paraphraseFindsTheChunkWithoutSharingItsWords(): void
     {
         $result = $this->retrieve('When may I cancel my agreement?', [0, -1]);
@@ -205,7 +227,7 @@ final class RetrievalTest extends AbstractFunctionalTestCase
      * @param list<int> $userGroups
      * @return list<ScoredChunk>
      */
-    private function retrieve(string $question, array $userGroups): array
+    private function retrieve(string $question, array $userGroups, ?RetrievalConfiguration $configuration = null): array
     {
         $site = $this->get(SiteFinder::class)->getSiteByIdentifier('a');
         $core = $this->get(SolrCoreResolver::class)->forSiteLanguage($site, 0);
@@ -214,7 +236,7 @@ final class RetrievalTest extends AbstractFunctionalTestCase
         return $this->get(RetrievalService::class)->retrieve(
             $question,
             $scope,
-            new RetrievalConfiguration(resultCount: 5, minimumScore: 0.0, rankConstant: 60, vectorTopK: 20)
+            $configuration ?? new RetrievalConfiguration(resultCount: 5, minimumScore: 0.0, rankConstant: 60, vectorTopK: 20)
         );
     }
 

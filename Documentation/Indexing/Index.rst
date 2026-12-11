@@ -119,6 +119,7 @@ own index queue configuration. They get chunks when that configuration has a `ch
         fields = title, teaser, bodytext
         contentElementRelation = content_elements
         metadata = datetime, category_stringM
+        dateField = datetime
     }
 
 `source`
@@ -131,6 +132,11 @@ own index queue configuration. They get chunks when that configuration has a `ch
 `metadata`
     Optional. Solr fields of the record document every chunk copies, for example a date or categories. Their names
     depend on the fields of the index queue configuration.
+`dateField`
+    Optional. The column of the record with the date of its content, a Unix timestamp or a `date` or `datetime`
+    column: `datetime` for EXT:news, the start date for events. The chunks carry it for the recency boost and the
+    dates in the prompt, see :ref:`configuration-retrieval-tuning`. Without it, the chunks of the record have no
+    date. Page chunks always carry the "last updated" date of their page, else its last change of content.
 
 A record without a `chatbot` block gets no chunks. Record chunks link to the URL of the record document, the detail
 page; chunks of related content elements add `#c<uid>`. They copy type, uid, site, language and access of the record

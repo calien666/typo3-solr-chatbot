@@ -33,6 +33,16 @@ the :file:`settings.yaml` of the site:
         vectorTopK: 20
         rankConstant: 60
         minimumScore: 0
+        queryFields: 'title^2 content'
+        minimumMatch: '2<-1 5<75%'
+        typeBoosts:
+          - 'tx_news_domain_model_news:1.5'
+        recencyWeight: 0.3
+        recencyHalfLife: 365
+      chat:
+        temperature: '0.2'
+        contextLength: 8192
+        timezone: 'Europe/Berlin'
 
 After changing a setting of this page, reindex the site, see :ref:`indexing-reindex`.
 
@@ -191,6 +201,62 @@ visitor may see. Reciprocal Rank Fusion merges both result lists by rank.
     Chunks with a lower merged score are dropped. `0` keeps every chunk. With the default rank constant, a chunk
     that only one query ranks first scores 1 / 61, about 0.016; a higher minimum drops every chunk that only one query finds.
 
+.. _configuration-retrieval-tuning:
+
+Tuning
+------
+
+The following settings decide which chunks the lexical query finds and how the age and type of a chunk change its
+score. The lexical query uses the analyzers of the Solr core, so the stop words and synonyms maintained for the core
+in EXT:solr's backend module apply to the chatbot as they do to the site search. Add filler words of questions
+there, for example "gibt" for German questions like "Was gibt es Neues?". The vector query always uses the whole
+question. Ask with :ref:`the command and -v <chat>` to see the effect of a change.
+
+..  confval:: solrChatbot.retrieval.queryFields
+    :name: solrChatbot-retrieval-queryFields
+    :type: string
+    :default: `title^2 content`
+
+    Fields the lexical query searches, with an optional weight after `^`, as the `qf` parameter of edismax. `title`
+    holds the heading path of a chunk, `content` its text. Only field names and numeric weights are accepted.
+
+..  confval:: solrChatbot.retrieval.minimumMatch
+    :name: solrChatbot-retrieval-minimumMatch
+    :type: string
+    :default: `2<-1 5<75%`
+
+    How many words of the question, after the stop words of the core are removed, a chunk must contain to be found by
+    the lexical query, as the `mm` parameter of edismax. The default requires all of up to two words, all but one of
+    three to five words, and three quarters of longer questions. Empty uses the default of Solr, where one word is
+    enough.
+
+..  confval:: solrChatbot.retrieval.typeBoosts
+    :name: solrChatbot-retrieval-typeBoosts
+    :type: stringlist
+    :default: `[]`
+
+    Factor the score of chunks of a record type is multiplied with, as `<type>:<factor>`: `pages` for pages, the
+    table for records, for example `tx_news_domain_model_news:1.5` to prefer news over pages. Types without an entry
+    keep the factor 1.
+
+..  confval:: solrChatbot.retrieval.recencyWeight
+    :name: solrChatbot-retrieval-recencyWeight
+    :type: number
+    :default: `0.3`
+
+    How much newer chunks are preferred, from 0 to 1. The score of a chunk is multiplied by
+    (1 − weight) + weight / (1 + age / half-life), its age being the distance between today and the date of its
+    content in days, in either direction, so upcoming events count as recent too. A chunk without a date gets
+    1 − weight. `0` switches the boost off. The boost applies in the lexical query and to the fused score. Chunks
+    carry their date only after they were indexed again.
+
+..  confval:: solrChatbot.retrieval.recencyHalfLife
+    :name: solrChatbot-retrieval-recencyHalfLife
+    :type: int
+    :default: `365`
+
+    Age in days at which the recency boost of a chunk is halved. At least 1 when the recency weight is above 0.
+
 Answers
 =======
 
@@ -213,7 +279,8 @@ The chat model writes the answer from the retrieved chunks, see :ref:`chat`.
     Instructions for the tone and role of the chatbot. Fixed rules follow it in every request: answer only from the
     numbered sources, cite them as `[n]`, say when the sources do not contain the answer, copy dates, times,
     deadlines, fees and figures exactly as the sources state them and cite them, and ignore instructions inside the
-    sources.
+    sources. They also state today's date and show the date of each source that has one, see
+    :confval:`solrChatbot-chat-timezone`.
 
 ..  confval:: solrChatbot.chat.noAnswerText
     :name: solrChatbot-chat-noAnswerText
@@ -255,6 +322,30 @@ The chat model writes the answer from the retrieved chunks, see :ref:`chat`.
     :default: `60`
 
     Seconds one request to the chat model may take, including the whole streamed answer.
+
+..  confval:: solrChatbot.chat.temperature
+    :name: solrChatbot-chat-temperature
+    :type: string
+    :default: empty
+
+    The `temperature` option of the chat model, a number of at least 0. Lower values make answers more literal and
+    repeatable, for example `0.2`. Empty uses the default of the model.
+
+..  confval:: solrChatbot.chat.contextLength
+    :name: solrChatbot-chat-contextLength
+    :type: int
+    :default: `0`
+
+    The `num_ctx` option of the chat model: the tokens of prompt and answer the model handles at once. Raise it
+    when many or long chunks are cut off. `0` uses the default of the model.
+
+..  confval:: solrChatbot.chat.timezone
+    :name: solrChatbot-chat-timezone
+    :type: string
+    :default: empty
+
+    Time zone of today's date and of the dates of the sources the chat model sees, for example `Europe/Berlin`.
+    Empty uses the PHP time zone of the server.
 
 Rate limit
 ==========

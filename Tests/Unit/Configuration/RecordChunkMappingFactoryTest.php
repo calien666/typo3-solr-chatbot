@@ -51,6 +51,38 @@ final class RecordChunkMappingFactoryTest extends TestCase
     }
 
     #[Test]
+    public function dateFieldOfTheChatbotBlockIsRead(): void
+    {
+        $configuration = [
+            'type' => 'tx_news_domain_model_news',
+            'chatbot.' => [
+                'source' => 'recordFields',
+                'dateField' => ' datetime ',
+            ],
+        ];
+
+        $mapping = (new RecordChunkMappingFactory())->fromIndexQueueConfiguration($configuration, 'news');
+
+        $this->assertSame('datetime', $mapping?->dateField);
+    }
+
+    #[Test]
+    public function dateFieldThatIsNoColumnNameIsRejected(): void
+    {
+        $configuration = [
+            'chatbot.' => [
+                'source' => 'recordFields',
+                'dateField' => 'datetime, crdate',
+            ],
+        ];
+
+        $this->expectException(InvalidRecordChunkMappingException::class);
+        $this->expectExceptionCode(1797031641);
+
+        (new RecordChunkMappingFactory())->fromIndexQueueConfiguration($configuration, 'news');
+    }
+
+    #[Test]
     public function indexQueueConfigurationWithoutChatbotBlockHasNoMapping(): void
     {
         $configuration = [

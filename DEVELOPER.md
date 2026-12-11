@@ -11,14 +11,17 @@ The extension is a retrieval-augmented generation pipeline on top of EXT:solr:
    processing, `ChunkIndexingListener` asks a chunk source for the texts of the document and writes chunks, one or
    more per content element, as extra Solr documents of the same page or record. Chunks keep `type`, `uid`,
    `siteHash`, language and `access` of their document, so EXT:solr's garbage collection removes them with it. They
-   carry `isChatbotChunk_boolS:true`. Changes: `add-chunk-indexing`, `add-record-chunk-sources`.
+   carry `isChatbotChunk_boolS:true` and the date of their content in `chunkDate_dateS` (`ChunkDateResolver`).
+   Changes: `add-chunk-indexing`, `add-record-chunk-sources`, `tune-retrieval`.
 2. **Embedding.** The extension writes its chunks through Solr's `textToVector` update chain, which turns
    `vectorContent` into `vector` with the model named `language-models`; the model reaches Ollama through its
    OpenAI-compatible API. EXT:solr writes the page documents without the chain, because the site search keeps
    `query.type = 0`, so pages get no vectors. Change: `add-embedding-model-setup`.
 3. **Retrieval.** A lexical (edismax) and a vector (`knn_text_to_vector`) query run against the chunks of the
-   current site and language, filtered by the visitor's access. Reciprocal Rank Fusion in PHP merges the lists.
-   Change: `add-hybrid-retrieval`.
+   current site and language, filtered by the visitor's access. `LexicalQueryBuilder` adds `qf`, `mm` and the `boost`
+   function of `RelevanceBoost`; stop words and synonyms come from the analyzers of the core. Reciprocal Rank Fusion
+   in PHP merges the lists and multiplies each score with the same boost factor. Changes: `add-hybrid-retrieval`,
+   `tune-retrieval`.
 4. **Chat.** `ChatbotMiddleware` answers `POST <language base>/_chatbot/ask` before the page resolver: it validates
    the body, applies the rate limit and hands typed values to `ChatService`. With a history, the chat model first
    returns JSON (`{"question", "route": "content"}`, schema passed as Ollama's `format`); then retrieval, the

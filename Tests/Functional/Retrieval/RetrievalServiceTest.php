@@ -13,6 +13,8 @@ use Calien\SolrChatbot\Retrieval\RetrievalService;
 use Calien\SolrChatbot\Tests\Functional\AbstractFunctionalTestCase;
 use Calien\SolrChatbot\Tests\Functional\WireMockTrait;
 use PHPUnit\Framework\Attributes\Test;
+use TYPO3\CMS\Core\Context\Context;
+use TYPO3\CMS\Core\Context\DateTimeAspect;
 use TYPO3\CMS\Core\Core\Environment;
 
 final class RetrievalServiceTest extends AbstractFunctionalTestCase
@@ -56,7 +58,8 @@ final class RetrievalServiceTest extends AbstractFunctionalTestCase
         if (str_contains($lexical['q'][0] ?? '', 'knn')) {
             [$lexical, $vector] = [$vector, $lexical];
         }
-        $this->assertSame(["{!edismax qf='title content' v=\$question}"], $lexical['q']);
+        $this->assertSame(['{!edismax qf=$qf v=$question}'], $lexical['q']);
+        $this->assertSame(['title content'], $lexical['qf'] ?? null);
         $this->assertSame(['{!knn_text_to_vector model=language-models f=vector topK=20 v=$question}'], $vector['q']);
     }
 
@@ -75,6 +78,64 @@ final class RetrievalServiceTest extends AbstractFunctionalTestCase
         $this->assertSame('http://localhost/contracts#ca', $result[0]->chunk->url);
         $this->assertSame('Content a', $result[0]->chunk->content);
         $this->assertSame(2, $result[0]->chunk->pageUid);
+    }
+
+    #[Test]
+    public function tunedLexicalQuerySendsQueryFieldsMinimumMatchAndBoost(): void
+    {
+        $this->stubLexical([]);
+        $this->stubVector([]);
+        $configuration = new RetrievalConfiguration(
+            resultCount: 5,
+            minimumScore: 0.0,
+            rankConstant: 60,
+            vectorTopK: 20,
+            queryFields: 'title^2 content',
+            minimumMatch: '2<-1 5<75%',
+            typeBoosts: ['tx_news_domain_model_news' => 1.5],
+        );
+
+        $this->get(RetrievalService::class)->retrieve('Was gibt es Neues auf der Website?', $this->scope([0, -1]), $configuration);
+
+        $lexical = $this->lexicalParameters();
+        $this->assertSame(['{!edismax qf=$qf mm=$mm boost=$boost v=$question}'], $lexical['q']);
+        $this->assertSame(['Was gibt es Neues auf der Website?'], $lexical['question']);
+        $this->assertSame(['title^2 content'], $lexical['qf']);
+        $this->assertSame(['2<-1 5<75%'], $lexical['mm']);
+        $this->assertSame(["if(termfreq(type,'tx_news_domain_model_news'),1.5,1)"], $lexical['boost']);
+    }
+
+    #[Test]
+    public function chunksCarryTheirTypeDateAndRanks(): void
+    {
+        $this->stubLexical([$this->doc('a', 'tx_news_domain_model_news', '2026-03-01T09:15:00Z')]);
+        $this->stubVector([$this->doc('b'), $this->doc('a', 'tx_news_domain_model_news', '2026-03-01T09:15:00Z')]);
+
+        $result = $this->get(RetrievalService::class)->retrieve(self::QUESTION, $this->scope([0, -1]), $this->configuration());
+
+        $this->assertSame('a', $result[0]->chunk->id);
+        $this->assertSame('tx_news_domain_model_news', $result[0]->chunk->type);
+        $this->assertSame('2026-03-01T09:15:00+00:00', $result[0]->chunk->date?->format('c'));
+        $this->assertSame([RetrievalService::LEXICAL => 1, RetrievalService::VECTOR => 2], $result[0]->ranks);
+        $this->assertSame('pages', $result[1]->chunk->type);
+        $this->assertNull($result[1]->chunk->date);
+        $lexical = $this->lexicalParameters();
+        $this->assertStringContainsString('type', $lexical['fl'][0] ?? '');
+        $this->assertStringContainsString('chunkDate_dateS', $lexical['fl'][0] ?? '');
+    }
+
+    #[Test]
+    public function recencyIsMeasuredFromTheDateOfTheContext(): void
+    {
+        $this->get(Context::class)->setAspect('date', new DateTimeAspect(new \DateTimeImmutable('2026-12-12T12:00:00Z')));
+        $this->stubLexical([]);
+        $this->stubVector([$this->doc('old', date: '2025-12-12T12:00:00Z'), $this->doc('new', date: '2026-12-01T12:00:00Z')]);
+        $configuration = new RetrievalConfiguration(resultCount: 5, minimumScore: 0.0, rankConstant: 60, vectorTopK: 20, recencyWeight: 1.0, recencyHalfLife: 30);
+
+        $result = $this->get(RetrievalService::class)->retrieve(self::QUESTION, $this->scope([0, -1]), $configuration);
+
+        $this->assertSame(['new', 'old'], array_map(static fn(ScoredChunk $scored): string => $scored->chunk->id, $result));
+        $this->assertEqualsWithDelta(1 / 62 / (1 + 11 / 30), $result[0]->score, 1e-9);
     }
 
     #[Test]
@@ -145,11 +206,27 @@ final class RetrievalServiceTest extends AbstractFunctionalTestCase
     }
 
     /**
+     * @return array<string, list<string>>
+     */
+    private function lexicalParameters(): array
+    {
+        foreach ($this->findRequests('GET', '/solr/core_en/select', 'urlPath') as $request) {
+            $parameters = $this->queryParameters($request['url']);
+            if (str_contains($parameters['q'][0] ?? '', 'edismax')) {
+                return $parameters;
+            }
+        }
+        $this->fail('No lexical query was sent.');
+    }
+
+    /**
      * @return array<string, mixed>
      */
-    private function doc(string $id): array
+    private function doc(string $id, string $type = 'pages', ?string $date = null): array
     {
         return [
+            ...($date === null ? [] : ['chunkDate_dateS' => $date]),
+            'type' => $type,
             'id' => $id,
             'uid' => 2,
             'chunkAnchor_stringS' => 'c' . $id,

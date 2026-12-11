@@ -84,6 +84,28 @@ final class ChunkIndexerTest extends AbstractFunctionalTestCase
         $this->assertStringContainsString('"chatbotProbe_stringS":"added by pages"', $chunkUpdates[0]['body']);
     }
 
+    #[Test]
+    public function chunksCarryTheContentDateOfTheirPage(): void
+    {
+        $this->importCSVDataSet(__DIR__ . '/Fixtures/ChunkDates.csv');
+        $core = new SolrCore('core_en', getenv('MOCK_BASE_URL') . '/solr/core_en/', getenv('MOCK_BASE_URL') . '/solr/', '', '');
+        $texts = [
+            new ContentElementText('c11', ['Notice period'], [
+                new TextBlock('Notice period', true),
+                new TextBlock('The notice period of the contract is three months to the end of a quarter.', false),
+            ]),
+        ];
+
+        $this->get(ChunkIndexer::class)->index(self::context(), $texts, $core);
+
+        $chunkUpdates = array_values(array_filter(
+            $this->findRequests('POST', '/solr/core_en/update', 'urlPath'),
+            static fn(array $update): bool => str_contains($update['url'], 'update.chain=textToVector')
+        ));
+        $this->assertCount(1, $chunkUpdates);
+        $this->assertStringContainsString('"chunkDate_dateS":"2026-03-01T09:15:00Z"', $chunkUpdates[0]['body']);
+    }
+
     private static function context(): ChunkSourceContext
     {
         $site = new Site('indexing', 1, [

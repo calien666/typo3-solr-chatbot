@@ -10,6 +10,7 @@ use Calien\SolrChatbot\Tests\Functional\ChatbotSiteTrait;
 use Calien\SolrChatbot\Tests\Functional\WireMockTrait;
 use PHPUnit\Framework\Attributes\Test;
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Tester\CommandTester;
 
 final class AskCommandTest extends AbstractFunctionalTestCase
@@ -58,6 +59,48 @@ final class AskCommandTest extends AbstractFunctionalTestCase
         foreach ($requests as $request) {
             $this->assertStringContainsString('fq=' . rawurlencode('{!typo3access}0,-1'), $request['url']);
         }
+    }
+
+    #[Test]
+    public function verboseOutputListsTheRetrievedChunksBeforeTheAnswer(): void
+    {
+        $this->writeChatbotSite(getenv('MOCK_BASE_URL') . '/ollama');
+        $this->stubSolr('core_de');
+        $this->stubChat(json_encode(['message' => ['role' => 'assistant', 'content' => 'Drei Monate [1].'], 'done' => false]) . "\n"
+            . json_encode(['done' => true]) . "\n");
+        $commandTester = new CommandTester($this->get(AskCommand::class));
+
+        $exitCode = $commandTester->execute([
+            'site' => 'chatbot',
+            'language' => '1',
+            'question' => 'Wie lang ist die Kündigungsfrist?',
+        ], [
+            'verbosity' => OutputInterface::VERBOSITY_VERBOSE,
+        ]);
+
+        $this->assertSame(Command::SUCCESS, $exitCode, $commandTester->getDisplay());
+        $display = $commandTester->getDisplay();
+        $this->assertMatchesRegularExpression('/Rank\s*\|\s*Lexical\s*\|\s*Vector\s*\|\s*Score\s*\|\s*Date\s*\|\s*Title\s*\|\s*URL/', $display);
+        $this->assertMatchesRegularExpression('/\|\s*1\s*\|\s*1\s*\|\s*1\s*\|\s*0\.[0-9]{4}\s*\|\s*2026-03-01\s*\|\s*Verträge\s*\|\s*http:\/\/localhost\/de\/vertraege#c11\s*\|/u', $display);
+        $this->assertLessThan(strpos($display, 'Drei Monate [1].'), strpos($display, 'Lexical'));
+    }
+
+    #[Test]
+    public function normalOutputHasNoRetrievalDiagnostics(): void
+    {
+        $this->writeChatbotSite(getenv('MOCK_BASE_URL') . '/ollama');
+        $this->stubSolr('core_de');
+        $this->stubChat(json_encode(['message' => ['role' => 'assistant', 'content' => 'Drei Monate [1].'], 'done' => false]) . "\n"
+            . json_encode(['done' => true]) . "\n");
+        $commandTester = new CommandTester($this->get(AskCommand::class));
+
+        $commandTester->execute([
+            'site' => 'chatbot',
+            'language' => '1',
+            'question' => 'Wie lang ist die Kündigungsfrist?',
+        ]);
+
+        $this->assertStringNotContainsString('Lexical', $commandTester->getDisplay());
     }
 
     #[Test]
@@ -117,6 +160,8 @@ final class AskCommandTest extends AbstractFunctionalTestCase
                             'pageTitle_stringS' => 'Verträge',
                             'url' => 'http://localhost/de/vertraege#c11',
                             'content' => 'Die Kündigungsfrist beträgt drei Monate.',
+                            'type' => 'pages',
+                            'chunkDate_dateS' => '2026-03-01T09:15:00Z',
                         ],
                     ],
                 ],

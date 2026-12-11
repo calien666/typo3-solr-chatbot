@@ -69,6 +69,28 @@ final class ChunkDocumentFactoryTest extends TestCase
     }
 
     #[Test]
+    public function chunkCarriesTheContentDateInUtc(): void
+    {
+        $documents = (new ChunkDocumentFactory())->create($this->pageDocument(), [
+            new Chunk('c42', [], 'Text'),
+            new Chunk('c43', [], 'More text'),
+        ], [], new \DateTimeImmutable('2026-03-01 10:15:00', new \DateTimeZone('Europe/Berlin')));
+
+        $this->assertSame('2026-03-01T09:15:00Z', $documents[0]['chunkDate_dateS']);
+        $this->assertSame('2026-03-01T09:15:00Z', $documents[1]['chunkDate_dateS']);
+    }
+
+    #[Test]
+    public function chunkWithoutContentDateHasNoDateField(): void
+    {
+        $documents = (new ChunkDocumentFactory())->create($this->pageDocument(), [
+            new Chunk('c42', [], 'Text'),
+        ]);
+
+        $this->assertArrayNotHasKey('chunkDate_dateS', $documents[0]->getFields());
+    }
+
+    #[Test]
     public function fragmentOfThePageUrlIsReplaced(): void
     {
         $page = $this->pageDocument();

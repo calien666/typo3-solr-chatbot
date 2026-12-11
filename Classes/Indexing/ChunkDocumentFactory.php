@@ -35,9 +35,10 @@ final class ChunkDocumentFactory
     /**
      * @param list<Chunk> $chunks
      * @param list<string> $metadata Further fields of the document every chunk copies, where the document has them
+     * @param \DateTimeImmutable|null $date The date of the content, written to `chunkDate_dateS`; null for none
      * @return list<Document>
      */
-    public function create(Document $page, array $chunks, array $metadata = []): array
+    public function create(Document $page, array $chunks, array $metadata = [], ?\DateTimeImmutable $date = null): array
     {
         $pageFields = $page->getFields();
         $pageTitle = (string)($pageFields['title'] ?? '');
@@ -60,6 +61,9 @@ final class ChunkDocumentFactory
             $document->setField('content', $chunk->text);
             $document->setField('url', $chunk->anchor === '' ? $pageUrl : $pageUrl . '#' . $chunk->anchor);
             $document->setField('vectorContent', implode(' › ', [$pageTitle, ...$chunk->headingPath]) . ': ' . $chunk->text);
+            if ($date !== null) {
+                $document->setField('chunkDate_dateS', $date->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\\TH:i:s\\Z'));
+            }
             $documents[] = $document;
         }
         return $documents;

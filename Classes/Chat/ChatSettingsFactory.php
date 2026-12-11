@@ -66,6 +66,9 @@ final readonly class ChatSettingsFactory
             noticeText: str_starts_with($chat->noticeText, 'LLL:') ? $languageService->sL($chat->noticeText) : $chat->noticeText,
             maximumConcurrentAnswers: $chat->maximumConcurrentAnswers,
             maximumAnswerTime: $chat->maximumAnswerTime,
+            temperature: $chat->temperature,
+            contextLength: $chat->contextLength,
+            timezone: $chat->timezone,
         );
     }
 
