@@ -1,0 +1,18 @@
+{
+    "name": "calien/solr-chatbot-chunk-event-probe",
+    "type": "typo3-cms-extension",
+    "description": "Chunk event probe - Drops the text of content element c12 and adds a field to every chunk document",
+    "license": "GPL-2.0-or-later",
+    "require": {
+        "typo3/cms-core": "^14.3"
+    },
+    "extra": {
+        "typo3/cms": {
+            "extension-key": "solr_chatbot_chunk_event_probe",
+            "Package": {
+                "providesPackages": {}
+            },
+            "version": "1.0.0"
+        }
+    }
+}
