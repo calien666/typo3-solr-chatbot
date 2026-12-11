@@ -193,7 +193,7 @@ test.describe('widget', () => {
   });
 
   test('the live region announces the complete answer once, not every token', async ({ page }) => {
-    await stubAnswer(['Three ', 'months ', 'notice.'], { delay: 1500 });
+    await stubAnswer(['Three ', 'months ', 'notice [1].'], { delay: 1500 });
     await open(page);
     const widget = page.locator('solr-chatbot');
     await page.evaluate(() => {
@@ -205,10 +205,10 @@ test.describe('widget', () => {
 
     await widget.getByRole('textbox', { name: 'Your question' }).fill('How long is the notice period?');
     await page.keyboard.press('Enter');
-    await expect(widget.locator('ol').getByText('Three months notice.')).toBeVisible();
+    await expect(widget.locator('ol').getByText('Three months notice [1].')).toBeVisible();
 
     const announced = await page.evaluate(() => (window as unknown as { announced: string[] }).announced.filter((text) => text !== ''));
-    expect(announced).toEqual(['The answer is being written.', `Three months notice. ${notice}`]);
+    expect(announced).toEqual(['The answer is being written.', `Three months notice [1]. ${notice}`]);
   });
 
   test('after an error the question stays in the input', async ({ page }) => {

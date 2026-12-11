@@ -243,7 +243,7 @@
         </unit>
         <unit id="settings.description.solrChatbot.chat.noAnswerText">
             <segment>
-                <source>Answer when no content matches the question; the chat model is not asked then. Empty uses a translated default.</source>
+                <source>Answer when no content matches the question or the content does not answer it. Empty uses a translated default.</source>
             </segment>
         </unit>
         <unit id="settings.solrChatbot.chat.noticeText">

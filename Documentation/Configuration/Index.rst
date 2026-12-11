@@ -219,15 +219,17 @@ The chat model writes the answer from the retrieved chunks, see :ref:`chat`.
     :type: string
     :default: empty
 
-    Answer sent when no chunk matches the question; the chat model is not asked then. Empty: a built-in text in the
-    language of the request, in English or German. A text set here replaces it in every language of the site.
+    Answer sent when no chunk matches the question; the chat model is not asked then. When chunks match but do not
+    answer the question, the chat model is told to reply with this text, and the answer gets no sources and no
+    notice. Empty: a built-in text in the language of the request, in English or German. A text set here replaces
+    it in every language of the site.
 
 ..  confval:: solrChatbot.chat.noticeText
     :name: solrChatbot-chat-noticeText
     :type: string
     :default: `LLL:EXT:solr_chatbot/Resources/Private/Language/chat.xlf:notice`
 
-    Notice sent with every answer that is based on sources, below the sources: by default "The linked pages are
+    Notice sent with every answer that cites sources, below the sources: by default "The linked pages are
     binding. Please check dates, deadlines and fees there.", in English or German. An `LLL:` reference to a label of
     your own is translated into the language of the request; any other text is used in every language. Empty sends
     no notice.
