@@ -1,1 +1,137 @@
 plugin.tx_solr.search.query.filter.solrChatbotExcludeChunks = -isChatbotChunk_boolS:true
+
+[site("settings").get("solrChatbot.enabled") && site("settings").get("solrChatbot.frontend.loadMode") == "widget"]
+page {
+    includeJSFooter.solrChatbotWidget = EXT:solr_chatbot/Resources/Public/JavaScript/SolrChatbotElement.js
+    includeJSFooter.solrChatbotWidget {
+        type = module
+        excludeFromConcatenation = 1
+        disableCompression = 1
+    }
+
+    footerData.1796970000 = COA
+    footerData.1796970000 {
+        10 = TEXT
+        10 {
+            data = siteLanguage:base
+            replacement.10 {
+                search = #/$#
+                replace =
+                useRegExp = 1
+            }
+            htmlSpecialChars = 1
+            wrap = <solr-chatbot endpoint="|/_chatbot/ask"
+        }
+
+        20 = TEXT
+        20 {
+            value = {$solrChatbot.chat.maximumHistoryTurns}
+            intval = 1
+            noTrimWrap = | history-turns="|"|
+        }
+
+        30 = TEXT
+        30 {
+            value = {$solrChatbot.chat.maximumQuestionLength}
+            intval = 1
+            noTrimWrap = | maximum-length="|"|
+        }
+
+        100 = TEXT
+        100 {
+            data = LLL:EXT:solr_chatbot/Resources/Private/Language/widget.xlf:widget.title
+            htmlSpecialChars = 1
+            noTrimWrap = | label-title="|"|
+        }
+
+        110 = TEXT
+        110 {
+            data = LLL:EXT:solr_chatbot/Resources/Private/Language/widget.xlf:widget.open
+            htmlSpecialChars = 1
+            noTrimWrap = | label-open="|"|
+        }
+
+        120 = TEXT
+        120 {
+            data = LLL:EXT:solr_chatbot/Resources/Private/Language/widget.xlf:widget.close
+            htmlSpecialChars = 1
+            noTrimWrap = | label-close="|"|
+        }
+
+        130 = TEXT
+        130 {
+            data = LLL:EXT:solr_chatbot/Resources/Private/Language/widget.xlf:widget.input
+            htmlSpecialChars = 1
+            noTrimWrap = | label-input="|"|
+        }
+
+        140 = TEXT
+        140 {
+            data = LLL:EXT:solr_chatbot/Resources/Private/Language/widget.xlf:widget.send
+            htmlSpecialChars = 1
+            noTrimWrap = | label-send="|"|
+        }
+
+        150 = TEXT
+        150 {
+            data = LLL:EXT:solr_chatbot/Resources/Private/Language/widget.xlf:widget.stop
+            htmlSpecialChars = 1
+            noTrimWrap = | label-stop="|"|
+        }
+
+        160 = TEXT
+        160 {
+            data = LLL:EXT:solr_chatbot/Resources/Private/Language/widget.xlf:widget.clear
+            htmlSpecialChars = 1
+            noTrimWrap = | label-clear="|"|
+        }
+
+        170 = TEXT
+        170 {
+            data = LLL:EXT:solr_chatbot/Resources/Private/Language/widget.xlf:widget.sources
+            htmlSpecialChars = 1
+            noTrimWrap = | label-sources="|"|
+        }
+
+        180 = TEXT
+        180 {
+            data = LLL:EXT:solr_chatbot/Resources/Private/Language/widget.xlf:widget.answering
+            htmlSpecialChars = 1
+            noTrimWrap = | label-answering="|"|
+        }
+
+        190 = TEXT
+        190 {
+            data = LLL:EXT:solr_chatbot/Resources/Private/Language/widget.xlf:widget.stopped
+            htmlSpecialChars = 1
+            noTrimWrap = | label-stopped="|"|
+        }
+
+        200 = TEXT
+        200 {
+            data = LLL:EXT:solr_chatbot/Resources/Private/Language/widget.xlf:widget.error
+            htmlSpecialChars = 1
+            noTrimWrap = | label-error="|"|
+        }
+
+        210 = TEXT
+        210 {
+            data = LLL:EXT:solr_chatbot/Resources/Private/Language/widget.xlf:widget.rateLimited
+            htmlSpecialChars = 1
+            noTrimWrap = | label-rate-limited="|"|
+        }
+
+        999 = TEXT
+        999.value = ></solr-chatbot>
+    }
+}
+[END]
+
+[site("settings").get("solrChatbot.enabled") && site("settings").get("solrChatbot.frontend.loadMode") == "client"]
+page.includeJSFooter.solrChatbotClient = EXT:solr_chatbot/Resources/Public/JavaScript/ChatbotClient.js
+page.includeJSFooter.solrChatbotClient {
+    type = module
+    excludeFromConcatenation = 1
+    disableCompression = 1
+}
+[END]

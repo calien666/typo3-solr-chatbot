@@ -12,6 +12,8 @@ categories:
     parent: solrChatbot
   solrChatbot.concurrency:
     parent: solrChatbot
+  solrChatbot.frontend:
+    parent: solrChatbot
 
 settings:
   solrChatbot.enabled:
@@ -133,3 +135,11 @@ settings:
     default: 120
     type: int
     category: solrChatbot.concurrency
+  solrChatbot.frontend.loadMode:
+    default: 'widget'
+    type: string
+    enum:
+      widget: 'Chat widget'
+      client: 'Client module only'
+      none: 'Nothing'
+    category: solrChatbot.frontend

@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:2.0" version="2.0" srcLang="en">
+    <file id="solr_chatbot-widget">
+        <unit id="widget.title">
+            <segment>
+                <source>Questions about this website</source>
+            </segment>
+        </unit>
+        <unit id="widget.open">
+            <segment>
+                <source>Ask a question</source>
+            </segment>
+        </unit>
+        <unit id="widget.close">
+            <segment>
+                <source>Close</source>
+            </segment>
+        </unit>
+        <unit id="widget.input">
+            <segment>
+                <source>Your question</source>
+            </segment>
+        </unit>
+        <unit id="widget.send">
+            <segment>
+                <source>Send</source>
+            </segment>
+        </unit>
+        <unit id="widget.stop">
+            <segment>
+                <source>Stop</source>
+            </segment>
+        </unit>
+        <unit id="widget.clear">
+            <segment>
+                <source>New conversation</source>
+            </segment>
+        </unit>
+        <unit id="widget.sources">
+            <segment>
+                <source>Sources</source>
+            </segment>
+        </unit>
+        <unit id="widget.answering">
+            <segment>
+                <source>The answer is being written.</source>
+            </segment>
+        </unit>
+        <unit id="widget.stopped">
+            <segment>
+                <source>The answer was stopped.</source>
+            </segment>
+        </unit>
+        <unit id="widget.error">
+            <segment>
+                <source>The question could not be answered. Please try again later.</source>
+            </segment>
+        </unit>
+        <unit id="widget.rateLimited">
+            <segment>
+                <source>Too many questions. Please try again in %s seconds.</source>
+            </segment>
+        </unit>
+    </file>
+</xliff>

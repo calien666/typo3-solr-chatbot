@@ -1,0 +1,259 @@
+import { test, expect, Page } from '@playwright/test';
+
+// The sites of Build/Scripts/setupAcceptanceComposer.sh: "main" loads the widget, "client" only the client module,
+// "none" nothing. Solr and Ollama are answered by the WireMock server.
+
+const mock = process.env.MOCK_BASE_URL || 'http://mock:8080';
+const widgetPage = 'http://web/';
+const clientPage = 'http://web/client/';
+const nonePage = 'http://web/none/';
+
+async function stub(request: object, response: object): Promise<void> {
+  const result = await fetch(`${mock}/__admin/mappings`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ request, response }),
+  });
+  expect(result.ok).toBeTruthy();
+}
+
+async function stubAnswer(tokens: string[], options: { delay?: number } = {}): Promise<void> {
+  const lines = [
+    ...tokens.map((token) => ({ message: { role: 'assistant', content: token }, done: false })),
+    { done: true },
+  ].map((line) => JSON.stringify(line) + '\n').join('');
+  await stub({ method: 'POST', urlPath: '/ollama/api/chat' }, {
+    status: 200,
+    body: lines,
+    ...(options.delay ? { chunkedDribbleDelay: { numberOfChunks: tokens.length + 1, totalDuration: options.delay } } : {}),
+  });
+}
+
+async function scriptUrls(page: Page): Promise<string[]> {
+  return page.evaluate(() => Array.from(document.querySelectorAll('script[src]')).map((script) => (script as HTMLScriptElement).src));
+}
+
+async function open(page: Page): Promise<void> {
+  await page.goto(widgetPage);
+  await page.locator('solr-chatbot').getByRole('button', { name: 'Ask a question' }).click();
+}
+
+test.beforeEach(async () => {
+  await fetch(`${mock}/__admin/reset`, { method: 'POST' });
+  await stub({ method: 'GET', urlPath: '/solr/core_en/select' }, {
+    status: 200,
+    jsonBody: {
+      response: {
+        numFound: 2,
+        docs: [
+          {
+            id: 'a',
+            uid: 1,
+            chunkAnchor_stringS: 'c1',
+            title: 'Notice period',
+            pageTitle_stringS: 'Contracts',
+            url: 'http://web/contracts#c1',
+            content: 'The notice period is three months.',
+          },
+          {
+            id: 'b',
+            uid: 1,
+            chunkAnchor_stringS: 'c2',
+            title: 'Old contracts',
+            pageTitle_stringS: 'Contracts',
+            url: 'http://web/contracts#c2',
+            content: 'Contracts before 2020 keep six months.',
+          },
+        ],
+      },
+    },
+  });
+});
+
+test.describe('loading modes', () => {
+  test('the widget page has a chatbot element and no script but those of the extension', async ({ page }) => {
+    const scripts: string[] = [];
+    page.on('request', (request) => {
+      if (request.resourceType() === 'script') {
+        scripts.push(new URL(request.url()).pathname);
+      }
+    });
+    await page.goto(widgetPage);
+
+    await expect(page.locator('solr-chatbot')).toHaveCount(1);
+    await expect(page.locator('solr-chatbot').getByRole('button', { name: 'Ask a question' })).toBeVisible();
+    expect(scripts.length).toBeGreaterThan(0);
+    for (const script of scripts) {
+      expect(script).toMatch(/\/JavaScript\/(SolrChatbotElement|ChatbotClient|WidgetLabels|WidgetStyles)\.js$/);
+    }
+  });
+
+  test('client only: the client is loaded and answers, no chatbot element is rendered', async ({ page }) => {
+    await stubAnswer(['Three ', 'months.']);
+    await page.goto(clientPage);
+
+    await expect(page.locator('solr-chatbot')).toHaveCount(0);
+    const client = (await scriptUrls(page)).find((url) => url.includes('/JavaScript/ChatbotClient.js'));
+    expect(client).toBeDefined();
+    const answer = await page.evaluate(async (url) => {
+      const { ChatbotClient } = await import(url);
+      const chatbot = new ChatbotClient({ endpoint: '/client/_chatbot/ask' });
+      return new Promise((resolve) => {
+        chatbot.addEventListener('done', (event: CustomEvent) => resolve(event.detail.answer));
+        chatbot.addEventListener('error', (event: CustomEvent) => resolve('error: ' + event.detail.code));
+        chatbot.ask('How long is the notice period?');
+      });
+    }, client!);
+    expect(answer).toBe('Three months.');
+  });
+
+  test('none: the page loads no JavaScript of the extension', async ({ page }) => {
+    await page.goto(nonePage);
+
+    await expect(page.locator('solr-chatbot')).toHaveCount(0);
+    expect((await scriptUrls(page)).filter((url) => url.includes('/JavaScript/'))).toEqual([]);
+  });
+});
+
+test.describe('widget', () => {
+  test('keyboard only: open, type, send, and focus stays in the input', async ({ page }) => {
+    await stubAnswer(['Three ', 'months ', '[1].']);
+    await page.goto(widgetPage);
+    const widget = page.locator('solr-chatbot');
+
+    await widget.getByRole('button', { name: 'Ask a question' }).focus();
+    await page.keyboard.press('Enter');
+    const input = widget.getByRole('textbox', { name: 'Your question' });
+    await expect(input).toBeFocused();
+    await page.keyboard.type('How long is the notice period?');
+    await page.keyboard.press('Enter');
+
+    await expect(widget.locator('ol').getByText('Three months [1].')).toBeVisible();
+    await expect(input).toBeFocused();
+    await expect(input).toHaveValue('');
+  });
+
+  test('closing with Escape returns focus to the launcher', async ({ page }) => {
+    await open(page);
+    const widget = page.locator('solr-chatbot');
+    await expect(widget.getByRole('textbox', { name: 'Your question' })).toBeFocused();
+
+    await page.keyboard.press('Escape');
+
+    await expect(widget.getByRole('dialog')).toBeHidden();
+    await expect(widget.getByRole('button', { name: 'Ask a question' })).toBeFocused();
+  });
+
+  test('closing with the close button returns focus to the launcher', async ({ page }) => {
+    await open(page);
+    const widget = page.locator('solr-chatbot');
+
+    await widget.getByRole('button', { name: 'Close' }).click();
+
+    await expect(widget.getByRole('dialog')).toBeHidden();
+    await expect(widget.getByRole('button', { name: 'Ask a question' })).toBeFocused();
+  });
+
+  test('markup in an answer is shown as text', async ({ page }) => {
+    let alerted = false;
+    page.on('dialog', async (dialog) => {
+      alerted = true;
+      await dialog.dismiss();
+    });
+    await stubAnswer(['<img src=x onerror=alert(1)>']);
+    await open(page);
+    const widget = page.locator('solr-chatbot');
+
+    await widget.getByRole('textbox', { name: 'Your question' }).fill('Show me markup');
+    await page.keyboard.press('Enter');
+
+    await expect(widget.locator('ol').getByText('<img src=x onerror=alert(1)>')).toBeVisible();
+    await expect(widget.locator('img')).toHaveCount(0);
+    expect(alerted).toBe(false);
+  });
+
+  test('the sources of an answer are links to their anchored URLs', async ({ page }) => {
+    await stubAnswer(['Three months [1], before 2020 six [2].']);
+    await open(page);
+    const widget = page.locator('solr-chatbot');
+
+    await widget.getByRole('textbox', { name: 'Your question' }).fill('How long is the notice period?');
+    await page.keyboard.press('Enter');
+
+    await expect(widget.getByRole('link', { name: 'Contracts - Notice period' })).toHaveAttribute('href', 'http://web/contracts#c1');
+    await expect(widget.getByRole('link', { name: 'Contracts - Old contracts' })).toHaveAttribute('href', 'http://web/contracts#c2');
+  });
+
+  test('the live region announces the complete answer once, not every token', async ({ page }) => {
+    await stubAnswer(['Three ', 'months ', 'notice.'], { delay: 1500 });
+    await open(page);
+    const widget = page.locator('solr-chatbot');
+    await page.evaluate(() => {
+      const region = document.querySelector('solr-chatbot')!.shadowRoot!.querySelector('[aria-live]')!;
+      const announced: string[] = [];
+      (window as unknown as { announced: string[] }).announced = announced;
+      new MutationObserver(() => announced.push(region.textContent ?? '')).observe(region, { childList: true, characterData: true, subtree: true });
+    });
+
+    await widget.getByRole('textbox', { name: 'Your question' }).fill('How long is the notice period?');
+    await page.keyboard.press('Enter');
+    await expect(widget.locator('ol').getByText('Three months notice.')).toBeVisible();
+
+    const announced = await page.evaluate(() => (window as unknown as { announced: string[] }).announced.filter((text) => text !== ''));
+    expect(announced).toEqual(['The answer is being written.', 'Three months notice.']);
+  });
+
+  test('after an error the question stays in the input', async ({ page }) => {
+    await stub({ method: 'POST', urlPath: '/ollama/api/chat' }, { status: 500, body: 'down' });
+    await open(page);
+    const widget = page.locator('solr-chatbot');
+    const input = widget.getByRole('textbox', { name: 'Your question' });
+
+    await input.fill('How long is the notice period?');
+    await page.keyboard.press('Enter');
+
+    await expect(widget.locator('ol').getByText('The question could not be answered. Please try again later.')).toBeVisible();
+    await expect(input).toHaveValue('How long is the notice period?');
+  });
+
+  test('the conversation is shown again after a reload and can be cleared', async ({ page }) => {
+    await stubAnswer(['Three months.']);
+    await open(page);
+    const widget = page.locator('solr-chatbot');
+    await widget.getByRole('textbox', { name: 'Your question' }).fill('How long is the notice period?');
+    await page.keyboard.press('Enter');
+    await expect(widget.locator('ol').getByText('Three months.')).toBeVisible();
+
+    await page.reload();
+    await widget.getByRole('button', { name: 'Ask a question' }).click();
+    await expect(widget.locator('ol').getByText('How long is the notice period?')).toBeVisible();
+    await expect(widget.locator('ol').getByText('Three months.')).toBeVisible();
+
+    await widget.getByRole('button', { name: 'New conversation' }).click();
+    await expect(widget.locator('ol').getByText('Three months.')).toHaveCount(0);
+  });
+
+  test('every control is at least 24 by 24 CSS pixels', async ({ page }) => {
+    await stubAnswer(['Three months [1].']);
+    await open(page);
+    const widget = page.locator('solr-chatbot');
+    await widget.getByRole('textbox', { name: 'Your question' }).fill('How long is the notice period?');
+    await page.keyboard.press('Enter');
+    await expect(widget.getByRole('link', { name: 'Contracts - Notice period' })).toBeVisible();
+
+    for (const control of await widget.locator('button:visible, a:visible').all()) {
+      const box = await control.boundingBox();
+      expect(box!.width, await control.textContent() ?? '').toBeGreaterThanOrEqual(24);
+      expect(box!.height, await control.textContent() ?? '').toBeGreaterThanOrEqual(24);
+    }
+  });
+
+  test('a site colour set on the element is used for the accent', async ({ page }) => {
+    await page.goto(widgetPage);
+    await page.locator('solr-chatbot').evaluate((element) => (element as HTMLElement).style.setProperty('--solr-chatbot-accent', 'rgb(255, 0, 0)'));
+
+    await page.locator('solr-chatbot').getByRole('button', { name: 'Ask a question' }).click();
+
+    await expect(page.locator('solr-chatbot').getByRole('button', { name: 'Send' })).toHaveCSS('background-color', 'rgb(255, 0, 0)');
+  });
+});
