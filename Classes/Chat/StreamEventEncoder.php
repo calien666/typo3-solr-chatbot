@@ -7,7 +7,7 @@ namespace Calien\SolrChatbot\Chat;
 use Calien\SolrChatbot\Domain\Source;
 
 /**
- * Encodes the events of a streamed answer as NDJSON lines: `token`, `sources`, `error` and `done`.
+ * Encodes the events of a streamed answer as NDJSON lines: `token`, `sources`, `notice`, `error` and `done`.
  */
 final class StreamEventEncoder
 {
@@ -33,6 +33,14 @@ final class StreamEventEncoder
                 'title' => $source->title,
                 'url' => $source->url,
             ], $sources),
+        ]);
+    }
+
+    public function notice(string $text): string
+    {
+        return $this->line([
+            'type' => 'notice',
+            'text' => $text,
         ]);
     }
 

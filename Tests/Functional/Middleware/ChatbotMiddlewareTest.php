@@ -46,7 +46,8 @@ final class ChatbotMiddlewareTest extends AbstractFunctionalTestCase
         $this->assertSame('no', $response->getHeaderLine('X-Accel-Buffering'));
         $this->assertStringContainsString('no-store', $response->getHeaderLine('Cache-Control'));
         $lines = explode("\n", trim((string)$response->getBody()));
-        $this->assertSame(['token', 'sources', 'done'], array_map(static fn(string $line): string => json_decode($line, true)['type'], $lines));
+        $this->assertSame(['token', 'sources', 'notice', 'done'], array_map(static fn(string $line): string => json_decode($line, true)['type'], $lines));
+        $this->assertSame('Verbindlich sind die verlinkten Seiten. Bitte prüfen Sie Termine, Fristen und Gebühren dort.', json_decode($lines[2], true)['text']);
         $requests = $this->findRequests('GET', '/solr/core_de/select', 'urlPath');
         $this->assertNotSame([], $requests);
         foreach ($requests as $request) {

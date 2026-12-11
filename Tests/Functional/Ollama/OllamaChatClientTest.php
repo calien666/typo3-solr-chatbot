@@ -195,7 +195,7 @@ final class OllamaChatClientTest extends AbstractFunctionalTestCase
 
     private function chat(int $timeout = 10): ChatConfiguration
     {
-        return new ChatConfiguration('qwen3', '', '', 500, 6, $timeout, 10, 60);
+        return new ChatConfiguration('qwen3', '', '', 500, 6, $timeout, 10, 60, '');
     }
 
     /**

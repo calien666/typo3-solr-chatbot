@@ -69,6 +69,9 @@ final class AskCommand extends Command
                 $output->writeln(sprintf('[%d] %s: %s', $source['id'] ?? 0, $source['title'] ?? '', $source['url'] ?? ''));
             }
         }
+        if ($type === 'notice') {
+            $output->writeln(['', (string)($event['text'] ?? '')]);
+        }
         if ($type === 'error') {
             $output->writeln(['', sprintf('<error>The answer failed: %s</error>', (string)($event['code'] ?? ''))]);
             return false;

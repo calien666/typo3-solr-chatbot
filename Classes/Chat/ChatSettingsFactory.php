@@ -36,33 +36,34 @@ final readonly class ChatSettingsFactory
     }
 
     /**
-     * Without a configured "no answer" text, the label of the language is used.
+     * Without a configured "no answer" text, the label of the language is used; an `LLL:` reference as notice text is
+     * translated into the language.
      */
     public function forSite(Site $site, SiteLanguage $language): ChatSettings
     {
         $settings = $site->getSettings();
         return new ChatSettings(
             $this->chatbotConfigurationFactory->fromSiteSettings($settings),
-            $this->withNoAnswerText($this->chatConfigurationFactory->fromSiteSettings($settings), $language),
+            $this->withTexts($this->chatConfigurationFactory->fromSiteSettings($settings), $language),
             $this->retrievalConfigurationFactory->fromSiteSettings($settings),
         );
     }
 
-    private function withNoAnswerText(ChatConfiguration $chat, SiteLanguage $language): ChatConfiguration
+    private function withTexts(ChatConfiguration $chat, SiteLanguage $language): ChatConfiguration
     {
-        if ($chat->noAnswerText !== '') {
-            return $chat;
-        }
+        $languageService = $this->languageServiceFactory->createFromSiteLanguage($language);
         return new ChatConfiguration(
             model: $chat->model,
             systemPrompt: $chat->systemPrompt,
-            noAnswerText: $this->languageServiceFactory->createFromSiteLanguage($language)
-                ->sL('LLL:EXT:solr_chatbot/Resources/Private/Language/chat.xlf:noAnswer'),
+            noAnswerText: $chat->noAnswerText !== ''
+                ? $chat->noAnswerText
+                : $languageService->sL('LLL:EXT:solr_chatbot/Resources/Private/Language/chat.xlf:noAnswer'),
             maximumQuestionLength: $chat->maximumQuestionLength,
             maximumHistoryTurns: $chat->maximumHistoryTurns,
             timeout: $chat->timeout,
             rateLimit: $chat->rateLimit,
             rateLimitInterval: $chat->rateLimitInterval,
+            noticeText: str_starts_with($chat->noticeText, 'LLL:') ? $languageService->sL($chat->noticeText) : $chat->noticeText,
         );
     }
 

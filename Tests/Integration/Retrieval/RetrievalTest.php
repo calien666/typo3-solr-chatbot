@@ -181,7 +181,7 @@ final class RetrievalTest extends AbstractFunctionalTestCase
         );
         $settings = new ChatSettings(
             new ChatbotConfiguration((string)getenv('OLLAMA_URL'), (string)getenv('OLLAMA_EMBEDDING_MODEL')),
-            new ChatConfiguration((string)getenv('OLLAMA_CHAT_MODEL'), '', 'No answer.', 500, 6, 300, 10, 60),
+            new ChatConfiguration((string)getenv('OLLAMA_CHAT_MODEL'), '', 'No answer.', 500, 6, 300, 10, 60, ''),
             new RetrievalConfiguration(resultCount: 3, minimumScore: 0.0, rankConstant: 60, vectorTopK: 20),
         );
 

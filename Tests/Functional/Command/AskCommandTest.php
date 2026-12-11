@@ -52,6 +52,7 @@ final class AskCommandTest extends AbstractFunctionalTestCase
         $display = $commandTester->getDisplay();
         $this->assertStringContainsString('Drei Monate [1].', $display);
         $this->assertStringContainsString('[1] Verträge: http://localhost/de/vertraege#c11', $display);
+        $this->assertStringContainsString('Verbindlich sind die verlinkten Seiten.', $display);
         $requests = $this->findRequests('GET', '/solr/core_de/select', 'urlPath');
         $this->assertNotSame([], $requests);
         foreach ($requests as $request) {

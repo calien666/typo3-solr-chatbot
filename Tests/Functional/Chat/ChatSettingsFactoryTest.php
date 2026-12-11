@@ -69,4 +69,66 @@ final class ChatSettingsFactoryTest extends AbstractFunctionalTestCase
             $this->assertSame('Please call us.', $settings->chat->noAnswerText);
         }
     }
+
+    #[Test]
+    #[DataProvider('noticeLanguages')]
+    public function defaultNoticeIsTheLabelOfTheSiteLanguage(int $languageId, string $expected): void
+    {
+        $this->writeChatbotSite('http://ollama:11434');
+        $site = $this->get(SiteFinder::class)->getSiteByIdentifier('chatbot');
+
+        $settings = $this->get(ChatSettingsFactory::class)->forSite($site, $site->getLanguageById($languageId));
+
+        $this->assertSame($expected, $settings->chat->noticeText);
+    }
+
+    public static function noticeLanguages(): \Generator
+    {
+        yield 'English' => [
+            'languageId' => 0,
+            'expected' => 'The linked pages are binding. Please check dates, deadlines and fees there.',
+        ];
+        yield 'German' => [
+            'languageId' => 1,
+            'expected' => 'Verbindlich sind die verlinkten Seiten. Bitte prüfen Sie Termine, Fristen und Gebühren dort.',
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('configuredNotices')]
+    public function configuredNoticeIsUsedInEveryLanguage(string $noticeText, string $expected): void
+    {
+        $this->writeChatbotSite('http://ollama:11434', [
+            'settings' => [
+                'solrChatbot' => [
+                    'ollama' => [
+                        'url' => 'http://ollama:11434',
+                        'embeddingModel' => 'embeddinggemma',
+                    ],
+                    'chat' => [
+                        'noticeText' => $noticeText,
+                    ],
+                ],
+            ],
+        ]);
+        $site = $this->get(SiteFinder::class)->getSiteByIdentifier('chatbot');
+
+        foreach ([0, 1] as $languageId) {
+            $settings = $this->get(ChatSettingsFactory::class)->forSite($site, $site->getLanguageById($languageId));
+
+            $this->assertSame($expected, $settings->chat->noticeText);
+        }
+    }
+
+    public static function configuredNotices(): \Generator
+    {
+        yield 'own text' => [
+            'noticeText' => 'Only the examination regulations are binding.',
+            'expected' => 'Only the examination regulations are binding.',
+        ];
+        yield 'empty switches the notice off' => [
+            'noticeText' => '',
+            'expected' => '',
+        ];
+    }
 }

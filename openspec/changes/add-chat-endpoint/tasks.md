@@ -44,7 +44,7 @@
 ## 8. Binding information and peak load
 
 - [x] 8.1 Unit tests, then the verbatim and citation rules for dates, deadlines, fees and figures in `PromptBuilder`
-- [ ] 8.2 Unit tests, then the `notice` event in the NDJSON encoder; site setting `solrChatbot.chat.noticeText`
+- [x] 8.2 Unit tests, then the `notice` event in the NDJSON encoder; site setting `solrChatbot.chat.noticeText`
       with the translated default; functional tests for the notice scenarios
 - [ ] 8.3 Site settings `solrChatbot.concurrency.maximumAnswers` and `solrChatbot.concurrency.maximumAnswerTime`
       with unit tests of the configuration factory first

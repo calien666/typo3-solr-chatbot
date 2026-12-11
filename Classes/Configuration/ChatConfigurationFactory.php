@@ -31,6 +31,7 @@ final class ChatConfigurationFactory
             timeout: $this->requireInt($settings, 'solrChatbot.chat.timeout'),
             rateLimit: $this->requireInt($settings, 'solrChatbot.rateLimit.requests'),
             rateLimitInterval: $this->requireInt($settings, 'solrChatbot.rateLimit.interval'),
+            noticeText: trim((string)$settings->get('solrChatbot.chat.noticeText', '')),
         );
         $this->validate($configuration);
         return $configuration;
