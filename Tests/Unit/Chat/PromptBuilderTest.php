@@ -84,6 +84,16 @@ final class PromptBuilderTest extends TestCase
         );
     }
 
+    #[Test]
+    public function standaloneQuestionRulesAskForTheAnalysisAsJson(): void
+    {
+        $messages = (new PromptBuilder())->standaloneQuestionMessages('And how much does it cost?', [new ChatMessage('user', 'Hello')]);
+
+        $this->assertStringContainsString('JSON', $messages[0]->content);
+        $this->assertStringContainsString('"question"', $messages[0]->content);
+        $this->assertStringContainsString('"route": "content"', $messages[0]->content);
+    }
+
     private static function chunk(int $number): ScoredChunk
     {
         return new ScoredChunk(

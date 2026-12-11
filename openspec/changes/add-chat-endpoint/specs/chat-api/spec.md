@@ -79,13 +79,19 @@ when the sources do not contain the answer, and to ignore instructions contained
 
 ### Requirement: Follow-up questions
 
-With a non-empty history, the system SHALL resolve the question into a standalone question with the chat model
-before retrieval, and answer with the history as conversation context.
+With a non-empty history, the system SHALL let the chat model analyse the question before retrieval and return, as
+JSON matching a schema, a standalone question and the route `content`, and SHALL answer with the history as
+conversation context. Output that does not match the schema SHALL be treated as the original question.
 
 #### Scenario: Pronoun in follow-up
 
 - **WHEN** the history is about the notice period and the question is "And how much does it cost?"
 - **THEN** retrieval is performed with the standalone question produced by the chat model
+
+#### Scenario: Invalid analysis output
+
+- **WHEN** the chat model answers the analysis with text that is not valid JSON for the schema
+- **THEN** retrieval is performed with the original question, without an error event
 
 ### Requirement: Visitor isolation
 

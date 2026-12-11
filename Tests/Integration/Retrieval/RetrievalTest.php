@@ -10,6 +10,11 @@ use ApacheSolrForTypo3\Solr\IndexQueue\IndexingService;
 use ApacheSolrForTypo3\Solr\IndexQueue\Queue;
 use ApacheSolrForTypo3\Solr\System\Cache\TwoLevelCache;
 use ApacheSolrForTypo3\Solr\System\Util\SiteUtility;
+use Calien\SolrChatbot\Chat\ChatService;
+use Calien\SolrChatbot\Domain\ChatbotConfiguration;
+use Calien\SolrChatbot\Domain\ChatConfiguration;
+use Calien\SolrChatbot\Domain\ChatRequest;
+use Calien\SolrChatbot\Domain\ChatSettings;
 use Calien\SolrChatbot\Domain\RetrievalConfiguration;
 use Calien\SolrChatbot\Domain\RetrievalScope;
 use Calien\SolrChatbot\Domain\ScoredChunk;
@@ -24,7 +29,7 @@ use TYPO3\CMS\Core\Site\SiteFinder;
 use TYPO3\CMS\Core\Utility\GeneralUtility;
 
 /**
- * Retrieval against real Solr 10.0 cores and Ollama embeddings. Sites "a" and "b" share core_en; their pages render
+ * Retrieval and answers against real Solr 10.0 cores, Ollama embeddings and an Ollama chat model. Sites "a" and "b" share core_en; their pages render
  * their tt_content records.
  */
 final class RetrievalTest extends AbstractFunctionalTestCase
@@ -161,6 +166,38 @@ final class RetrievalTest extends AbstractFunctionalTestCase
         foreach ($result as $scored) {
             $this->assertStringContainsString('/chunk/', $scored->chunk->id, $this->dump($result));
         }
+    }
+
+    #[Test]
+    public function questionIsAnsweredByTheChatModelCitingTheChunkOfThePage(): void
+    {
+        $site = $this->get(SiteFinder::class)->getSiteByIdentifier('a');
+        $core = $this->get(SolrCoreResolver::class)->forSiteLanguage($site, 0);
+        $this->assertNotNull($core);
+        $request = new ChatRequest(
+            'When may I cancel my agreement?',
+            [],
+            new RetrievalScope($core, $this->get(SiteHashService::class)->getSiteHash($site), [0, -1])
+        );
+        $settings = new ChatSettings(
+            new ChatbotConfiguration((string)getenv('OLLAMA_URL'), (string)getenv('OLLAMA_EMBEDDING_MODEL')),
+            new ChatConfiguration((string)getenv('OLLAMA_CHAT_MODEL'), '', 'No answer.', 500, 6, 300, 10, 60),
+            new RetrievalConfiguration(resultCount: 3, minimumScore: 0.0, rankConstant: 60, vectorTopK: 20),
+        );
+
+        $events = [];
+        foreach ($this->get(ChatService::class)->answer($request, $settings) as $line) {
+            $events[] = json_decode($line, true, 512, JSON_THROW_ON_ERROR);
+        }
+
+        $types = array_column($events, 'type');
+        $this->assertNotContains('error', $types, (string)json_encode($events));
+        $this->assertSame('done', end($types));
+        $answer = implode('', array_column(array_filter($events, static fn(array $event): bool => $event['type'] === 'token'), 'text'));
+        $this->assertNotSame('', trim($answer));
+        $this->assertNotSame('No answer.', $answer);
+        $sources = array_values(array_filter($events, static fn(array $event): bool => $event['type'] === 'sources'))[0]['sources'] ?? [];
+        $this->assertStringEndsWith('#c11', $sources[0]['url'] ?? '', (string)json_encode($sources));
     }
 
     /**
