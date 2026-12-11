@@ -20,6 +20,7 @@ parameters:
     - ../../Classes
     - ../../Configuration
     - ../../Tests
+    - ../../ext_localconf.php
 
   treatPhpDocTypesAsCertain: false
   reportUnmatchedIgnoredErrors: true

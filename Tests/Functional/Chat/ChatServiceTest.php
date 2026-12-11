@@ -342,7 +342,7 @@ final class ChatServiceTest extends AbstractFunctionalTestCase
     {
         return new ChatSettings(
             new ChatbotConfiguration(getenv('MOCK_BASE_URL') . '/ollama', 'embeddinggemma'),
-            new ChatConfiguration('qwen3', 'You help customers.', 'Sorry, nothing found.', 500, 6, 10, 10, 60, $noticeText),
+            new ChatConfiguration('qwen3', 'You help customers.', 'Sorry, nothing found.', 500, 6, 10, 10, 60, $noticeText, 4, 120),
             new RetrievalConfiguration(resultCount: 5, minimumScore: 0.0, rankConstant: 60, vectorTopK: 20),
         );
     }

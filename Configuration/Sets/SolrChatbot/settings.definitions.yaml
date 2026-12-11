@@ -10,6 +10,8 @@ categories:
     parent: solrChatbot
   solrChatbot.rateLimit:
     parent: solrChatbot
+  solrChatbot.concurrency:
+    parent: solrChatbot
 
 settings:
   solrChatbot.enabled:
@@ -123,3 +125,11 @@ settings:
     default: 60
     type: int
     category: solrChatbot.rateLimit
+  solrChatbot.concurrency.maximumAnswers:
+    default: 4
+    type: int
+    category: solrChatbot.concurrency
+  solrChatbot.concurrency.maximumAnswerTime:
+    default: 120
+    type: int
+    category: solrChatbot.concurrency

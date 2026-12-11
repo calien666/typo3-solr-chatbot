@@ -30,6 +30,16 @@ final class ChatConfigurationFactoryTest extends TestCase
         $this->assertSame(60, $configuration->timeout);
         $this->assertSame(10, $configuration->rateLimit);
         $this->assertSame(60, $configuration->rateLimitInterval);
+        $this->assertSame(4, $configuration->maximumConcurrentAnswers);
+        $this->assertSame(120, $configuration->maximumAnswerTime);
+    }
+
+    #[Test]
+    public function zeroConcurrentAnswersIsAccepted(): void
+    {
+        $settings = SiteSettings::createFromSettingsTree(self::settings(maximumConcurrentAnswers: 0));
+
+        $this->assertSame(0, (new ChatConfigurationFactory())->fromSiteSettings($settings)->maximumConcurrentAnswers);
     }
 
     #[Test]
@@ -91,6 +101,14 @@ final class ChatConfigurationFactoryTest extends TestCase
             'tree' => self::settings(rateLimitInterval: 0),
             'expectedCode' => 1796944506,
         ];
+        yield 'negative concurrent answers' => [
+            'tree' => self::settings(maximumConcurrentAnswers: -1),
+            'expectedCode' => 1796979375,
+        ];
+        yield 'answer time zero' => [
+            'tree' => self::settings(maximumAnswerTime: 0),
+            'expectedCode' => 1796979375,
+        ];
     }
 
     /**
@@ -102,6 +120,8 @@ final class ChatConfigurationFactoryTest extends TestCase
         int $timeout = 60,
         int $rateLimit = 10,
         int $rateLimitInterval = 60,
+        int $maximumConcurrentAnswers = 4,
+        int $maximumAnswerTime = 120,
     ): array {
         return [
             'solrChatbot' => [
@@ -117,6 +137,10 @@ final class ChatConfigurationFactoryTest extends TestCase
                 'rateLimit' => [
                     'requests' => $rateLimit,
                     'interval' => $rateLimitInterval,
+                ],
+                'concurrency' => [
+                    'maximumAnswers' => $maximumConcurrentAnswers,
+                    'maximumAnswerTime' => $maximumAnswerTime,
                 ],
             ],
         ];

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Calien\SolrChatbot\Tests\Functional\Middleware;
 
+use Calien\SolrChatbot\Chat\AnswerSlotLimiter;
+use Calien\SolrChatbot\Domain\ChatConfiguration;
 use Calien\SolrChatbot\Tests\Functional\AbstractFunctionalTestCase;
 use Calien\SolrChatbot\Tests\Functional\ChatbotSiteTrait;
 use Calien\SolrChatbot\Tests\Functional\WireMockTrait;
@@ -134,6 +136,44 @@ final class ChatbotMiddlewareTest extends AbstractFunctionalTestCase
         $this->assertSame(429, $response->getStatusCode());
         $this->assertGreaterThan(0, (int)$response->getHeaderLine('Retry-After'));
         $this->assertCount($solrRequests, $this->findRequests('GET', '/solr/core_en/select', 'urlPath'));
+    }
+
+    #[Test]
+    public function questionWithoutFreeSlotRespondsBusyWithoutAskingSolrOrOllama(): void
+    {
+        $this->writeSite(['concurrency' => ['maximumAnswers' => 1, 'maximumAnswerTime' => 120]]);
+        $this->stubSolr('core_en');
+        $this->stubStreamedAnswer();
+        $this->assertNotNull($this->get(AnswerSlotLimiter::class)->acquire('chatbot', new ChatConfiguration('qwen3', '', '', 500, 6, 10, 10, 60, '', 1, 120)));
+
+        $response = $this->executeFrontendSubRequest($this->post('http://localhost/_chatbot/ask', '{"question": "Hello?"}'));
+
+        $this->assertSame(503, $response->getStatusCode());
+        $this->assertSame(['error' => 'busy'], json_decode((string)$response->getBody(), true));
+        $this->assertGreaterThan(0, (int)$response->getHeaderLine('Retry-After'));
+        $this->assertSame([], $this->findRequests('GET', '/solr/core_en/select', 'urlPath'));
+        $this->assertSame([], $this->findRequests('POST', '/ollama/api/chat', 'urlPath'));
+    }
+
+    #[Test]
+    public function slotOfAFailedAnswerIsReleased(): void
+    {
+        $this->writeSite(['concurrency' => ['maximumAnswers' => 1, 'maximumAnswerTime' => 120]]);
+        $this->stub([
+            'method' => 'GET',
+            'urlPath' => '/solr/core_en/select',
+        ], [
+            'status' => 500,
+        ]);
+        $failed = $this->executeFrontendSubRequest($this->post('http://localhost/_chatbot/ask', '{"question": "Hello?"}'));
+        $this->assertStringContainsString('"retrieval_failed"', (string)$failed->getBody());
+        $this->stubSolr('core_en');
+        $this->stubStreamedAnswer();
+
+        $response = $this->executeFrontendSubRequest($this->post('http://localhost/_chatbot/ask', '{"question": "Hello?"}'));
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertStringContainsString('"token"', (string)$response->getBody());
     }
 
     /**

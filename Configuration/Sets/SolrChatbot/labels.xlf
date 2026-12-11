@@ -206,6 +206,11 @@
                 <source>Rate limit</source>
             </segment>
         </unit>
+        <unit id="categories.solrChatbot.concurrency">
+            <segment>
+                <source>Concurrent answers</source>
+            </segment>
+        </unit>
         <unit id="settings.solrChatbot.chat.model">
             <segment>
                 <source>Chat model</source>
@@ -294,6 +299,26 @@
         <unit id="settings.description.solrChatbot.rateLimit.interval">
             <segment>
                 <source>Seconds of the sliding window of the rate limit.</source>
+            </segment>
+        </unit>
+        <unit id="settings.solrChatbot.concurrency.maximumAnswers">
+            <segment>
+                <source>Maximum concurrent answers</source>
+            </segment>
+        </unit>
+        <unit id="settings.description.solrChatbot.concurrency.maximumAnswers">
+            <segment>
+                <source>Answers of this site the chat model writes at the same time. Further questions are rejected as busy until one is finished. 0 means no limit.</source>
+            </segment>
+        </unit>
+        <unit id="settings.solrChatbot.concurrency.maximumAnswerTime">
+            <segment>
+                <source>Maximum answer time</source>
+            </segment>
+        </unit>
+        <unit id="settings.description.solrChatbot.concurrency.maximumAnswerTime">
+            <segment>
+                <source>Seconds after which the place of an answer is free again even if its request never finished, for example because the PHP process died.</source>
             </segment>
         </unit>
     </file>
