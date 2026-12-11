@@ -11,10 +11,11 @@ import { widgetStyles } from './WidgetStyles.js';
  * The default chat widget: `<solr-chatbot endpoint="/_chatbot/ask"></solr-chatbot>`.
  *
  * Attributes: `endpoint` (required), `history-turns`, `maximum-length` and the `label-*` texts of WidgetLabels.
- * The launcher is hidden while the panel is open. The message list scrolls so that the latest question stays visible.
+ * The launcher is hidden while the panel is open. Until the first token of an answer arrives, the answer shows what the
+ * endpoint is doing. The message list scrolls so that the latest question stays visible.
  * Sites restyle it with the `--solr-chatbot-*` custom properties and the parts `launcher`, `panel`, `header`,
- * `title`, `clear`, `close`, `messages`, `message`, `question`, `answer`, `sources`, `source`, `notice`, `form`,
- * `input`, `send` and `stop`.
+ * `title`, `clear`, `close`, `messages`, `message`, `question`, `answer`, `status`, `spinner`, `status-text`,
+ * `sources`, `source`, `notice`, `form`, `input`, `send` and `stop`.
  */
 export class SolrChatbotElement extends HTMLElement {
     constructor() {
@@ -100,10 +101,12 @@ export class SolrChatbotElement extends HTMLElement {
         });
     }
     listen(client) {
+        client.addEventListener('status', (event) => this.showStatus(event.detail.code));
         client.addEventListener('token', (event) => {
-            var _a;
+            var _a, _b;
             const text = (_a = this.answer) === null || _a === void 0 ? void 0 : _a.querySelector('p');
             if (text) {
+                (_b = this.answer.querySelector('.status')) === null || _b === void 0 ? void 0 : _b.remove();
                 text.textContent += event.detail.text;
                 this.follow();
             }
@@ -122,6 +125,26 @@ export class SolrChatbotElement extends HTMLElement {
             this.restoreQuestion();
             this.announce(message);
         });
+    }
+    /** Shows a status code of the endpoint in the pending answer; codes without a label are ignored */
+    showStatus(code) {
+        var _a;
+        const label = this.labels.status(code);
+        if (this.answer === null || label === null || ((_a = this.answer.querySelector('p')) === null || _a === void 0 ? void 0 : _a.textContent) !== '') {
+            return;
+        }
+        let status = this.answer.querySelector('.status-text');
+        if (status === null) {
+            const box = this.element('span', 'status');
+            box.append(this.element('span', 'spinner', { 'aria-hidden': 'true' }), this.element('span', 'status-text'));
+            this.answer.prepend(box);
+            status = box.querySelector('.status-text');
+        }
+        if (status.textContent !== label) {
+            status.textContent = label;
+            this.announce(label);
+        }
+        this.follow();
     }
     toggle() {
         if (this.panel.hidden) {
@@ -157,7 +180,6 @@ export class SolrChatbotElement extends HTMLElement {
         this.answer.setAttribute('aria-busy', 'true');
         this.byPart('stop').hidden = false;
         this.follow();
-        this.announce(this.labels.get('answering'));
         void this.client.ask(question);
     }
     stop() {
@@ -178,15 +200,16 @@ export class SolrChatbotElement extends HTMLElement {
     }
     /** Completes the answer being written in place, so the scroll position stays */
     complete(detail) {
-        var _a;
+        var _a, _b;
         const answer = this.answer;
         this.answer = null;
         this.byPart('stop').hidden = true;
         if (answer === null) {
             return;
         }
+        (_a = answer.querySelector('.status')) === null || _a === void 0 ? void 0 : _a.remove();
         answer.querySelector('p').textContent = detail.answer;
-        this.appendDetails(answer, detail.sources, (_a = detail.notice) !== null && _a !== void 0 ? _a : '');
+        this.appendDetails(answer, detail.sources, (_b = detail.notice) !== null && _b !== void 0 ? _b : '');
         answer.removeAttribute('aria-busy');
         this.follow();
     }

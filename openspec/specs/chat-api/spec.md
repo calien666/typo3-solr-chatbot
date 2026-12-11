@@ -57,18 +57,19 @@ history has more than the configured number of turns or entries other than `{"ro
 
 ### Requirement: Streamed answer format
 
-The response SHALL be a stream of JSON objects, one per line, of the types `token` (`text`), `sources`
-(`sources`: list of `id`, `title`, `url`), `notice` (`text`), `error` (`code`) and `done`, ending with exactly one
-`done`. Clients SHALL ignore objects of types they do not know.
+The response SHALL be a stream of JSON objects, one per line, of the types `status` (`code`), `token` (`text`),
+`sources` (`sources`: list of `id`, `title`, `url`), `notice` (`text`), `error` (`code`) and `done`, ending with
+exactly one `done`. Clients SHALL ignore objects of types they do not know.
 
-The `sources` object SHALL list only the sources the answer cites as `[n]`, each with its number `n` as `id`, in
-ascending order. Citations of numbers that were not given to the model SHALL be ignored.
+`sources` SHALL list only the sources the answer cites as `[n]`, with `n` as `id`, in ascending order, ignoring
+citations of numbers that were not given to the model.
 
 #### Scenario: Successful answer
 
 - **WHEN** a question can be answered from retrieved chunks
-- **THEN** the stream contains one or more `token` objects, then one `sources` object listing the chunks the answer
-  cites with their anchored URLs, then the `notice` object when one is configured, then `done`
+- **THEN** the stream contains a `status` object `searching`, a `status` object `writing`, one or more `token`
+  objects, then one `sources` object listing the chunks the answer cites with their anchored URLs, then the `notice`
+  object when one is configured, then `done`
 
 #### Scenario: Only cited sources
 
@@ -242,3 +243,21 @@ honour `think: false`.
 
 - **WHEN** a site uses the site set without setting `solrChatbot.chat.model`
 - **THEN** the chat model is `qwen3:4b-instruct-2507-q4_K_M`
+
+### Requirement: Progress status
+
+A `status` object SHALL report what the endpoint is doing before the first token: `searching` before the site's
+content is searched, `writing` before the chat model is asked for the answer. Further codes MAY be added; clients SHALL
+ignore codes they do not know.
+
+#### Scenario: Answer from chunks
+
+- **WHEN** a question is answered from retrieved chunks
+- **THEN** the stream starts with a `status` object `searching`, followed by a `status` object `writing` before the
+  first `token`
+
+#### Scenario: No chunks found
+
+- **WHEN** no chunk matches the question
+- **THEN** the stream contains a `status` object `searching` and no `status` object `writing`, because the chat model
+  is not asked

@@ -71,8 +71,8 @@ visible focus indicators, and respect the visitor's reduced motion and contrast 
 #### Scenario: Screen reader
 
 - **WHEN** an answer finishes streaming
-- **THEN** the complete answer is announced once by the live region, and the progress while streaming is announced
-  as a single status message
+- **THEN** the complete answer is announced once by the live region, and before it each status of the endpoint is
+  announced once, never a token
 
 #### Scenario: Automated check
 
@@ -155,3 +155,57 @@ Escape or the close button SHALL return focus to the launcher.
 
 - **WHEN** a visitor closes the widget with Escape
 - **THEN** the launcher is visible again and has focus
+
+### Requirement: Progress while an answer is found
+
+The widget SHALL show the latest `status` of a pending answer as a short label in the answer bubble, in the language
+of the page, next to a spinner hidden from assistive technology, until the first token replaces both. The spinner
+SHALL stand still when the visitor's system requests reduced motion and SHALL be a part sites can restyle or hide. The
+live region SHALL announce each status once, never a token.
+
+#### Scenario: Searching, then writing
+
+- **WHEN** a visitor sends a question and the endpoint reports `searching`, then `writing`
+- **THEN** the pending answer shows "Searching the website …", then "Writing the answer …", and the first token
+  replaces the label
+
+#### Scenario: German page
+
+- **WHEN** the widget is shown on a page in German and the endpoint reports `searching`
+- **THEN** the pending answer shows "Suche auf der Website …"
+
+#### Scenario: Reduced motion
+
+- **WHEN** the visitor's system requests reduced motion
+- **THEN** the spinner next to the status label stands still
+
+#### Scenario: Spinner ends with the wait
+
+- **WHEN** the first token arrives, the answer fails or the visitor stops it
+- **THEN** the spinner is gone
+
+### Requirement: Scrolling of the message list
+
+The widget SHALL scroll its message list and never the page. It SHALL show the end of the list, but never scroll
+further than to the top of the latest question. A complete answer SHALL be completed in place, without removing and
+adding it again.
+
+#### Scenario: Streaming answer
+
+- **WHEN** an answer streams below its question
+- **THEN** the list follows the end of the answer as long as the question stays visible at the top
+
+#### Scenario: Long answer
+
+- **WHEN** an answer longer than the message list is complete
+- **THEN** its question is still visible at the top of the list and the page has not scrolled
+
+#### Scenario: Next question
+
+- **WHEN** a visitor sends a question below a long earlier answer and its own answer is long
+- **THEN** the new question is at the top of the message list
+
+#### Scenario: Reload
+
+- **WHEN** a conversation of several questions with long answers is shown again after a reload and the panel is opened
+- **THEN** the last question is at the top of the message list

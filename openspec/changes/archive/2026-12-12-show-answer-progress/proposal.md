@@ -14,8 +14,8 @@ doing and can say so.
 - The stream gets a `status` event with a `code`: `searching` before the site's content is searched, `writing` before
   the chat model is asked. Clients that do not know the type ignore it, as before.
 - The client emits a `status` DOM event for it.
-- The widget shows the status as a short label in the pending answer, with a subtle animation that stops for
-  reduced motion, and announces it through its live region. The first token replaces the label. The labels are
+- The widget shows the status as a short label in the pending answer, next to a CSS spinner that stands still for
+  reduced motion and can be restyled or hidden as a part, and announces it through its live region. The first token replaces the label. The labels are
   overridable like every other label.
 - The widget scrolls its message list, never the page: a sent question moves to the top of the list, the streamed
   answer is followed only until the question would leave the top edge, and a complete answer keeps the position. A

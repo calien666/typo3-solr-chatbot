@@ -41,9 +41,14 @@
                 <source>Sources</source>
             </segment>
         </unit>
-        <unit id="widget.answering">
+        <unit id="widget.searching">
             <segment>
-                <source>The answer is being written.</source>
+                <source>Searching the website …</source>
+            </segment>
+        </unit>
+        <unit id="widget.writing">
+            <segment>
+                <source>Writing the answer …</source>
             </segment>
         </unit>
         <unit id="widget.stopped">

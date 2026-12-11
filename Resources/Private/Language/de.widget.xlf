@@ -49,10 +49,16 @@
                 <target>Quellen</target>
             </segment>
         </unit>
-        <unit id="widget.answering">
+        <unit id="widget.searching">
             <segment>
-                <source>The answer is being written.</source>
-                <target>Die Antwort wird geschrieben.</target>
+                <source>Searching the website …</source>
+                <target>Suche auf der Website …</target>
+            </segment>
+        </unit>
+        <unit id="widget.writing">
+            <segment>
+                <source>Writing the answer …</source>
+                <target>Formuliere Antwort …</target>
             </segment>
         </unit>
         <unit id="widget.stopped">
