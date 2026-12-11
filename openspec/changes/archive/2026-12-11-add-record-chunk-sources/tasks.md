@@ -34,12 +34,12 @@
 
 ## 6. Documentation
 
-- [ ] 6.1 `INTEGRATOR.md` and `Documentation/`: choosing a source, record mapping, comparison of both page sources,
+- [x] 6.1 `INTEGRATOR.md` and `Documentation/`: choosing a source, record mapping, comparison of both page sources,
       record access (`r:<fe_group>`, the detail page's access does not apply)
-- [ ] 6.2 `Documentation/Developer/`: writing a chunk source, both events with examples
+- [x] 6.2 `Documentation/Developer/`: writing a chunk source, both events with examples
 
 ## 7. Completion
 
-- [ ] 7.1 All lanes of the AGENTS.md definition of green pass, including `integration`
-- [ ] 7.2 `openspec validate add-record-chunk-sources --strict` passes
-- [ ] 7.3 Archive with `openspec archive add-record-chunk-sources --yes` and commit the result
+- [x] 7.1 All lanes of the AGENTS.md definition of green pass, including `integration`
+- [x] 7.2 `openspec validate add-record-chunk-sources --strict` passes
+- [x] 7.3 Archive with `openspec archive add-record-chunk-sources --yes` and commit the result

@@ -10,7 +10,8 @@ small it is.
 that adds a website chatbot answering visitor questions from the site's own content (retrieval-augmented
 generation):
 
-- During EXT:solr page indexing, every page is additionally split into **chunks** at content element boundaries.
+- During EXT:solr page indexing, every page is additionally split into **chunks** at content element boundaries,
+  from the rendered HTML or the content element records; records EXT:solr indexes get chunks of their fields.
   The chunks live in the **same Solr core** as the regular site search, marked as chatbot chunks.
 - Solr's `language-models` module turns the chunk text into vectors using an **Ollama** embedding model.
 - A frontend endpoint retrieves matching chunks (lexical + vector, fused in PHP) and lets an **Ollama** chat model
@@ -218,11 +219,13 @@ One default run proves very little. Say which lanes ran; a skipped lane is repor
 
 ## 6. Solr and EXT:solr facts this code relies on
 
-- Chunks are extra documents written by this extension while EXT:solr indexes the page
-  (`BeforeDocumentsAreIndexedEvent`, after EXT:solr's `fieldProcessingInstructions` ran, so the copied page fields
-  such as `created`, `changed` and `rootline` are already in their Solr format). They keep `type=pages`, the
-  page `uid`, `siteHash`, language and `access` of the page document, so EXT:solr's garbage collection
-  (`type:<table> AND uid:<uid> AND siteHash:<hash>`) removes them with the page.
+- Chunks are extra documents written by this extension while EXT:solr indexes the page or record
+  (`BeforeDocumentsAreIndexedEvent`, after EXT:solr's `fieldProcessingInstructions` ran, so the copied fields such
+  as `created`, `changed` and `rootline` are already in their Solr format). They keep `type`, `uid`, `siteHash`,
+  language and `access` of their page or record document, so EXT:solr's garbage collection
+  (`type:<table> AND uid:<uid> AND siteHash:<hash>`) removes them with the page or record.
+- EXT:solr treats `tt_content` as part of its page: a content element change requeues the page. A record document's
+  `access` is `r:<fe_group>` of the record only; the access of its detail page does not apply.
 - Chunks carry `isChatbotChunk_boolS:true`. The regular site search must always filter them out; every chatbot
   query must always filter them in, together with `siteHash`, language and `{!typo3access}`.
 - Vectors are produced by Solr's `textToVector` update chain from `vectorContent` into `vector` with the model named

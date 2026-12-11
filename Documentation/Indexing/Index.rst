@@ -6,8 +6,12 @@
 Indexing
 ========
 
-The chatbot answers from chunks: pieces of a page, one or more per content element. They are written while
-EXT:solr indexes the page, so EXT:solr's index queue keeps them up to date. There is no separate queue.
+The chatbot answers from chunks: pieces of a page or record, one or more per content element. They are written
+while EXT:solr indexes the page or record, so EXT:solr's index queue keeps them up to date. There is no separate
+queue.
+
+The next section describes pages with the default source, the rendered page HTML. :ref:`indexing-sources` describes
+the content element records as an alternative, :ref:`indexing-records` the records EXT:solr indexes.
 
 What becomes a chunk
 ====================
@@ -53,6 +57,87 @@ no chunk, with up to five of their URLs. It informs when some pages have none, w
 plugin or images, and warns when at most a tenth of the pages have chunks: then the content elements of the site
 package are not detected.
 
+.. _indexing-sources:
+
+Sources of page chunks
+======================
+The setting :confval:`solrChatbot-chunking-pageSource` decides where the text of the page chunks comes from:
+
+..  list-table::
+    :header-rows: 1
+
+    *   -
+        - Rendered page HTML (`renderedHtml`, default)
+        - Content element records (`contentElements`)
+    *   - Reads
+        - The HTML EXT:solr renders for the page
+        - The `tt_content` records of the page
+    *   - Depends on the markup
+        - Yes, see :ref:`indexing-markup`
+        - No
+    *   - Plugins, menus, TypoScript content
+        - Included, as far as they render text inside the search markers
+        - Not included
+    *   - Fields read
+        - Everything the templates show
+        - Header, subheader, bodytext, table rows, bullet lists, and per type the fields of
+          :confval:`solrChatbot-chunking-typeFields`
+    *   - Link anchor
+        - The id found in the markup
+        - Always `#c<uid>`, as fluid_styled_content renders it
+
+The content element records are read the way the frontend shows them to the visitors of each page document variant:
+in the language of the document, with the translation's overlay in connected mode and the default language where
+the language falls back to it; without hidden, scheduled or expired elements; and only with the elements the
+frontend user groups of the variant may see. :confval:`solrChatbot-chunking-colPos` limits the columns. Children of
+an EXT:container element follow their container, whose header starts their heading path.
+
+..  code-block:: yaml
+    :caption: config/sites/<site>/settings.yaml
+
+    solrChatbot:
+      chunking:
+        pageSource: 'contentElements'
+        colPos: ['0']
+        typeFields: ['faq:question,answer']
+
+Choose the content element records when the site package's markup cannot be detected reliably, or when only the
+editorial content should reach the chatbot. Keep the rendered HTML when plugins or TypoScript render text the chatbot
+should know.
+
+.. _indexing-records:
+
+Records
+=======
+Records with a detail page, such as news or events, are documents of their own in EXT:solr, indexed through their
+own index queue configuration. They get chunks when that configuration has a `chatbot` block:
+
+..  code-block:: typoscript
+
+    plugin.tx_solr.index.queue.news.chatbot {
+        source = recordFields
+        fields = title, teaser, bodytext
+        contentElementRelation = content_elements
+        metadata = datetime, category_stringM
+    }
+
+`source`
+    The chunk source: `recordFields`, or the identifier of a source of another extension, see :ref:`developer`.
+`fields`
+    The fields of the record to read, in the language of the document. The first one is the chunk title.
+`contentElementRelation`
+    Optional. A field relating the record to content elements, such as `content_elements` of EXT:news. The related
+    elements are read like :ref:`content element records <indexing-sources>` and get chunks of their own.
+`metadata`
+    Optional. Solr fields of the record document every chunk copies, for example a date or categories. Their names
+    depend on the fields of the index queue configuration.
+
+A record without a `chatbot` block gets no chunks. Record chunks link to the URL of the record document, the detail
+page; chunks of related content elements add `#c<uid>`. They copy type, uid, site, language and access of the record
+document, so EXT:solr removes them together with the record.
+
+Only records EXT:solr indexes can get chunks. A record type without an index queue configuration needs one first.
+
 .. _indexing-overview:
 
 Chunk overview
@@ -81,6 +166,13 @@ Good to know
     (frontend user groups) on pages and content elements, which integrators and editors maintain.
 *   Each language has its own chunks, built from that language version of the page. A page that is not translated,
     or whose translation is outdated, gives the chatbot nothing or outdated text in that language.
+*   A record chunk is visible to the same visitors as the record document in the site search. EXT:solr derives the
+    access of a record only from the record's own frontend user groups. The access of its detail page or storage
+    folder does not apply: a news record without user groups is public in the chatbot, even when its detail page is
+    restricted. Restrict the record itself.
+*   The related content elements of a record only get chunks when they are visible to every visitor the record
+    admits. A record of several user groups, or of "any login" and a group, is shown to a visitor of any one of
+    them.
 
 .. _indexing-reindex:
 
@@ -92,9 +184,11 @@ Each indexing run of a page replaces all of its chunks. Reindex the site in the 
 
 *   installing the extension or adding the site set to a site,
 *   changing a setting of :ref:`configuration`,
+*   adding or changing the `chatbot` block of an index queue configuration,
 *   changing the embedding model.
 
-When chunking a page fails, the TYPO3 log names the page uid. EXT:solr still indexes the page itself.
+When chunking a page or record fails, or its chunk source is not registered, the TYPO3 log names the page or
+record. EXT:solr still indexes the page or record itself.
 
 Site search
 ===========

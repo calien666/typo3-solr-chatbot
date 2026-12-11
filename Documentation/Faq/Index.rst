@@ -16,7 +16,8 @@ Usually for one of these reasons:
 *   The page was not indexed again since it changed. Chunks are written when EXT:solr indexes the page, see
     :ref:`indexing-reindex`.
 *   The site package marks its content elements in a way the extension does not detect. Check the settings for
-    content element detection, see :ref:`indexing-markup`.
+    content element detection, see :ref:`indexing-markup`, or read the content element records instead of the
+    markup, see :ref:`indexing-sources`.
 *   The page has no text of its own, for example only a plugin, a form or images. Such pages have no chunks.
 
 The module :guilabel:`Apache Solr > Chatbot chunks` shows the chunks of every page and lists the pages without
@@ -35,6 +36,20 @@ Can visitors see content from protected pages?
 Only if the access settings allow it. Every chunk copies the access of its page and is only found where its page is
 found. Correct frontend user groups on pages and content elements are the task of integrators and editors, see
 :ref:`indexing-good-to-know`.
+
+Can the chatbot answer from news or other records?
+==================================================
+
+Yes, if EXT:solr indexes them through an index queue configuration. A `chatbot` block in that configuration names the
+fields to read and, for example, the content elements of a news record. Records without it get no chunks. See
+:ref:`indexing-records`.
+
+Why does the chatbot show a news record whose detail page is protected?
+=======================================================================
+
+EXT:solr gives a record document the access of the record's own frontend user groups only. The access of the detail
+page or of the storage folder does not count, in the site search as in the chatbot. Restrict the record itself to
+the user groups that may see it. See :ref:`indexing-good-to-know`.
 
 What happens when Ollama or Solr is down?
 =========================================

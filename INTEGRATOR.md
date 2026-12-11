@@ -15,6 +15,9 @@ in the site's `settings.yaml`.
 | `solrChatbot.ollama.url` | URL | `http://localhost:11434` | Base URL of Ollama, without `/v1`, as **Solr** reaches it |
 | `solrChatbot.ollama.embeddingModel` | string | `embeddinggemma` | Ollama model that turns chunks and questions into vectors |
 | `solrChatbot.enabled` | bool | `true` | Write chunks for the pages of this site; when off, the next indexing run removes them |
+| `solrChatbot.chunking.pageSource` | string | `renderedHtml` | Source of page chunks: `renderedHtml` or `contentElements`, see [Sources of page chunks](#sources-of-page-chunks) |
+| `solrChatbot.chunking.colPos` | stringlist | `[]` | Columns the `contentElements` source reads; empty reads all |
+| `solrChatbot.chunking.typeFields` | stringlist | `[]` | Further fields per CType for `contentElements`, entries `CType:field,field` |
 | `solrChatbot.chunking.detection` | string | `auto` | `wrapper`, `anchor` or both (`auto`), see [Indexing](#indexing) |
 | `solrChatbot.chunking.elementAttribute` | string | `id` | Attribute that marks a content element: `id`, `class` or a `data-*` attribute |
 | `solrChatbot.chunking.elementPattern` | string | `/^c[0-9]+$/` | Regular expression for the value of that attribute |
@@ -71,8 +74,10 @@ chatbot's chunks are embedded, pages are not.
 
 ## Indexing
 
-The chatbot answers from **chunks**: pieces of a page, one or more per content element. They are written while
-EXT:solr indexes the page, so the regular index queue keeps them up to date; there is no separate queue.
+The chatbot answers from **chunks**: pieces of a page or record, one or more per content element. They are written
+while EXT:solr indexes the page or record, so the regular index queue keeps them up to date; there is no separate
+queue. The list below describes pages with the default source, the rendered page HTML; see
+[Sources of page chunks](#sources-of-page-chunks) for the alternative and [Records](#records) for records.
 
 - **What becomes a chunk.** The page HTML is read as a visitor sees it, between EXT:solr's search markers
   (`<!--TYPO3SEARCH_begin-->` / `<!--TYPO3SEARCH_end-->`), or the whole page without markers. An element whose
@@ -103,6 +108,65 @@ EXT:solr indexes the page, so the regular index queue keeps them up to date; the
   groups) on pages and content elements, which integrators and editors maintain.
 - Each language has its own chunks, built from that language version of the page. An untranslated or outdated
   translation gives the chatbot nothing or outdated text in that language.
+- A record chunk is visible to the same visitors as the record document in the site search. EXT:solr takes the
+  access of a record only from its own frontend user groups (`access` is `r:<fe_group>`); the access of its detail
+  page or storage folder does not apply. A news record without user groups is public in the chatbot, even when its
+  detail page is restricted: restrict the record itself.
+- The related content elements of a record only get chunks when they are visible to every visitor the record admits.
+  A record of several user groups, or of "any login" and a group, is shown to a visitor of any one of them.
+
+### Sources of page chunks
+
+`solrChatbot.chunking.pageSource` decides where the text of page chunks comes from:
+
+| | Rendered page HTML (`renderedHtml`, default) | Content element records (`contentElements`) |
+| :--- | :--- | :--- |
+| Reads | The HTML EXT:solr renders for the page | The `tt_content` records of the page |
+| Depends on the markup | Yes, see below | No |
+| Plugins, menus, TypoScript content | Included, as far as they render text inside the search markers | Not included |
+| Fields read | Everything the templates show | Header, subheader, bodytext, table rows, bullet lists, and `typeFields` |
+| Link anchor | The id found in the markup | Always `#c<uid>`, as fluid_styled_content renders it |
+
+The content element records are read the way the frontend shows them to the visitors of each page document variant:
+in the language of the document with overlays in connected mode and the default language where the language falls
+back to it, without hidden, scheduled or expired elements, and only with the elements the frontend user groups of the
+variant may see. `colPos` limits the columns; children of an EXT:container element follow their container, whose
+header starts their heading path. `typeFields` adds fields per content element type, for example of a Content Block:
+
+```yaml
+solrChatbot:
+  chunking:
+    pageSource: 'contentElements'
+    colPos: ['0']
+    typeFields: ['faq:question,answer']
+```
+
+Choose the records when the markup cannot be detected reliably or only editorial content should reach the chatbot;
+keep the rendered HTML when plugins or TypoScript render text the chatbot should know.
+
+### Records
+
+Records with a detail page (news, events, products) are documents of their own in EXT:solr. They get chunks when
+their index queue configuration has a `chatbot` block:
+
+```typoscript
+plugin.tx_solr.index.queue.news.chatbot {
+    source = recordFields
+    fields = title, teaser, bodytext
+    contentElementRelation = content_elements
+    metadata = datetime, category_stringM
+}
+```
+
+- `source`: `recordFields`, or the identifier of a chunk source of another extension (see `Documentation/Developer`).
+- `fields`: fields of the record, read in the language of the document; the first one is the chunk title.
+- `contentElementRelation`: optional field relating the record to content elements (`content_elements` of EXT:news);
+  they are read like content element records and get chunks of their own.
+- `metadata`: optional Solr fields of the record document that every chunk copies, such as a date or categories.
+
+Without a `chatbot` block a record gets no chunks. Record chunks link to the record document's URL, the detail page;
+chunks of related content elements add `#c<uid>`. They copy type, uid, site, language and access of the record
+document, so EXT:solr's garbage collection removes them with the record. Only records EXT:solr indexes can get chunks.
 
 ### Markup without `id="c<uid>"`
 
@@ -154,10 +218,11 @@ module "Apache Solr" → "Index Queue", or the scheduler task) after:
 - installing the extension or adding the site set to a site,
 - updating this extension, since a new version may detect content elements differently,
 - changing any `solrChatbot.chunking` setting or `solrChatbot.enabled`,
+- adding or changing the `chatbot` block of an index queue configuration,
 - changing the embedding model (see [Solr and Ollama setup](#solr-and-ollama-setup)).
 
-A failure while chunking a page is written to the TYPO3 log with the page uid; EXT:solr still indexes the page
-itself.
+A failure while chunking a page or record, or a chunk source that is not registered, is written to the TYPO3 log
+with the page or record; EXT:solr still indexes the page or record itself.
 
 ## TypoScript
 
