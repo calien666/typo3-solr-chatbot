@@ -21,6 +21,13 @@ export class WidgetLabels {
     get(key) {
         return this.texts[key];
     }
+    /** The label of a status code of the endpoint, null for a code without a label */
+    status(code) {
+        if (code === 'searching') {
+            return this.texts.searching;
+        }
+        return code === 'writing' ? this.texts.writing : null;
+    }
     /** The error message for an error code of the client */
     error(code, retryAfter) {
         if (code === 'rate_limited' && retryAfter !== undefined) {
@@ -38,7 +45,8 @@ WidgetLabels.defaults = {
     stop: 'Stop',
     clear: 'New conversation',
     sources: 'Sources',
-    answering: 'The answer is being written.',
+    searching: 'Searching the website …',
+    writing: 'Writing the answer …',
     stopped: 'The answer was stopped.',
     error: 'The question could not be answered. Please try again later.',
     rateLimited: 'Too many questions. Please try again in %s seconds.',

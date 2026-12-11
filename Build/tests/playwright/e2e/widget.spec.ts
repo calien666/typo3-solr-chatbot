@@ -20,7 +20,7 @@ async function stub(request: object, response: object): Promise<void> {
   expect(result.ok).toBeTruthy();
 }
 
-async function stubAnswer(tokens: string[], options: { delay?: number } = {}): Promise<void> {
+async function stubAnswer(tokens: string[], options: { delay?: number, wait?: number } = {}): Promise<void> {
   const lines = [
     ...tokens.map((token) => ({ message: { role: 'assistant', content: token }, done: false })),
     { done: true },
@@ -29,6 +29,7 @@ async function stubAnswer(tokens: string[], options: { delay?: number } = {}): P
     status: 200,
     body: lines,
     ...(options.delay ? { chunkedDribbleDelay: { numberOfChunks: tokens.length + 1, totalDuration: options.delay } } : {}),
+    ...(options.wait ? { fixedDelayMilliseconds: options.wait } : {}),
   });
 }
 
@@ -263,7 +264,86 @@ test.describe('widget', () => {
     await expect(widget.locator('ol').getByText('Three months notice [1].')).toBeVisible();
 
     const announced = await page.evaluate(() => (window as unknown as { announced: string[] }).announced.filter((text) => text !== ''));
-    expect(announced).toEqual(['The answer is being written.', `Three months notice [1]. ${notice}`]);
+    expect(announced).toEqual(['Searching the website …', 'Writing the answer …', `Three months notice [1]. ${notice}`]);
+  });
+
+  test('until the first token the answer shows what the endpoint is doing', async ({ page }) => {
+    await stub({ method: 'GET', urlPath: '/solr/core_en/select' }, {
+      status: 200,
+      fixedDelayMilliseconds: 1500,
+      jsonBody: {
+        response: {
+          numFound: 1,
+          docs: [{ id: 'a', uid: 1, chunkAnchor_stringS: 'c1', title: 'Notice period', pageTitle_stringS: 'Contracts', url: 'http://web/contracts#c1', content: 'Three months.' }],
+        },
+      },
+    });
+    await stubAnswer(['Three months [1].'], { wait: 1500 });
+    await open(page);
+    const widget = page.locator('solr-chatbot');
+
+    await ask(page, 'How long is the notice period?');
+
+    const status = widget.locator('.answer .status');
+    const spinner = status.locator('.spinner');
+    await expect(status).toHaveText('Searching the website …');
+    await expect(spinner).toBeVisible();
+    await expect(spinner).toHaveAttribute('aria-hidden', 'true');
+    expect(await spinner.evaluate((element) => getComputedStyle(element).animationName)).toBe('solr-chatbot-spin');
+    await expect(status).toHaveText('Writing the answer …');
+    await expect(widget.locator('ol').getByText('Three months [1].')).toBeVisible();
+    await expect(status).toHaveCount(0);
+    await expect(widget.locator('.spinner')).toHaveCount(0);
+  });
+
+  test('the spinner goes away when the answer is stopped or fails', async ({ page }) => {
+    await stubAnswer(['Three months [1].'], { wait: 3000 });
+    await open(page);
+    const widget = page.locator('solr-chatbot');
+
+    await ask(page, 'How long is the notice period?');
+    await expect(widget.locator('.spinner')).toBeVisible();
+    await widget.getByRole('button', { name: 'Stop' }).click();
+    await expect(widget.locator('.spinner')).toHaveCount(0);
+
+    await stub({ method: 'POST', urlPath: '/ollama/api/chat' }, { status: 500, body: 'down', fixedDelayMilliseconds: 1000 });
+    await ask(page, 'How long is the notice period?');
+    await expect(widget.locator('.spinner')).toBeVisible();
+    await expect(widget.locator('ol').getByText('The question could not be answered. Please try again later.')).toBeVisible();
+    await expect(widget.locator('.spinner')).toHaveCount(0);
+  });
+
+  test('a site can resize, recolour or hide the spinner', async ({ page }) => {
+    await stubAnswer(['Three months [1].'], { wait: 3000 });
+    await open(page);
+    const widget = page.locator('solr-chatbot');
+    await widget.evaluate((element) => {
+      (element as HTMLElement).style.setProperty('--solr-chatbot-spinner-size', '20px');
+      (element as HTMLElement).style.setProperty('--solr-chatbot-spinner-color', 'rgb(255, 0, 0)');
+    });
+
+    await ask(page, 'How long is the notice period?');
+
+    const spinner = widget.locator('.spinner');
+    await expect(spinner).toHaveCSS('width', '20px');
+    await expect(spinner).toHaveCSS('border-top-color', 'rgb(255, 0, 0)');
+    await page.addStyleTag({ content: 'solr-chatbot::part(spinner) { display: none; }' });
+    await expect(spinner).toBeHidden();
+    await expect(widget.locator('.answer .status')).toHaveText('Writing the answer …');
+  });
+
+  test('with reduced motion the status is not animated', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await stubAnswer(['Three months [1].'], { wait: 1500 });
+    await open(page);
+    const widget = page.locator('solr-chatbot');
+
+    await ask(page, 'How long is the notice period?');
+
+    const status = widget.locator('.answer .status');
+    await expect(status).toHaveText('Writing the answer …');
+    await expect(status.locator('.spinner')).toBeVisible();
+    expect(await status.locator('.spinner').evaluate((element) => getComputedStyle(element).animationName)).toBe('none');
   });
 
   test('the question of a long answer stays visible when the answer is complete, and the page does not scroll', async ({ page }) => {
@@ -533,6 +613,8 @@ test.describe('accessibility', () => {
     const language = await widget.evaluate((element) => [element.closest('[lang]')?.getAttribute('lang') ?? '', document.documentElement.lang]);
     expect(language[0]).toBe(language[1]);
     expect(language[0]).toMatch(/^de/);
+    await expect(widget).toHaveAttribute('label-searching', 'Suche auf der Website …');
+    await expect(widget).toHaveAttribute('label-writing', 'Formuliere Antwort …');
     await widget.getByRole('button', { name: 'Frage stellen' }).click();
     await widget.getByRole('textbox', { name: 'Ihre Frage' }).fill('Wie lang ist die Kündigungsfrist?');
     await page.keyboard.press('Enter');

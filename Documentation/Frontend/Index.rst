@@ -48,11 +48,13 @@ Colours, font and spacing are CSS custom properties of the element `solr-chatbot
    }
 
 The custom properties are `--solr-chatbot-accent`, `-accent-text`, `-background`, `-text`, `-muted`, `-border`,
-`-error`, `-focus`, `-font`, `-spacing`, `-radius` and `-z-index`. The parts are `launcher`, `panel`, `header`,
-`title`, `clear`, `close`, `messages`, `message`, `question`, `answer`, `sources`, `source`, `notice`, `form`,
-`input`, `send` and `stop`.
+`-error`, `-focus`, `-font`, `-spacing`, `-radius`, `-z-index`, `-spinner-size` and `-spinner-color`. The parts are
+`launcher`, `panel`, `header`, `title`, `clear`, `close`, `messages`, `message`, `question`, `answer`, `status`,
+`spinner`, `status-text`, `sources`, `source`, `notice`, `form`, `input`, `send` and `stop`.
 
-The message list keeps the latest question in view while its answer is written.
+Until the first words of an answer arrive, the answer shows what the site is doing: "Searching the website …", then
+"Writing the answer …", next to a spinner. To replace the spinner, style `solr-chatbot::part(spinner)`; to remove it,
+set `display: none` there. The message list keeps the latest question in view while its answer is written.
 
 .. _frontend-accessibility:
 
@@ -64,10 +66,11 @@ statement:
 
 *   It can be used with the keyboard alone. Focus moves into the question field when it opens and back to the button
     when it closes; moving focus to the page closes it, so it never hides the focused element.
-*   Screen readers announce "The answer is being written." once and the complete answer, with its notice, when it
-    is finished.
-*   It reflows at 400 % zoom without horizontal scrolling, all controls are at least 24 by 24 CSS pixels, nothing
-    needs dragging and nothing moves.
+*   Screen readers announce each step, "Searching the website …" and "Writing the answer …", once, and the complete
+    answer, with its notice, when it is finished.
+*   It reflows at 400 % zoom without horizontal scrolling, all controls are at least 24 by 24 CSS pixels and nothing
+    needs dragging. The only motion is the spinner next to the step while an answer is found; it stops with the first
+    words of the answer or with the stop button, and stands still when the system asks for reduced motion.
 *   After an error the question stays in the field. All texts are in the language of the page.
 *   Every change of the extension is checked with an automated axe-core scan for all WCAG 2.0 to 2.2 A and AA rules
     and with tests for each point above.

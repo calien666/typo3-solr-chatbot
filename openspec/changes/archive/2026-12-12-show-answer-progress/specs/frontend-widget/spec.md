@@ -70,9 +70,9 @@ visible focus indicators, and respect the visitor's reduced motion and contrast 
 ### Requirement: Progress while an answer is found
 
 The widget SHALL show the latest `status` of a pending answer as a short label in the answer bubble, in the language
-of the page, until the first token replaces it. The label SHALL have a subtle animation that stops within five
-seconds (WCAG 2.2.2) and is off when the visitor's system requests reduced motion. The live region SHALL announce each
-status once, never a token.
+of the page, next to a spinner hidden from assistive technology, until the first token replaces both. The spinner
+SHALL stand still when the visitor's system requests reduced motion and SHALL be a part sites can restyle or hide. The
+live region SHALL announce each status once, never a token.
 
 #### Scenario: Searching, then writing
 
@@ -88,7 +88,12 @@ status once, never a token.
 #### Scenario: Reduced motion
 
 - **WHEN** the visitor's system requests reduced motion
-- **THEN** the status label is not animated
+- **THEN** the spinner next to the status label stands still
+
+#### Scenario: Spinner ends with the wait
+
+- **WHEN** the first token arrives, the answer fails or the visitor stops it
+- **THEN** the spinner is gone
 
 ### Requirement: Scrolling of the message list
 

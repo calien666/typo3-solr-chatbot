@@ -15,6 +15,8 @@ export const widgetStyles = `
   --_font: var(--solr-chatbot-font, inherit);
   --_spacing: var(--solr-chatbot-spacing, 1rem);
   --_radius: var(--solr-chatbot-radius, 0.5rem);
+  --_spinner-size: var(--solr-chatbot-spinner-size, 1em);
+  --_spinner-color: var(--solr-chatbot-spinner-color, var(--_accent));
   position: fixed;
   right: var(--_spacing);
   bottom: var(--_spacing);
@@ -110,6 +112,33 @@ button.primary {
   min-height: 1.5rem;
   padding: 0.125rem 0;
   color: var(--_accent);
+}
+.message .status {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  color: var(--_muted);
+  font-style: italic;
+}
+.spinner {
+  flex: none;
+  width: var(--_spinner-size);
+  height: var(--_spinner-size);
+  border: calc(var(--_spinner-size) / 6) solid var(--_spinner-color);
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: solr-chatbot-spin 0.8s linear infinite;
+}
+@keyframes solr-chatbot-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    border-right-color: var(--_spinner-color);
+    animation: none;
+  }
 }
 .message .notice {
   margin-top: 0.5rem;

@@ -1,4 +1,4 @@
-import { ChatbotClient, ChatSource, DoneDetail, ErrorDetail, TokenDetail } from './ChatbotClient.js';
+import { ChatbotClient, ChatSource, DoneDetail, ErrorDetail, StatusDetail, TokenDetail } from './ChatbotClient.js';
 import { WidgetLabels } from './WidgetLabels.js';
 import { widgetStyles } from './WidgetStyles.js';
 
@@ -6,10 +6,11 @@ import { widgetStyles } from './WidgetStyles.js';
  * The default chat widget: `<solr-chatbot endpoint="/_chatbot/ask"></solr-chatbot>`.
  *
  * Attributes: `endpoint` (required), `history-turns`, `maximum-length` and the `label-*` texts of WidgetLabels.
- * The launcher is hidden while the panel is open. The message list scrolls so that the latest question stays visible.
+ * The launcher is hidden while the panel is open. Until the first token of an answer arrives, the answer shows what the
+ * endpoint is doing. The message list scrolls so that the latest question stays visible.
  * Sites restyle it with the `--solr-chatbot-*` custom properties and the parts `launcher`, `panel`, `header`,
- * `title`, `clear`, `close`, `messages`, `message`, `question`, `answer`, `sources`, `source`, `notice`, `form`,
- * `input`, `send` and `stop`.
+ * `title`, `clear`, `close`, `messages`, `message`, `question`, `answer`, `status`, `spinner`, `status-text`,
+ * `sources`, `source`, `notice`, `form`, `input`, `send` and `stop`.
  */
 export class SolrChatbotElement extends HTMLElement {
   private client: ChatbotClient | null = null;
@@ -113,9 +114,11 @@ export class SolrChatbotElement extends HTMLElement {
   }
 
   private listen(client: ChatbotClient): void {
+    client.addEventListener('status', (event) => this.showStatus((event as CustomEvent<StatusDetail>).detail.code));
     client.addEventListener('token', (event) => {
       const text = this.answer?.querySelector('p');
       if (text) {
+        this.answer!.querySelector('.status')?.remove();
         text.textContent += (event as CustomEvent<TokenDetail>).detail.text;
         this.follow();
       }
@@ -134,6 +137,26 @@ export class SolrChatbotElement extends HTMLElement {
       this.restoreQuestion();
       this.announce(message);
     });
+  }
+
+  /** Shows a status code of the endpoint in the pending answer; codes without a label are ignored */
+  private showStatus(code: string): void {
+    const label = this.labels!.status(code);
+    if (this.answer === null || label === null || this.answer.querySelector('p')?.textContent !== '') {
+      return;
+    }
+    let status = this.answer.querySelector('.status-text');
+    if (status === null) {
+      const box = this.element('span', 'status');
+      box.append(this.element('span', 'spinner', { 'aria-hidden': 'true' }), this.element('span', 'status-text'));
+      this.answer.prepend(box);
+      status = box.querySelector('.status-text')!;
+    }
+    if (status.textContent !== label) {
+      status.textContent = label;
+      this.announce(label);
+    }
+    this.follow();
   }
 
   private toggle(): void {
@@ -172,7 +195,6 @@ export class SolrChatbotElement extends HTMLElement {
     this.answer.setAttribute('aria-busy', 'true');
     this.byPart('stop').hidden = false;
     this.follow();
-    this.announce(this.labels!.get('answering'));
     void this.client.ask(question);
   }
 
@@ -200,6 +222,7 @@ export class SolrChatbotElement extends HTMLElement {
     if (answer === null) {
       return;
     }
+    answer.querySelector('.status')?.remove();
     answer.querySelector('p')!.textContent = detail.answer;
     this.appendDetails(answer, detail.sources, detail.notice ?? '');
     answer.removeAttribute('aria-busy');

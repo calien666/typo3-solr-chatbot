@@ -360,27 +360,28 @@ with `type="module"`.
 
 ### The widget
 
-The widget renders answers and source titles as text and links only `http` and `https` URLs. It is operated by
-keyboard: Enter sends, Shift+Enter starts a new line, Escape closes and returns focus to the button that opened it.
-A screen reader hears "The answer is being written." once and the complete answer when it is finished, not every
-piece. The message list scrolls, never the page: a new question moves to the top of the list, and a long answer fills
-the list below it without pushing the question out of view; after a reload the list opens at the last question.
-After an error the question stays in the input. "New conversation" forgets the conversation, which is kept
-in the `sessionStorage` of the browser tab otherwise. The sources are a list numbered with their ids, so "2." in the
-list is `[2]` in the answer. While the chat window is open, the button that opens it is hidden. The notice that the
-linked pages are binding is shown below the sources of every answer that has them, and announced with the answer.
-When the site is busy, the widget asks to try again shortly.
+The widget renders answers and source titles as text and links only `http` and `https` URLs. It is operated by keyboard:
+Enter sends, Shift+Enter starts a new line, Escape closes and returns focus to the button that opened it. Until the
+first piece of the answer arrives, the answer shows what the site is doing, "Searching the website …", then "Writing the
+answer …", next to a spinner that turns until then, or stands still with reduced motion. A screen reader hears each of
+these steps once and the complete answer when it is finished, not every piece. The message list scrolls, never the page:
+a new question moves to the top of the list, and a long answer fills the list below it without pushing the question out
+of view; after a reload the list opens at the last question. After an error the question stays in the input. "New
+conversation" forgets the conversation, which is kept in the `sessionStorage` of the browser tab otherwise. The sources
+are a list numbered with their ids, so "2." in the list is `[2]` in the answer. While the chat window is open, the
+button that opens it is hidden. The notice that the linked pages are binding is shown below the sources of every answer
+that has them, and announced with the answer. When the site is busy, the widget asks to try again shortly.
 
 **Accessibility.** The widget targets WCAG 2.2 level AA, which covers BITV 2.0 and EN 301 549. The acceptance suite
-checks it with an axe-core scan for all WCAG 2.0 to 2.2 A and AA rules, and with tests for keyboard use, focus
-return, a single announcement per answer, reflow at 400 % zoom, focus not hidden behind the panel, target sizes of at
-least 24 by 24 CSS pixels, no dragging, reduced motion, the question kept after an error, and labels in the language
-of the page. This holds for the default colours and texts; for your accessibility statement, what you change is
+checks it with an axe-core scan for all WCAG 2.0 to 2.2 A and AA rules, and with tests for keyboard use, focus return, a
+single announcement per answer and per progress step, reflow at 400 % zoom, focus not hidden behind the panel, target
+sizes of at least 24 by 24 CSS pixels, no dragging, reduced motion, the question kept after an error, and labels in the
+language of the page. This holds for the default colours and texts; for your accessibility statement, what you change is
 yours to check.
 
-Its texts come from `EXT:solr_chatbot/Resources/Private/Language/widget.xlf` (English, German) in the language of
-the page; override them like any XLIFF label. The element's attributes, filled by the site set's TypoScript, are
-`endpoint`, `history-turns`, `maximum-length` and one `label-*` per text.
+Its texts come from `EXT:solr_chatbot/Resources/Private/Language/widget.xlf` (English, German) in the language of the
+page; override them like any XLIFF label. The element's attributes, filled by the site set's TypoScript, are `endpoint`,
+`history-turns`, `maximum-length` and one `label-*` per text.
 
 **Theming.** Set custom properties on the element, for example in the site's CSS:
 
@@ -408,9 +409,14 @@ solr-chatbot::part(panel) {
 | `--solr-chatbot-spacing` | `1rem` | Distance to the window edge and inner spacing |
 | `--solr-chatbot-radius` | `0.5rem` | Corner radius |
 | `--solr-chatbot-z-index` | `1000` | Stacking order |
+| `--solr-chatbot-spinner-size` | `1em` | Size of the spinner next to the progress step |
+| `--solr-chatbot-spinner-color` | accent | Colour of the spinner |
 
 Parts: `launcher`, `panel`, `header`, `title`, `clear`, `close`, `messages`, `message`, `question`, `answer`,
-`sources`, `source`, `notice`, `form`, `input`, `send`, `stop`.
+`status`, `spinner`, `status-text`, `sources`, `source`, `notice`, `form`, `input`, `send`, `stop`.
+
+The spinner is a CSS ring, hidden from assistive technology; the step text and `aria-busy` carry the meaning. Replace
+it through `solr-chatbot::part(spinner)`, or hide it with `display: none` there.
 
 You are responsible for the contrast of the colours you set: text and controls need a contrast ratio of at least
 4.5:1 and 3:1, against the panel and against the page behind the launcher. Keep a visible focus outline, keep the

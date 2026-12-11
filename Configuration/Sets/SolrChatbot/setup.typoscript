@@ -95,9 +95,16 @@ page {
 
         180 = TEXT
         180 {
-            data = LLL:EXT:solr_chatbot/Resources/Private/Language/widget.xlf:widget.answering
+            data = LLL:EXT:solr_chatbot/Resources/Private/Language/widget.xlf:widget.searching
             htmlSpecialChars = 1
-            noTrimWrap = | label-answering="|"|
+            noTrimWrap = | label-searching="|"|
+        }
+
+        185 = TEXT
+        185 {
+            data = LLL:EXT:solr_chatbot/Resources/Private/Language/widget.xlf:widget.writing
+            htmlSpecialChars = 1
+            noTrimWrap = | label-writing="|"|
         }
 
         190 = TEXT
