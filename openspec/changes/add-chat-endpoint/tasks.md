@@ -33,8 +33,8 @@
 
 ## 6. Integration and acceptance
 
-- [ ] 6.1 Integration test against Solr 10.0 and Ollama: question about a fixture page returns an answer citing it
-- [ ] 6.2 Acceptance test: tokens arrive before `done` through the web server (no buffering)
+- [x] 6.1 Integration test against Solr 10.0 and Ollama: question about a fixture page returns an answer citing it
+- [x] 6.2 Acceptance test: tokens arrive before `done` through the web server (no buffering)
 
 ## 7. Documentation
 
