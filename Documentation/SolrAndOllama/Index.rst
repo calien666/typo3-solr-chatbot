@@ -61,3 +61,20 @@ Reindex
 
 Reindex the site with EXT:solr's index queue. Only the chunks of the chatbot get vectors; the regular site
 search keeps its configured query type. See :ref:`indexing-reindex`.
+
+.. _solr-ollama-good-to-know:
+
+Good to know
+============
+
+*   The operator chooses the embedding model and where Ollama runs. The extension only sends text to the
+    configured URL, through Solr.
+*   Ollama runs without a GPU. Measured on a CPU-only machine with `embeddinggemma`, embedding takes about 0.1
+    seconds per chunk: a site with 1,000 pages and 10 chunks each needs about 18 minutes of embedding for a full
+    reindex. Each chunk adds about 3 KB of vector to the index; plan free memory of about the size of all vectors,
+    so vector queries stay fast.
+*   When Ollama is down while a page is indexed, the page loses its chunks until it is indexed again, and the
+    TYPO3 log names the page. EXT:solr still indexes the page itself, so the site search keeps working.
+*   Switching the embedding model means uploading it again and reindexing the whole site, because vectors of
+    different models cannot be compared. A model with another dimension also needs new Solr cores, see
+    :ref:`solr-ollama-dimension`.
