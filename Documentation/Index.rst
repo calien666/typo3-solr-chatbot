@@ -41,3 +41,4 @@ retrieval and Ollama for the answer.
    Configuration/Index
    SolrAndOllama/Index
    Indexing/Index
+   Faq/Index

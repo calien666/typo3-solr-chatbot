@@ -58,6 +58,17 @@ model, system prompt, input limits and rate limit (`add-chat-endpoint`); what th
 The site search keeps its query type: the extension never sets `plugin.tx_solr.search.query.type`. Only the
 chatbot's chunks are embedded, pages are not.
 
+**Good to know**
+
+- The operator chooses the embedding model and where Ollama runs; the extension only sends text to the configured
+  URL, through Solr.
+- Ollama runs without a GPU. On a CPU-only machine, `embeddinggemma` needs about 0.1 seconds per chunk: 1,000 pages
+  with 10 chunks each take about 18 minutes of embedding per full reindex. Each chunk adds about 3 KB of vector; plan
+  free memory of about the size of all vectors. See [DEVELOPER.md](DEVELOPER.md#cost-of-the-vectors).
+- When Ollama is down while a page is indexed, the page loses its chunks until it is indexed again, and the TYPO3 log
+  names the page. EXT:solr still indexes the page itself, so the site search keeps working.
+- Switching the embedding model means uploading it again and a full reindex; another dimension also needs new cores.
+
 ## Indexing
 
 The chatbot answers from **chunks**: pieces of a page, one or more per content element. They are written while
@@ -83,6 +94,15 @@ EXT:solr indexes the page, so the regular index queue keeps them up to date; the
   not match, such as that of a form field, is never used; without a matching id the chunk links to the page.
 - **Visibility.** A chunk copies site, language, access and rootline from its page, so a chunk is only found
   where its page is found, and EXT:solr removes it together with the page.
+
+### Good to know
+
+- The chatbot knows what the pages show, nothing else. Editors are responsible for the content, deadlines and figures
+  on those pages; a change reaches the chatbot when EXT:solr indexes the page again.
+- A chunk is only found where its page is found, so visibility depends on correct access settings (frontend user
+  groups) on pages and content elements, which integrators and editors maintain.
+- Each language has its own chunks, built from that language version of the page. An untranslated or outdated
+  translation gives the chatbot nothing or outdated text in that language.
 
 ### Markup without `id="c<uid>"`
 

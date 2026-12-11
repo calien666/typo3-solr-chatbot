@@ -70,6 +70,18 @@ the page tree and a language in the docheader. The module only reads from Solr.
 
 The chunk status in the reports module links to this overview.
 
+.. _indexing-good-to-know:
+
+Good to know
+============
+
+*   The chatbot knows what the pages show, nothing else. Editors are responsible for the content, deadlines and
+    figures on those pages; a change reaches the chatbot when EXT:solr indexes the page again.
+*   A chunk is only found where its page is found. Visibility therefore depends on correct access settings
+    (frontend user groups) on pages and content elements, which integrators and editors maintain.
+*   Each language has its own chunks, built from that language version of the page. A page that is not translated,
+    or whose translation is outdated, gives the chatbot nothing or outdated text in that language.
+
 .. _indexing-reindex:
 
 Reindexing
