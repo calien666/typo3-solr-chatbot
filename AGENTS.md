@@ -46,8 +46,8 @@ All functional work is driven by [OpenSpec](https://github.com/Fission-AI/OpenSp
    `skip_specs: true` in its `.openspec.yaml`.
 2. **Code follows the spec, not the other way round.** If implementation shows that a requirement is wrong, update
    the delta spec in the change first, in the same pull request, and say why in the commit message.
-3. **Tick tasks as they are done.** Every task in `tasks.md` is checked (`- [x]`) in the commit that implements it.
-   A task is only done when its tests exist and pass.
+3. **Tick tasks as they are done.** A task in `tasks.md` is checked (`- [x]`) in the commit that completes it. A task
+   is only done when its tests exist and pass.
 4. **Mark and archive on completion.** The pull request that completes a change must, before it is merged:
    1. have every task in `tasks.md` checked; this is what marks the change as implemented,
    2. pass `openspec validate <change-id> --strict`,
@@ -134,6 +134,12 @@ One default run proves very little. Say which lanes ran; a skipped lane is repor
 - Headline prefix: `[TASK]`, `[FEATURE]`, `[BUGFIX]`, `[DOCS]`, `[SECURITY]`. Breaking changes carry `[!!!]` in front
   (`[!!!][TASK] …`) and the body says what has to be done on update. A `[FEATURE]` never breaks anything.
 - English, at most 72 characters per line, explain **why**, not what. No plan, phase or milestone names.
+- **Every commit is a meaningful step.** It builds on the previous one and its message explains the step and why it
+  exists, so the commits of a pull request read as the story of the change. A single commit need not pass every
+  lane; the pull request must. Fold noise into the step it belongs to: fixes of earlier commits in the same stack (bug
+  fixes included), review fixes, renames of things just added, fixture tweaks, separate test-first commits and
+  commits that only tick tasks. An independent `[DOCS]` or `[TASK]` change may stay a commit of its own. Branches of
+  an unmerged stack are rewritten for this and force-pushed with `--force-with-lease`; `main` never is.
 - **No AI attribution anywhere**: no `Co-Authored-By` trailer for an AI, no "Generated with" footer, no session
   links, in commits and pull requests alike.
 - Pull request bodies describe the change and what a reviewer needs; no test-run results.
