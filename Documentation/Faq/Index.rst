@@ -30,6 +30,26 @@ The editors of the pages. The chatbot only knows what the indexed pages show, so
 date in the chatbot. A corrected page reaches the chatbot when it is indexed again, see
 :ref:`indexing-good-to-know`.
 
+Are the answers of the chatbot binding?
+=======================================
+
+No. A language model writes them from the indexed pages, so they can be incomplete or wrong. Every answer links its
+sources and says that the linked pages are binding; the model is told to copy dates, deadlines and fees exactly and
+to cite their source. The notice is :confval:`solrChatbot-chat-noticeText`. See :ref:`chat-good-to-know`.
+
+Does the chatbot store what visitors ask?
+=========================================
+
+No. The extension stores neither questions nor answers; a follow-up question sends the earlier conversation along.
+Logs of the web server, of proxies and of Ollama are in the hands of the operator. See :ref:`chat-good-to-know`.
+
+What happens when many visitors ask at the same time?
+=====================================================
+
+Each site writes at most :confval:`solrChatbot-concurrency-maximumAnswers` answers at once. Further questions get
+the answer that the chatbot is busy, without waiting, and visitors are asked to try again shortly. How many answers
+your server can write at once depends on Ollama and on the PHP workers, see :ref:`chat-peak-load`.
+
 Can visitors see content from protected pages?
 ==============================================
 
