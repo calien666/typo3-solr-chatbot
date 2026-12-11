@@ -27,6 +27,17 @@ final class PromptBuilderTest extends TestCase
     }
 
     #[Test]
+    public function groundingRulesRequireDatesAndFiguresVerbatimWithTheirSource(): void
+    {
+        $messages = (new PromptBuilder())->answerMessages('When is the application deadline?', [self::chunk(1)], [], '');
+
+        $this->assertStringContainsString('dates, times, deadlines, fees and figures', $messages[0]->content);
+        $this->assertStringContainsString('exactly as they appear in the sources', $messages[0]->content);
+        $this->assertStringContainsString('never compute, round or infer them', $messages[0]->content);
+        $this->assertStringContainsString('cite the source of each of these values', $messages[0]->content);
+    }
+
+    #[Test]
     public function lastMessageNumbersTheSourcesAndEndsWithTheQuestion(): void
     {
         $messages = (new PromptBuilder())->answerMessages('How long is the notice period?', [self::chunk(1), self::chunk(2), self::chunk(3)], [], '');

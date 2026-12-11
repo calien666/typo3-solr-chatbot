@@ -41,8 +41,20 @@
 - [x] 7.1 `INTEGRATOR.md`: the HTTP contract, all event types, error codes, rate limit, proxy settings for
       streaming; `Documentation/`: settings as `confval`
 
-## 8. Completion
+## 8. Binding information and peak load
 
-- [x] 8.1 All lanes of the AGENTS.md definition of green pass, including `integration` and `acceptance`
-- [x] 8.2 `openspec validate add-chat-endpoint --strict` passes
-- [ ] 8.3 Archive with `openspec archive add-chat-endpoint --yes` and commit the result
+- [x] 8.1 Unit tests, then the verbatim and citation rules for dates, deadlines, fees and figures in `PromptBuilder`
+- [ ] 8.2 Unit tests, then the `notice` event in the NDJSON encoder; site setting `solrChatbot.chat.noticeText`
+      with the translated default; functional tests for the notice scenarios
+- [ ] 8.3 Site settings `solrChatbot.concurrency.maximumAnswers` and `solrChatbot.concurrency.maximumAnswerTime`
+      with unit tests of the configuration factory first
+- [ ] 8.4 Functional tests for the concurrency scenarios (limit reached without Solr or Ollama requests, slot
+      released after failure and cancel, expiry, no limit), then the limiter and its use in the middleware
+- [ ] 8.5 `INTEGRATOR.md` and `Documentation/`: the `notice` event and the `busy` error in the HTTP contract, the new
+      settings as `confval`, sizing Ollama for peak load
+
+## 9. Completion
+
+- [ ] 9.1 All lanes of the AGENTS.md definition of green pass, including `integration` and `acceptance`
+- [ ] 9.2 `openspec validate add-chat-endpoint --strict` passes
+- [ ] 9.3 Archive with `openspec archive add-chat-endpoint --yes` and commit the result

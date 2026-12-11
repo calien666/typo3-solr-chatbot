@@ -39,6 +39,21 @@ user groups, but it must not be a routed page with cHash validation.
   `{"type":"token","text":"…"}`, `{"type":"sources","sources":[{"id":1,"title":"…","url":"…#c42"}]}`,
   `{"type":"error","code":"…"}`, `{"type":"done"}`.
 - **Rate limiting.** Sliding window per client IP via `symfony/rate-limiter`, stored in a TYPO3 cache.
+- **Verbatim values.** The fixed grounding rules also tell the model to copy dates, times, deadlines, fees and figures
+  exactly as the sources state them, never computed or inferred, and to cite the source of each. Grounding cannot
+  make a wrong value impossible, so the binding notice points to the source pages.
+- **Binding notice.** `solrChatbot.chat.noticeText` defaults to an `LLL:` reference to the label `notice` of
+  `chat.xlf`, which is translated into the language of the request; any other value is used as it is, and an empty
+  value switches the notice off. Site settings are not per language, so a reference is the way to keep a custom text
+  translatable. The `notice` event follows `sources` and is only sent when the answer used at least one source.
+- **Concurrency limit.** One Ollama server answers only a few requests at the same time, and a per-IP rate limit does
+  not protect it from many visitors at once. Each site has `solrChatbot.concurrency.maximumAnswers` slots (0: no
+  limit). TYPO3's `LockFactory` only offers mutual exclusion and `symfony/lock` is not available, so a slot is an
+  entry with an expiry time in the per-site list of the cache `solr_chatbot_answer_slots` (database backend), read
+  and written under a short exclusive lock. The middleware takes a slot after input validation and before any Solr
+  or Ollama request and answers `503 busy` with `Retry-After` when none is free. The slot is released in a `finally`
+  block around the answer stream, which also runs when the stream ends early or is destroyed; a slot that is never
+  released expires after `solrChatbot.concurrency.maximumAnswerTime` seconds.
 
 ## Risks / Trade-offs
 
@@ -46,4 +61,7 @@ user groups, but it must not be a routed page with cHash validation.
   settings, acceptance test checks that tokens arrive before `done`.
 - Prompt injection cannot be ruled out completely → answers are plain text, the model has no tools, and sources are
   always shown so visitors can check them.
-- A slow local model blocks a PHP worker per request → documented sizing, rate limit, configurable timeout.
+- A slow local model blocks a PHP worker per request → documented sizing, rate limit, concurrency limit,
+  configurable timeout.
+- TYPO3's locks are local to one web server → with several web servers, two of them can update the shared slot list
+  at the same moment, so the limit is only exact on a single web server. Expiry corrects a lost update.
