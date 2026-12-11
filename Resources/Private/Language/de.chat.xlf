@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xliff xmlns="urn:oasis:names:tc:xliff:document:2.0" version="2.0" srcLang="en" trgLang="de">
+    <file id="solr_chatbot-chat">
+        <unit id="noAnswer">
+            <segment>
+                <source>I cannot answer this question from the content of this website.</source>
+                <target>Diese Frage kann ich mit den Inhalten dieser Website nicht beantworten.</target>
+            </segment>
+        </unit>
+    </file>
+</xliff>

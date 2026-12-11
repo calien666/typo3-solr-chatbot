@@ -22,9 +22,9 @@
 - [x] 4.1 Functional tests for `ChatService`: grounded answer, no-context short circuit, follow-up resolution,
       visitor isolation, no storage
 - [x] 4.2 Implement `ChatService`
-- [ ] 4.3 Functional tests for `ChatbotMiddleware`: routing per site and language, disabled site, method, input
+- [x] 4.3 Functional tests for `ChatbotMiddleware`: routing per site and language, disabled site, method, input
       validation, rate limit
-- [ ] 4.4 Implement `ChatbotMiddleware` and its registration
+- [x] 4.4 Implement `ChatbotMiddleware` and its registration
 
 ## 5. Command and status
 
