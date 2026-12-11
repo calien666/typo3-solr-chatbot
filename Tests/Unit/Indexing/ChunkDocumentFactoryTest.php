@@ -52,6 +52,23 @@ final class ChunkDocumentFactoryTest extends TestCase
     }
 
     #[Test]
+    public function chunkCopiesTheMetadataFieldsOfItsRecord(): void
+    {
+        $record = $this->pageDocument();
+        $record->setField('datetime_dateS', '2026-12-01T09:00:00Z');
+        $record->setField('category_stringM', ['Contracts', 'Notice']);
+
+        $documents = (new ChunkDocumentFactory())->create($record, [
+            new Chunk('', ['New notice periods'], 'Contracts can be ended with one month notice.'),
+        ], ['datetime_dateS', 'category_stringM', 'missing_stringS']);
+
+        $this->assertSame('2026-12-01T09:00:00Z', $documents[0]['datetime_dateS']);
+        $this->assertSame(['Contracts', 'Notice'], $documents[0]['category_stringM']);
+        $this->assertArrayNotHasKey('missing_stringS', $documents[0]->getFields());
+        $this->assertSame('http://localhost/contracts', $documents[0]['url']);
+    }
+
+    #[Test]
     public function fragmentOfThePageUrlIsReplaced(): void
     {
         $page = $this->pageDocument();

@@ -38,10 +38,18 @@ return [
                 'enableRichtext' => true,
             ],
         ],
+        'content_elements' => [
+            'label' => 'Content elements',
+            'config' => [
+                'type' => 'inline',
+                'foreign_table' => 'tt_content',
+                'foreign_field' => 'tx_solrchatbotfixture_item',
+            ],
+        ],
     ],
     'types' => [
         '0' => [
-            'showitem' => 'title, teaser, bodytext',
+            'showitem' => 'title, teaser, bodytext, content_elements',
         ],
     ],
 ];

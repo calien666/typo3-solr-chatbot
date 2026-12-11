@@ -42,7 +42,7 @@ final readonly class ChunkIndexer
                     $kept[] = $event->getText();
                 }
             }
-            $documents = $this->documentFactory->create($context->document, $this->sizer->size($kept, $context->chunking));
+            $documents = $this->documentFactory->create($context->document, $this->sizer->size($kept, $context->chunking), $context->mapping->metadata ?? []);
             $event = new AfterChunkDocumentsCreatedEvent($documents, $context);
             $this->eventDispatcher->dispatch($event);
             $documents = $event->getDocuments();

@@ -1,7 +1,7 @@
 {
     "name": "calien/solr-chatbot-record-fixture",
     "type": "typo3-cms-extension",
-    "description": "Record fixture - A record table and a probe of BeforeDocumentsAreIndexedEvent for record indexing tests",
+    "description": "Record fixture - A record table with related content elements and a probe of BeforeDocumentsAreIndexedEvent",
     "license": "GPL-2.0-or-later",
     "require": {
         "typo3/cms-core": "^14.3"

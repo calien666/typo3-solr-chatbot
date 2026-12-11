@@ -8,9 +8,9 @@ use ApacheSolrForTypo3\Solr\System\Solr\Document\Document;
 use Calien\SolrChatbot\Domain\Chunk;
 
 /**
- * Builds the Solr documents of the chunks of a page. Every chunk keeps the fields that decide where and for whom
- * the page is found (site, type, uid, access, rootline, …), so EXT:solr's garbage collection and access
- * filters treat it like its page.
+ * Builds the Solr documents of the chunks of a page or record document. Every chunk keeps the fields that decide
+ * where and for whom the document is found (site, type, uid, access, rootline, …), so EXT:solr's garbage collection
+ * and access filters treat it like its document.
  */
 final class ChunkDocumentFactory
 {
@@ -34,9 +34,10 @@ final class ChunkDocumentFactory
 
     /**
      * @param list<Chunk> $chunks
+     * @param list<string> $metadata Further fields of the document every chunk copies, where the document has them
      * @return list<Document>
      */
-    public function create(Document $page, array $chunks): array
+    public function create(Document $page, array $chunks, array $metadata = []): array
     {
         $pageFields = $page->getFields();
         $pageTitle = (string)($pageFields['title'] ?? '');
@@ -44,7 +45,7 @@ final class ChunkDocumentFactory
         $documents = [];
         foreach ($chunks as $index => $chunk) {
             $document = new Document();
-            foreach (self::INHERITED_FIELDS as $name) {
+            foreach ([...self::INHERITED_FIELDS, ...$metadata] as $name) {
                 if (array_key_exists($name, $pageFields)) {
                     $document->setField($name, $pageFields[$name]);
                 }
