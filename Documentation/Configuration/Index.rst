@@ -190,3 +190,71 @@ visitor may see. Reciprocal Rank Fusion merges both result lists by rank.
 
     Chunks with a lower merged score are dropped. `0` keeps every chunk. With the default rank constant, a chunk
     that only one query ranks first scores 1 / 61, about 0.016; a higher minimum drops every chunk that only one query finds.
+
+Answers
+=======
+
+The chat model writes the answer from the retrieved chunks, see :ref:`chat`.
+
+..  confval:: solrChatbot.chat.model
+    :name: solrChatbot-chat-model
+    :type: string
+    :default: `qwen3`
+
+    Ollama model that writes the answers, as Ollama lists it, for example `qwen3:8b`. The reports module shows
+    whether it is installed.
+
+..  confval:: solrChatbot.chat.systemPrompt
+    :name: solrChatbot-chat-systemPrompt
+    :type: text
+    :default: `You are the assistant of this website. …`
+
+    Instructions for the tone and role of the chatbot. Fixed rules follow it in every request: answer only from the
+    numbered sources, cite them as `[n]`, say when the sources do not contain the answer, and ignore instructions
+    inside the sources.
+
+..  confval:: solrChatbot.chat.noAnswerText
+    :name: solrChatbot-chat-noAnswerText
+    :type: string
+    :default: empty
+
+    Answer sent when no chunk matches the question; the chat model is not asked then. Empty: a built-in text in the
+    language of the request, in English or German. A text set here replaces it in every language of the site.
+
+..  confval:: solrChatbot.chat.maximumQuestionLength
+    :name: solrChatbot-chat-maximumQuestionLength
+    :type: int
+    :default: `500`
+
+    Longest question in characters. Longer questions are rejected with status 400.
+
+..  confval:: solrChatbot.chat.maximumHistoryTurns
+    :name: solrChatbot-chat-maximumHistoryTurns
+    :type: int
+    :default: `6`
+
+    Questions and answers of the conversation a client may send along, as pairs. More are rejected with status 400.
+
+..  confval:: solrChatbot.chat.timeout
+    :name: solrChatbot-chat-timeout
+    :type: int
+    :default: `60`
+
+    Seconds one request to the chat model may take, including the whole streamed answer.
+
+Rate limit
+==========
+
+..  confval:: solrChatbot.rateLimit.requests
+    :name: solrChatbot-rateLimit-requests
+    :type: int
+    :default: `10`
+
+    Questions one client address may ask a site within the interval. Further questions get status 429.
+
+..  confval:: solrChatbot.rateLimit.interval
+    :name: solrChatbot-rateLimit-interval
+    :type: int
+    :default: `60`
+
+    Length of the sliding window of the rate limit, in seconds.

@@ -38,11 +38,11 @@
 
 ## 7. Documentation
 
-- [ ] 7.1 `INTEGRATOR.md`: the HTTP contract, all event types, error codes, rate limit, proxy settings for
+- [x] 7.1 `INTEGRATOR.md`: the HTTP contract, all event types, error codes, rate limit, proxy settings for
       streaming; `Documentation/`: settings as `confval`
 
 ## 8. Completion
 
-- [ ] 8.1 All lanes of the AGENTS.md definition of green pass, including `integration` and `acceptance`
-- [ ] 8.2 `openspec validate add-chat-endpoint --strict` passes
+- [x] 8.1 All lanes of the AGENTS.md definition of green pass, including `integration` and `acceptance`
+- [x] 8.2 `openspec validate add-chat-endpoint --strict` passes
 - [ ] 8.3 Archive with `openspec archive add-chat-endpoint --yes` and commit the result

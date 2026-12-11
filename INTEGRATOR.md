@@ -29,6 +29,14 @@ in the site's `settings.yaml`.
 | `solrChatbot.retrieval.vectorTopK` | int | `20` | Candidates of the lexical and of the vector query; at least `resultCount` |
 | `solrChatbot.retrieval.rankConstant` | int | `60` | k of Reciprocal Rank Fusion, at least 1 |
 | `solrChatbot.retrieval.minimumScore` | number | `0` | Chunks with a lower fused score are dropped; `0` keeps all |
+| `solrChatbot.chat.model` | string | `qwen3` | Ollama model that writes the answers |
+| `solrChatbot.chat.systemPrompt` | text | role and tone | Instructions before the fixed grounding rules |
+| `solrChatbot.chat.noAnswerText` | string | empty | Answer when no chunk matches, in every language; empty: built-in label of the language |
+| `solrChatbot.chat.maximumQuestionLength` | int | `500` | Longest question in characters |
+| `solrChatbot.chat.maximumHistoryTurns` | int | `6` | Question and answer pairs a client may send along |
+| `solrChatbot.chat.timeout` | int | `60` | Seconds one chat model request may take, streamed answer included |
+| `solrChatbot.rateLimit.requests` | int | `10` | Questions per client address and site within the interval |
+| `solrChatbot.rateLimit.interval` | int | `60` | Sliding window of the rate limit in seconds |
 
 ```yaml
 solrChatbot:
@@ -37,8 +45,7 @@ solrChatbot:
     embeddingModel: 'embeddinggemma'
 ```
 
-Further settings arrive with later changes: chat model, system prompt, input limits and rate limit
-(`add-chat-endpoint`); what the frontend loads (`add-frontend-client`).
+Further settings arrive with `add-frontend-client`: what the frontend loads.
 
 ### How chunks are retrieved
 
@@ -68,7 +75,8 @@ Ollama is down, the lexical results are used alone and a warning is logged.
    Run it again whenever the Ollama URL or the embedding model changes. It replaces the existing model and says
    when a full reindex is needed: vectors created by another model are not comparable.
 4. **Check the reports module.** The section "Solr Chatbot" reports for every site with the chatbot set whether
-   Solr is 10.0.x, Ollama answers, the embedding model is installed and its dimension matches the `vector` field.
+   Solr is 10.0.x, Ollama answers, the chat and the embedding model are installed and the embedding dimension
+   matches the `vector` field.
 5. **Reindex the site** with EXT:solr's index queue, so the chunks are written with vectors.
 
 The site search keeps its query type: the extension never sets `plugin.tx_solr.search.query.type`. Only the
@@ -251,19 +259,58 @@ setup" discards the TypoScript of all site sets, this filter included; add the l
 
 ## HTTP API contract
 
-The public chat endpoint is not implemented yet. It is delivered by `add-chat-endpoint`: a `POST` request to
-`<site base>/_chatbot/ask` answered with an NDJSON stream. This section will hold the request format, the stream
-events and the error cases. The contract is public API for integrators; changes to it are breaking changes.
+The contract is public API; changing it is a breaking change. The manual page "Chat endpoint" has the same with
+examples.
+
+**Request.** `POST <language base>/_chatbot/ask`, for example `/de/_chatbot/ask`, with the JSON body
+`{"question": string, "history": [{"role": "user"|"assistant", "content": string}, …]}`. `history` is optional and
+holds earlier questions and answers, oldest first; the server keeps no conversation state. Site and language come
+from the URL, the visitor's frontend user groups from the session cookie.
+
+**Answer.** Status 200, `Content-Type: application/x-ndjson`, one JSON object per line, sent while the model writes:
+
+| `type` | Fields | Meaning |
+| :--- | :--- | :--- |
+| `token` | `text` | A piece of the answer, plain text; `[n]` cites source `n` |
+| `sources` | `sources`: list of `id`, `title`, `url` | Content elements used as context, with anchored URLs |
+| `error` | `code`: `retrieval_failed` or `chat_model_failed` | The answer broke off |
+| `done` | | Last line, exactly once |
+
+Without matching content the answer is `noAnswerText` with an empty source list. A follow-up with history is first
+turned into a standalone question by the chat model, which only changes what is searched.
+
+**Rejections** come before any answer, as JSON `{"error": "<code>"}`:
+
+| Status | `error` | Reason |
+| :--- | :--- | :--- |
+| 400 | `invalid_request` | No JSON object, empty or too long question, invalid or too long history |
+| 404 | `not_found` | Chatbot disabled for the site |
+| 405 | `method_not_allowed` | Not `POST` |
+| 429 | `rate_limited` | Rate limit exceeded; `Retry-After` gives the seconds to wait |
+| 503 | `not_indexed` | The language has no Solr core |
+
+**Proxies.** Every line is flushed as it is written, and `X-Accel-Buffering: no` tells nginx not to buffer. Apache
+in front of PHP-FPM needs a FastCGI worker with `flushpackets=on` (`<Proxy "fcgi://php-fpm:9000" flushpackets=on>`,
+same URL as the `SetHandler`); output compression and CDN buffering must be off
+for `/_chatbot/ask`, or the answer arrives in one piece at the end.
+
+**Good to know**
+
+- Answers come from a language model and can be incomplete or wrong; the linked sources are what counts.
+- Questions and answers are not stored or logged by the extension. Logs of web server, proxies and Ollama are the
+  operator's.
+- When Ollama is down, the stream ends with `error`; the site search is not affected.
+- Every question keeps a PHP worker busy until its answer is complete; plan workers and rate limit accordingly.
 
 ## Building a custom UI
 
-Integrators can build their own UI on the HTTP API or on the dependency-free JavaScript client module. Neither is
-implemented yet. The client and the default widget are delivered by `add-frontend-client`; the HTTP API by
-`add-chat-endpoint`.
+Integrators can build their own UI on the HTTP API above. Read the response body as a stream, split it at line
+breaks and render `token` texts as text, never as HTML. The dependency-free JavaScript client module and the default
+widget are delivered by `add-frontend-client`.
 
 ## Console commands
 
 | Command | Purpose | Delivered by |
 | :--- | :--- | :--- |
 | `solr-chatbot:model:upload <site>` | Upload the embedding model to the Solr cores of a site | `add-embedding-model-setup` |
-| `solr-chatbot:ask` | Not implemented yet | `add-chat-endpoint` |
+| `solr-chatbot:ask <site> <language id> <question>` | Answer a question as an anonymous visitor, with sources | `add-chat-endpoint` |

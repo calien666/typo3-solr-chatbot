@@ -19,8 +19,11 @@ The extension is a retrieval-augmented generation pipeline on top of EXT:solr:
 3. **Retrieval.** A lexical (edismax) and a vector (`knn_text_to_vector`) query run against the chunks of the
    current site and language, filtered by the visitor's access. Reciprocal Rank Fusion in PHP merges the lists.
    Change: `add-hybrid-retrieval`.
-4. **Chat.** A PSR-15 middleware answers `POST <site base>/_chatbot/ask` with an NDJSON stream; a chat service
-   builds the prompt and streams the Ollama answer. Change: `add-chat-endpoint`.
+4. **Chat.** `ChatbotMiddleware` answers `POST <language base>/_chatbot/ask` before the page resolver: it validates
+   the body, applies the rate limit and hands typed values to `ChatService`. With a history, the chat model first
+   returns JSON (`{"question", "route": "content"}`, schema passed as Ollama's `format`); then retrieval, the
+   grounded prompt and the streamed answer follow. `NdjsonStream` is a `SelfEmittableStreamInterface`, so TYPO3
+   emits and flushes every line as it is produced. Change: `add-chat-endpoint`.
 5. **Frontend.** A framework-free TypeScript client and an optional default widget. Change:
    `add-frontend-client`.
 

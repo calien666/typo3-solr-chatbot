@@ -54,6 +54,7 @@ The reports module shows a section "Solr Chatbot" with these checks for every si
 *  Solr version of each core is 10.0.x.
 *  Ollama answers at the configured URL.
 *  The embedding model is installed in Ollama.
+*  The chat model is installed in Ollama.
 *  The embedding dimension matches the `vector` field of each core.
 
 Reindex
