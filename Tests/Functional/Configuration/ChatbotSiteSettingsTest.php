@@ -8,6 +8,7 @@ use Calien\SolrChatbot\Configuration\ChatbotConfigurationFactory;
 use Calien\SolrChatbot\Configuration\ChatConfigurationFactory;
 use Calien\SolrChatbot\Configuration\ChunkingConfigurationFactory;
 use Calien\SolrChatbot\Configuration\RetrievalConfigurationFactory;
+use Calien\SolrChatbot\Domain\AddressForm;
 use Calien\SolrChatbot\Domain\ContentElementDetection;
 use Calien\SolrChatbot\Tests\Functional\AbstractFunctionalTestCase;
 use PHPUnit\Framework\Attributes\Test;
@@ -110,5 +111,29 @@ final class ChatbotSiteSettingsTest extends AbstractFunctionalTestCase
         $this->assertSame(60, $configuration->timeout);
         $this->assertSame(10, $configuration->rateLimit);
         $this->assertSame(60, $configuration->rateLimitInterval);
+    }
+
+    #[Test]
+    public function siteSetAddressesVisitorsFormally(): void
+    {
+        $settings = $this->get(SiteSettingsFactory::class)->composeSettings([], ['calien/solr-chatbot']);
+
+        $configuration = $this->get(ChatConfigurationFactory::class)->fromSiteSettings($settings);
+
+        $this->assertSame(AddressForm::Formal, $configuration->addressForm);
+    }
+
+    #[Test]
+    public function siteChoosesTheInformalAddressForm(): void
+    {
+        $settings = $this->get(SiteSettingsFactory::class)->composeSettings([
+            'solrChatbot' => [
+                'addressForm' => 'informal',
+            ],
+        ], ['calien/solr-chatbot']);
+
+        $configuration = $this->get(ChatConfigurationFactory::class)->fromSiteSettings($settings);
+
+        $this->assertSame(AddressForm::Informal, $configuration->addressForm);
     }
 }

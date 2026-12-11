@@ -51,6 +51,16 @@
                 <source>Splits the pages of this site into chunks while EXT:solr indexes them. Without chunks the chatbot finds nothing.</source>
             </segment>
         </unit>
+        <unit id="settings.solrChatbot.addressForm">
+            <segment>
+                <source>Form of address</source>
+            </segment>
+        </unit>
+        <unit id="settings.description.solrChatbot.addressForm">
+            <segment>
+                <source>How the chatbot addresses visitors in languages that distinguish it, for example "Sie" or "du" in German: in its answers, in the binding notice and in the widget labels. English is the same in both forms.</source>
+            </segment>
+        </unit>
         <unit id="settings.solrChatbot.chunking.pageSource">
             <segment>
                 <source>Source of page chunks</source>

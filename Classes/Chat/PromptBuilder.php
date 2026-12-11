@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Calien\SolrChatbot\Chat;
 
+use Calien\SolrChatbot\Domain\AddressForm;
 use Calien\SolrChatbot\Domain\ChatConfiguration;
 use Calien\SolrChatbot\Domain\ChatMessage;
 use Calien\SolrChatbot\Domain\ScoredChunk;
@@ -28,6 +29,12 @@ final class PromptBuilder
         news, current or upcoming matters, prefer the most recent sources and mention their dates.
         RULES;
 
+    private const FORMAL_ADDRESS = 'Address the visitor formally wherever the language of your answer distinguishes a formal and an'
+        . ' informal address, for example with "Sie" in German or "vous" in French.';
+
+    private const INFORMAL_ADDRESS = 'Address the visitor informally wherever the language of your answer distinguishes a formal and an'
+        . ' informal address, for example with "du" in German or "tu" in French.';
+
     private const STANDALONE_RULES = <<<'RULES'
         Rewrite the follow-up question of the visitor into a standalone question that can be understood without the
         conversation. Keep its language. Do not answer it. Reply with JSON only, in the form
@@ -37,14 +44,15 @@ final class PromptBuilder
     /**
      * @param list<ScoredChunk> $chunks Best first; they are numbered from 1 in this order
      * @param list<ChatMessage> $history
-     * @param ChatConfiguration $chat Its system prompt and "no answer" text, the reply the model gives when the sources
-     *                                do not contain the answer, go into the system message
+     * @param ChatConfiguration $chat Its system prompt, its "no answer" text, the reply the model gives when the sources
+     *                                do not contain the answer, and its form of address go into the system message
      * @param \DateTimeImmutable $today In the time zone the dates of the prompt are shown in
      * @return list<ChatMessage>
      */
     public function answerMessages(string $question, array $chunks, array $history, ChatConfiguration $chat, \DateTimeImmutable $today): array
     {
-        $rules = sprintf(str_replace("\n", ' ', self::GROUNDING_RULES), $chat->noAnswerText)
+        $rules = sprintf(str_replace("\n", ' ', self::GROUNDING_RULES), $chat->noAnswerText) . ' '
+            . ($chat->addressForm === AddressForm::Informal ? self::INFORMAL_ADDRESS : self::FORMAL_ADDRESS)
             . "\n\n" . sprintf(str_replace("\n", ' ', self::DATE_RULES), $today->format('Y-m-d (l)'));
         $system = $chat->systemPrompt === '' ? $rules : $chat->systemPrompt . "\n\n" . $rules;
         $sources = '';

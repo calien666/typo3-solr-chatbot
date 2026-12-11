@@ -131,4 +131,64 @@ final class ChatSettingsFactoryTest extends AbstractFunctionalTestCase
             'expected' => '',
         ];
     }
+
+    #[Test]
+    #[DataProvider('informalNotices')]
+    public function informalSiteGetsTheInformalNoticeOfItsLanguage(int $languageId, string $expected): void
+    {
+        $this->writeChatbotSite('http://ollama:11434', [
+            'settings' => [
+                'solrChatbot' => [
+                    'ollama' => [
+                        'url' => 'http://ollama:11434',
+                        'embeddingModel' => 'embeddinggemma',
+                    ],
+                    'addressForm' => 'informal',
+                ],
+            ],
+        ]);
+        $site = $this->get(SiteFinder::class)->getSiteByIdentifier('chatbot');
+
+        $settings = $this->get(ChatSettingsFactory::class)->forSite($site, $site->getLanguageById($languageId));
+
+        $this->assertSame($expected, $settings->chat->noticeText);
+    }
+
+    public static function informalNotices(): \Generator
+    {
+        yield 'English' => [
+            'languageId' => 0,
+            'expected' => 'The linked pages are binding. Please check dates, deadlines and fees there.',
+        ];
+        yield 'German' => [
+            'languageId' => 1,
+            'expected' => 'Verbindlich sind die verlinkten Seiten. Bitte prüfe Termine, Fristen und Gebühren dort.',
+        ];
+    }
+
+    #[Test]
+    #[DataProvider('siteLanguages')]
+    public function informalSiteFallsBackToTheLabelWithoutInformalVariant(int $languageId, string $expected): void
+    {
+        $this->writeChatbotSite('http://ollama:11434', [
+            'settings' => [
+                'solrChatbot' => [
+                    'ollama' => [
+                        'url' => 'http://ollama:11434',
+                        'embeddingModel' => 'embeddinggemma',
+                    ],
+                    'addressForm' => 'informal',
+                    'chat' => [
+                        'noticeText' => 'LLL:EXT:solr_chatbot/Resources/Private/Language/chat.xlf:noAnswer',
+                    ],
+                ],
+            ],
+        ]);
+        $site = $this->get(SiteFinder::class)->getSiteByIdentifier('chatbot');
+
+        $settings = $this->get(ChatSettingsFactory::class)->forSite($site, $site->getLanguageById($languageId));
+
+        $this->assertSame($expected, $settings->chat->noticeText);
+        $this->assertSame($expected, $settings->chat->noAnswerText);
+    }
 }

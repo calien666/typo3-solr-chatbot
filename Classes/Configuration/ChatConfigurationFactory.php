@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Calien\SolrChatbot\Configuration;
 
+use Calien\SolrChatbot\Domain\AddressForm;
 use Calien\SolrChatbot\Domain\ChatConfiguration;
 use Calien\SolrChatbot\Exception\InvalidSiteSettingException;
 use Calien\SolrChatbot\Exception\MissingSiteSettingException;
@@ -37,6 +38,7 @@ final class ChatConfigurationFactory
             temperature: $this->temperature(trim((string)$settings->get('solrChatbot.chat.temperature', ''))),
             contextLength: $settings->has('solrChatbot.chat.contextLength') ? $this->requireInt($settings, 'solrChatbot.chat.contextLength') : 0,
             timezone: trim((string)$settings->get('solrChatbot.chat.timezone', '')),
+            addressForm: $this->addressForm($settings),
         );
         $this->validate($configuration);
         $this->validateModelOptions($configuration);
@@ -62,6 +64,15 @@ final class ChatConfigurationFactory
         if ($configuration->timezone !== '' && !in_array($configuration->timezone, \DateTimeZone::listIdentifiers(), true)) {
             throw new InvalidSiteSettingException(sprintf('The time zone "%s" is unknown.', $configuration->timezone), 1797031681);
         }
+    }
+
+    private function addressForm(SiteSettings $settings): AddressForm
+    {
+        $value = (string)$settings->get('solrChatbot.addressForm', AddressForm::Formal->value);
+        return AddressForm::tryFrom($value) ?? throw new InvalidSiteSettingException(
+            sprintf('The address form "%s" is neither "formal" nor "informal".', $value),
+            1797015756
+        );
     }
 
     private function requireInt(SiteSettings $settings, string $identifier): int

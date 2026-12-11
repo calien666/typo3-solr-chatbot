@@ -146,8 +146,8 @@ file_put_contents($file, Symfony\Component\Yaml\Yaml::dump($site, 99, 2));
 '
 
 # Every loading mode of the frontend gets a site of its own, below a path of the same host: "main" loads the widget,
-# "client" the client module only, "none" nothing. Their pages are rendered by a minimal site TypoScript instead of the
-# sys_template record of the setup.
+# "client" the client module only, "none" nothing, and "informal" the widget with the informal address form. Their
+# pages are rendered by a minimal site TypoScript instead of the sys_template record of the setup.
 php -r '
 require "vendor/autoload.php";
 $settings = require "config/system/settings.php";
@@ -155,14 +155,17 @@ $database = new PDO("sqlite:" . $settings["DB"]["Connections"]["Default"]["path"
 $database->exec("DELETE FROM sys_template");
 $main = Symfony\Component\Yaml\Yaml::parseFile("config/sites/main/config.yaml");
 $typoScript = "page = PAGE\npage.10 = TEXT\npage.10.value = <main><h1>Contracts</h1><p><a href=\"#top\">Page link</a></p></main>\n";
-foreach (["main" => null, "client" => 100, "none" => 101] as $identifier => $rootPageId) {
+foreach (["main" => null, "client" => 100, "none" => 101, "informal" => 102] as $identifier => $rootPageId) {
     if ($rootPageId !== null) {
         $database->prepare("INSERT INTO pages (uid, pid, title, slug, doktype, is_siteroot) VALUES (?, 0, ?, ?, 1, 1)")
             ->execute([$rootPageId, ucfirst($identifier), "/"]);
         $site = $main;
         $site["rootPageId"] = $rootPageId;
         $site["base"] = "http://web/" . $identifier . "/";
-        $site["settings"]["solrChatbot"]["frontend"]["loadMode"] = $identifier;
+        $site["settings"]["solrChatbot"]["frontend"]["loadMode"] = $identifier === "informal" ? "widget" : $identifier;
+        if ($identifier === "informal") {
+            $site["settings"]["solrChatbot"]["addressForm"] = "informal";
+        }
         mkdir("config/sites/" . $identifier, 0777, true);
         file_put_contents("config/sites/" . $identifier . "/config.yaml", Symfony\Component\Yaml\Yaml::dump($site, 99, 2));
     }

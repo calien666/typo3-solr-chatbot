@@ -15,6 +15,7 @@ in the site's `settings.yaml`.
 | `solrChatbot.ollama.url` | URL | `http://localhost:11434` | Base URL of Ollama, without `/v1`, as **Solr** reaches it |
 | `solrChatbot.ollama.embeddingModel` | string | `embeddinggemma` | Ollama model that turns chunks and questions into vectors |
 | `solrChatbot.enabled` | bool | `true` | Write chunks for the pages of this site; when off, the next indexing run removes them |
+| `solrChatbot.addressForm` | `formal`, `informal` | `formal` | How visitors are addressed where the language distinguishes it ("Sie" or "du"), see [Form of address](#form-of-address) |
 | `solrChatbot.chunking.pageSource` | string | `renderedHtml` | Source of page chunks: `renderedHtml` or `contentElements`, see [Sources of page chunks](#sources-of-page-chunks) |
 | `solrChatbot.chunking.colPos` | stringlist | `[]` | Columns the `contentElements` source reads; empty reads all |
 | `solrChatbot.chunking.typeFields` | stringlist | `[]` | Further fields per CType for `contentElements`, entries `CType:field,field` |
@@ -82,6 +83,26 @@ sees today's date and the date of every source. Reindex the site after an update
 
 To see what a question retrieves, run the `ask` command with `-v`: it lists the chunks with their fused, lexical and
 vector ranks, score, date, title and URL before the answer.
+
+### Form of address
+
+`solrChatbot.addressForm: informal` makes the chatbot say "du" instead of "Sie" in German. It applies to:
+
+- the answers: the prompt asks the chat model for the informal address wherever the language of the answer
+  distinguishes it; English answers do not change,
+- the binding notice and the default "no answer" text: an `LLL:` reference is looked up with `.informal` appended
+  to its key first (`chat.xlf:notice.informal`) and falls back to the reference itself,
+- the widget labels that address the visitor (`input`, `error`, `rateLimited`, `busy`), which the site set's
+  TypoScript then takes from `widget.xlf:widget.<label>.informal`.
+
+For a notice of your own, give its label an `.informal` variant in every language that has one. A plain text in
+`noticeText` or `noAnswerText` is used as it is, in both forms. If you replace the widget labels by TypoScript,
+the informal variants are yours to set as well.
+
+```yaml
+solrChatbot:
+  addressForm: 'informal'
+```
 
 ## Solr and Ollama setup
 
@@ -406,9 +427,9 @@ sizes of at least 24 by 24 CSS pixels, no dragging, reduced motion, the question
 language of the page. This holds for the default colours and texts; for your accessibility statement, what you change is
 yours to check.
 
-Its texts come from `EXT:solr_chatbot/Resources/Private/Language/widget.xlf` (English, German) in the language of the
-page; override them like any XLIFF label. The element's attributes, filled by the site set's TypoScript, are `endpoint`,
-`history-turns`, `maximum-length` and one `label-*` per text.
+Its texts come from `EXT:solr_chatbot/Resources/Private/Language/widget.xlf` (English, German) in the language of
+the page and the [form of address](#form-of-address) of the site; override them like any XLIFF label. The element's attributes, filled by the site set's TypoScript, are
+`endpoint`, `history-turns`, `maximum-length` and one `label-*` per text.
 
 **Theming.** Set custom properties on the element, for example in the site's CSS:
 

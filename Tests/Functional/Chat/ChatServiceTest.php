@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Calien\SolrChatbot\Tests\Functional\Chat;
 
 use Calien\SolrChatbot\Chat\ChatService;
+use Calien\SolrChatbot\Domain\AddressForm;
 use Calien\SolrChatbot\Domain\ChatbotConfiguration;
 use Calien\SolrChatbot\Domain\ChatConfiguration;
 use Calien\SolrChatbot\Domain\ChatMessage;
@@ -220,6 +221,19 @@ final class ChatServiceTest extends AbstractFunctionalTestCase
     }
 
     #[Test]
+    public function promptAsksForTheInformalAddressOfTheSite(): void
+    {
+        $this->stubSolr([$this->doc('a', 'c11')]);
+        $this->stubStreamedAnswer(['Yes.']);
+
+        $this->events($this->request(self::QUESTION), '', AddressForm::Informal);
+
+        $system = $this->chatRequests()[0]['messages'][0]['content'];
+        $this->assertStringContainsString('Address the visitor informally', $system);
+        $this->assertStringNotContainsString('Address the visitor formally', $system);
+    }
+
+    #[Test]
     public function withoutChunksTheNoAnswerTextIsSentAndTheModelIsNotAsked(): void
     {
         $this->stubSolr([]);
@@ -432,11 +446,11 @@ final class ChatServiceTest extends AbstractFunctionalTestCase
         );
     }
 
-    private function settings(string $noticeText = ''): ChatSettings
+    private function settings(string $noticeText = '', AddressForm $addressForm = AddressForm::Formal): ChatSettings
     {
         return new ChatSettings(
             new ChatbotConfiguration(getenv('MOCK_BASE_URL') . '/ollama', 'embeddinggemma'),
-            new ChatConfiguration('qwen3', 'You help customers.', 'Sorry, nothing found.', 500, 6, 10, 10, 60, $noticeText, 4, 120),
+            new ChatConfiguration('qwen3', 'You help customers.', 'Sorry, nothing found.', 500, 6, 10, 10, 60, $noticeText, 4, 120, addressForm: $addressForm),
             new RetrievalConfiguration(resultCount: 5, minimumScore: 0.0, rankConstant: 60, vectorTopK: 20),
         );
     }
@@ -444,10 +458,10 @@ final class ChatServiceTest extends AbstractFunctionalTestCase
     /**
      * @return list<array<string, mixed>>
      */
-    private function events(ChatRequest $request, string $noticeText = ''): array
+    private function events(ChatRequest $request, string $noticeText = '', AddressForm $addressForm = AddressForm::Formal): array
     {
         $events = [];
-        foreach ($this->get(ChatService::class)->answer($request, $this->settings($noticeText)) as $line) {
+        foreach ($this->get(ChatService::class)->answer($request, $this->settings($noticeText, $addressForm)) as $line) {
             $this->assertStringEndsWith("\n", $line);
             $events[] = json_decode($line, true, 512, JSON_THROW_ON_ERROR);
         }

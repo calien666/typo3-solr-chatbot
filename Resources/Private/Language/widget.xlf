@@ -21,6 +21,11 @@
                 <source>Your question</source>
             </segment>
         </unit>
+        <unit id="widget.input.informal">
+            <segment>
+                <source>Your question</source>
+            </segment>
+        </unit>
         <unit id="widget.send">
             <segment>
                 <source>Send</source>
@@ -61,12 +66,27 @@
                 <source>The question could not be answered. Please try again later.</source>
             </segment>
         </unit>
+        <unit id="widget.error.informal">
+            <segment>
+                <source>The question could not be answered. Please try again later.</source>
+            </segment>
+        </unit>
         <unit id="widget.rateLimited">
             <segment>
                 <source>Too many questions. Please try again in %s seconds.</source>
             </segment>
         </unit>
+        <unit id="widget.rateLimited.informal">
+            <segment>
+                <source>Too many questions. Please try again in %s seconds.</source>
+            </segment>
+        </unit>
         <unit id="widget.busy">
+            <segment>
+                <source>Many questions at the moment, please try again shortly.</source>
+            </segment>
+        </unit>
+        <unit id="widget.busy.informal">
             <segment>
                 <source>Many questions at the moment, please try again shortly.</source>
             </segment>

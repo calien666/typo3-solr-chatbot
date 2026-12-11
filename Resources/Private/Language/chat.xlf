@@ -11,5 +11,10 @@
                 <source>The linked pages are binding. Please check dates, deadlines and fees there.</source>
             </segment>
         </unit>
+        <unit id="notice.informal">
+            <segment>
+                <source>The linked pages are binding. Please check dates, deadlines and fees there.</source>
+            </segment>
+        </unit>
     </file>
 </xliff>

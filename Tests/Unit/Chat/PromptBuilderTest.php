@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Calien\SolrChatbot\Tests\Unit\Chat;
 
 use Calien\SolrChatbot\Chat\PromptBuilder;
+use Calien\SolrChatbot\Domain\AddressForm;
 use Calien\SolrChatbot\Domain\ChatConfiguration;
 use Calien\SolrChatbot\Domain\ChatMessage;
 use Calien\SolrChatbot\Domain\RetrievedChunk;
 use Calien\SolrChatbot\Domain\ScoredChunk;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -109,6 +111,41 @@ final class PromptBuilderTest extends TestCase
     }
 
     #[Test]
+    #[DataProvider('addressForms')]
+    public function systemMessageAsksForTheAddressFormOfTheSite(AddressForm $addressForm, string $expected, string $unexpected): void
+    {
+        $messages = (new PromptBuilder())->answerMessages('Question?', [self::chunk(1)], [], self::chat('You help customers.', addressForm: $addressForm), self::today());
+
+        $this->assertStringContainsString($expected, $messages[0]->content);
+        $this->assertStringNotContainsString($unexpected, $messages[0]->content);
+    }
+
+    public static function addressForms(): \Generator
+    {
+        yield 'formal' => [
+            'addressForm' => AddressForm::Formal,
+            'expected' => 'Address the visitor formally',
+            'unexpected' => 'informally',
+        ];
+        yield 'informal' => [
+            'addressForm' => AddressForm::Informal,
+            'expected' => 'Address the visitor informally',
+            'unexpected' => 'Address the visitor formally',
+        ];
+    }
+
+    #[Test]
+    public function addressFormOnlyAppliesWhereTheLanguageOfTheAnswerDistinguishesIt(): void
+    {
+        $messages = (new PromptBuilder())->answerMessages('Question?', [self::chunk(1)], [], self::chat('', addressForm: AddressForm::Informal), self::today());
+
+        $this->assertStringContainsString(
+            'wherever the language of your answer distinguishes a formal and an informal address',
+            $messages[0]->content
+        );
+    }
+
+    #[Test]
     public function standaloneQuestionMessagesContainTheConversationAndTheQuestion(): void
     {
         $history = [
@@ -146,9 +183,9 @@ final class PromptBuilderTest extends TestCase
         );
     }
 
-    private static function chat(string $systemPrompt, string $noAnswerText): ChatConfiguration
+    private static function chat(string $systemPrompt, string $noAnswerText = 'No answer.', AddressForm $addressForm = AddressForm::Formal): ChatConfiguration
     {
-        return new ChatConfiguration('qwen3', $systemPrompt, $noAnswerText, 500, 6, 60, 10, 60, '', 4, 120);
+        return new ChatConfiguration('qwen3', $systemPrompt, $noAnswerText, 500, 6, 60, 10, 60, '', 4, 120, addressForm: $addressForm);
     }
 
     private static function today(): \DateTimeImmutable
