@@ -135,9 +135,10 @@ startOllama() {
 }
 
 # Starts the WireMock server shared by all tests of third-party HTTP APIs and sets
-# MOCK_PARAMS, which passes its base URL into the test container.
+# MOCK_PARAMS, which passes its base URL into the test container. The acceptance
+# instance reaches it by its network alias "mock".
 startWireMock() {
-    ${CONTAINER_BIN} run --rm ${CI_PARAMS} -d --name mock-${SUFFIX} --network ${NETWORK} \
+    ${CONTAINER_BIN} run --rm ${CI_PARAMS} -d --name mock-${SUFFIX} --network ${NETWORK} --network-alias mock \
         -v ${ROOT_DIR}/Build/mocks/wiremock:/home/wiremock:ro ${IMAGE_WIREMOCK} >/dev/null
     waitFor mock-${SUFFIX} 8080
     MOCK_PARAMS="-e MOCK_BASE_URL=http://mock-${SUFFIX}:8080"
@@ -307,8 +308,9 @@ runPlaywright() {
     fi
 
     installPlaywrightDependencies
+    startWireMock
 
-    APACHE_OPTIONS="-e APACHE_RUN_USER=#${HOST_UID} -e APACHE_RUN_SERVERNAME=web -e APACHE_RUN_GROUP=#${HOST_PID} -e APACHE_RUN_DOCROOT=${PLAYWRIGHT_DOCROOT} -e PHPFPM_HOST=phpfpm -e PHPFPM_PORT=9000"
+    APACHE_OPTIONS="-v ${ROOT_DIR}/Build/tests/apache/custom.conf:/usr/local/apache2/conf/custom.conf:ro -e APACHE_RUN_USER=#${HOST_UID} -e APACHE_RUN_SERVERNAME=web -e APACHE_RUN_GROUP=#${HOST_PID} -e APACHE_RUN_DOCROOT=${PLAYWRIGHT_DOCROOT} -e PHPFPM_HOST=phpfpm -e PHPFPM_PORT=9000"
     if [[ ${PLAYWRIGHT_PREPARE_ONLY} -eq 1 ]]; then
         APACHE_OPTIONS="${APACHE_OPTIONS} -p 127.0.0.1::80"
     fi
@@ -333,7 +335,7 @@ runPlaywright() {
     COMMAND=(npm "--prefix=${PLAYWRIGHT_PACKAGE}" run playwright:run -- "$@" ${PLAYWRIGHT_PROJECT})
 
     if [[ ${PLAYWRIGHT_PREPARE_ONLY} -eq 0 ]]; then
-        ${CONTAINER_BIN} run ${CONTAINER_COMMON_PARAMS} --name playwright-${SUFFIX} -e CHROME_SANDBOX=false -e CI=1 ${IMAGE_PLAYWRIGHT} "${COMMAND[@]}"
+        ${CONTAINER_BIN} run ${CONTAINER_COMMON_PARAMS} --name playwright-${SUFFIX} -e CHROME_SANDBOX=false -e CI=1 ${MOCK_PARAMS} ${IMAGE_PLAYWRIGHT} "${COMMAND[@]}"
         SUITE_EXIT_CODE=$?
         if [[ ${SUITE_EXIT_CODE} -ne 0 ]]; then
             dumpWebContainerLogs "${ROOT_DIR}/${PLAYWRIGHT_INSTANCE}/var/log"
@@ -347,7 +349,7 @@ runPlaywright() {
         echo
         echo -e "(Press \033[31mControl-C\033[0m to quit, \033[32mEnter\033[0m to run tests in container)"
         while read -r _; do
-            ${CONTAINER_BIN} run ${CONTAINER_COMMON_PARAMS} --name playwright-${SUFFIX} -e CHROME_SANDBOX=false -e CI=1 ${IMAGE_PLAYWRIGHT} "${COMMAND[@]}"
+            ${CONTAINER_BIN} run ${CONTAINER_COMMON_PARAMS} --name playwright-${SUFFIX} -e CHROME_SANDBOX=false -e CI=1 ${MOCK_PARAMS} ${IMAGE_PLAYWRIGHT} "${COMMAND[@]}"
             SUITE_EXIT_CODE=$?
             echo
             echo -e "(Press \033[31mControl-C\033[0m to quit, \033[32mEnter\033[0m to re-run tests in container)"

@@ -1,5 +1,12 @@
 import { test, expect } from '@playwright/test';
 
+const mock = process.env.MOCK_BASE_URL || 'http://mock:8080';
+
+// The site reads Solr from the WireMock server; without stubs, the module cannot read Solr.
+test.beforeEach(async () => {
+  await fetch(`${mock}/__admin/reset`, { method: 'POST' });
+});
+
 test('chatbot chunks module lists a page and switches its language', async ({ page }) => {
   await page.goto('module/searchbackend/chatbot?id=1');
   const module = page.frameLocator('#typo3-contentIframe');
