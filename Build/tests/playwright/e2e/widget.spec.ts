@@ -361,6 +361,38 @@ test.describe('widget', () => {
     expect(await page.evaluate(() => window.scrollY)).toBe(scrollBefore);
   });
 
+  test('a visitor who scrolls the list while an answer is written is not pulled back', async ({ page }) => {
+    await stubAnswer(longAnswer(), { delay: 4000 });
+    await open(page);
+    const widget = page.locator('solr-chatbot');
+    await ask(page, 'How long is the notice period?');
+    await expect(widget.locator('.answer p').getByText('Line 10 of a long answer', { exact: false })).toBeAttached();
+
+    const scrolled = await widget.evaluate((element) => {
+      const list = element.shadowRoot!.querySelector('.messages')!;
+      list.scrollTop = list.scrollHeight;
+      return list.scrollTop;
+    });
+    await expect(widget.locator('.answer[aria-busy]')).toHaveCount(0);
+
+    const after = await widget.evaluate((element) => element.shadowRoot!.querySelector('.messages')!.scrollTop);
+    expect(after).toBeGreaterThanOrEqual(scrolled - 1);
+  });
+
+  test('a question sent while an answer is pending leaves no pending answer behind', async ({ page }) => {
+    await stubAnswer(['Three months [1].'], { wait: 2000 });
+    await open(page);
+    const widget = page.locator('solr-chatbot');
+
+    await ask(page, 'How long is the notice period?');
+    await expect(widget.locator('.spinner')).toBeVisible();
+    await ask(page, 'And for old contracts?');
+
+    await expect(widget.locator('.answer[aria-busy]')).toHaveCount(0);
+    await expect(widget.locator('.spinner')).toHaveCount(0);
+    await expect(widget.locator('.messages > .message.answer')).toHaveCount(1);
+  });
+
   test('a new question moves to the top of the message list', async ({ page }) => {
     await stubAnswer(longAnswer());
     await open(page);
