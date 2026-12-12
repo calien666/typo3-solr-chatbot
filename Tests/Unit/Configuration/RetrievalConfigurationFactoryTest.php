@@ -54,6 +54,25 @@ final class RetrievalConfigurationFactoryTest extends TestCase
     }
 
     #[Test]
+    #[DataProvider('minimumMatchDataProvider')]
+    public function solrMinimumMatchValueIsAccepted(string $minimumMatch): void
+    {
+        $settings = SiteSettings::createFromSettingsTree(self::settings(tuning: ['minimumMatch' => $minimumMatch]));
+
+        $this->assertSame($minimumMatch, (new RetrievalConfigurationFactory())->fromSiteSettings($settings)->minimumMatch);
+    }
+
+    public static function minimumMatchDataProvider(): \Generator
+    {
+        yield 'count' => ['minimumMatch' => '2'];
+        yield 'negative count' => ['minimumMatch' => '-1'];
+        yield 'percentage' => ['minimumMatch' => '75%'];
+        yield 'negative percentage' => ['minimumMatch' => '-25%'];
+        yield 'one condition' => ['minimumMatch' => '3<90%'];
+        yield 'two conditions' => ['minimumMatch' => '2<-1 5<75%'];
+    }
+
+    #[Test]
     public function withoutTuningSettingsTheQueryIsUntuned(): void
     {
         $configuration = (new RetrievalConfigurationFactory())->fromSiteSettings(SiteSettings::createFromSettingsTree(self::settings()));
@@ -144,6 +163,18 @@ final class RetrievalConfigurationFactoryTest extends TestCase
         ];
         yield 'minimum match with a parameter reference' => [
             'tree' => self::settings(tuning: ['minimumMatch' => '$other']),
+            'expectedCode' => 1797031674,
+        ];
+        yield 'minimum match with a condition but no value' => [
+            'tree' => self::settings(tuning: ['minimumMatch' => '5<']),
+            'expectedCode' => 1797031674,
+        ];
+        yield 'minimum match with a doubled condition' => [
+            'tree' => self::settings(tuning: ['minimumMatch' => '2<<1']),
+            'expectedCode' => 1797031674,
+        ];
+        yield 'minimum match of a percent sign alone' => [
+            'tree' => self::settings(tuning: ['minimumMatch' => '%']),
             'expectedCode' => 1797031674,
         ];
         yield 'recency weight above 1' => [
