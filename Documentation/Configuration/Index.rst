@@ -64,9 +64,16 @@ General
 
     How the chatbot addresses visitors in languages that distinguish it, for example "Sie" or "du" in German. The
     chat model is asked for this form in its answers; English answers do not change. With `informal`, the binding
-    notice, the built-in "no answer" text and the widget labels that address the visitor use their informal
-    variants: an `LLL:` reference in :confval:`solrChatbot-chat-noticeText` is looked up with `.informal` appended
-    to its key first, and falls back to the reference itself when that label does not exist.
+    notice and the widget labels that address the visitor use their informal variants: an `LLL:` reference in
+    :confval:`solrChatbot-chat-noticeText` or :confval:`solrChatbot-chat-noAnswerText` is looked up with
+    `.informal` appended to its key first, and falls back to the reference itself when that label does not exist.
+    The shipped "no answer" text does not address the visitor and has no informal variant.
+
+    TYPO3 falls back to the default language for a missing translation, so give a label of your own its
+    `.informal` variant in every language file that has the label.
+
+    Every site gets an instruction on the form of address in its prompt, `formal` by default. A site whose own
+    :confval:`solrChatbot-chat-systemPrompt` asks for "du" sets `informal`.
 
     ..  code-block:: yaml
         :caption: config/sites/<site>/settings.yaml
