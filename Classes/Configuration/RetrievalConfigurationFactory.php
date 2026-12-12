@@ -69,8 +69,9 @@ final class RetrievalConfigurationFactory
         if (preg_match('/^[a-zA-Z0-9_]+(\^[0-9]+(\.[0-9]+)?)?( [a-zA-Z0-9_]+(\^[0-9]+(\.[0-9]+)?)?)*$/', $configuration->queryFields) !== 1) {
             throw new InvalidSiteSettingException(sprintf('The query fields "%s" are no list of fields with optional ^weight.', $configuration->queryFields), 1797031673);
         }
-        if (preg_match('/^[0-9<>%\- ]*$/', $configuration->minimumMatch) !== 1) {
-            throw new InvalidSiteSettingException(sprintf('The minimum match "%s" may only contain digits, <, -, %% and spaces.', $configuration->minimumMatch), 1797031674);
+        $value = '-?[0-9]+%?';
+        if (preg_match('/^(|' . $value . '|[0-9]+<' . $value . '( [0-9]+<' . $value . ')*)$/', $configuration->minimumMatch) !== 1) {
+            throw new InvalidSiteSettingException(sprintf('The minimum match "%s" is no Solr mm value such as 2, -1, 75%% or 2<-1 5<75%%.', $configuration->minimumMatch), 1797031674);
         }
         if ($configuration->recencyWeight < 0 || $configuration->recencyWeight > 1) {
             throw new InvalidSiteSettingException(sprintf('The recency weight %f must be between 0 and 1.', $configuration->recencyWeight), 1797031676);

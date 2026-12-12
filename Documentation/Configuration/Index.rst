@@ -199,7 +199,10 @@ visitor may see. Reciprocal Rank Fusion merges both result lists by rank.
     :default: `0`
 
     Chunks with a lower merged score are dropped. `0` keeps every chunk. With the default rank constant, a chunk
-    that only one query ranks first scores 1 / 61, about 0.016; a higher minimum drops every chunk that only one query finds.
+    that only one query ranks first scores 1 / 61, about 0.016, before the recency and type factors are applied.
+    These factors scale the score: with the default recency weight of 0.3, an undated or old chunk ranked first by
+    one query scores 0.7 / 61, about 0.0115, and a type boost above 1 raises it. Check a minimum against the scores
+    that `solr-chatbot:ask -v` shows.
 
 .. _configuration-retrieval-tuning:
 

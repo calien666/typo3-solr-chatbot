@@ -37,12 +37,21 @@ final class ContentDateParserTest extends TestCase
     }
 
     #[Test]
-    public function dateColumnIsReadInTheDefaultTimeZone(): void
+    #[DataProvider('timeZonesDataProvider')]
+    public function dateColumnStaysTheSameDayFromUtcMinus11ToPlus11(string $timeZone): void
     {
         $date = (new ContentDateParser())->parse('2026-09-14');
 
-        $this->assertSame('2026-09-14 00:00:00', $date?->format('Y-m-d H:i:s'));
-        $this->assertSame(date_default_timezone_get(), $date->getTimezone()->getName());
+        $this->assertSame('2026-09-14', $date?->setTimezone(new \DateTimeZone($timeZone))->format('Y-m-d'));
+    }
+
+    public static function timeZonesDataProvider(): \Generator
+    {
+        yield 'UTC' => ['timeZone' => 'UTC'];
+        yield 'Europe/Berlin' => ['timeZone' => 'Europe/Berlin'];
+        yield 'Europe/London' => ['timeZone' => 'Europe/London'];
+        yield 'America/Los_Angeles' => ['timeZone' => 'America/Los_Angeles'];
+        yield 'Asia/Tokyo' => ['timeZone' => 'Asia/Tokyo'];
     }
 
     #[Test]

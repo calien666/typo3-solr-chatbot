@@ -63,8 +63,9 @@ For every question two queries run against the chunks of the current site and la
 user groups may see: a lexical query over title and content, which finds exact terms such as article numbers, and a
 vector query, which finds paraphrases. Each returns up to `vectorTopK` chunks. Reciprocal Rank Fusion scores every
 chunk with 1 / (`rankConstant` + rank) per query it appears in; the `resultCount` best chunks above `minimumScore` go
-to the chat model. A chunk ranked first by one query scores 1 / 61 ≈ 0.016 with the default rank constant, so a
-minimum score above that requires both queries to find a chunk. When the vector query fails, for example because
+to the chat model. A chunk ranked first by one query scores 1 / 61 ≈ 0.016 with the default rank constant, before
+the recency and type factors scale it: with the default recency weight of 0.3, an undated or old chunk ranked first
+by one query scores 0.7 / 61 ≈ 0.0115. Check a minimum score against the scores `solr-chatbot:ask -v` shows. When the vector query fails, for example because
 Ollama is down, the lexical results are used alone and a warning is logged.
 
 The lexical query searches the question in the `queryFields` with the analyzers of the Solr core, so the stop words
