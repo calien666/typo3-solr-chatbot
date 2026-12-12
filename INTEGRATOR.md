@@ -90,14 +90,20 @@ vector ranks, score, date, title and URL before the answer.
 
 - the answers: the prompt asks the chat model for the informal address wherever the language of the answer
   distinguishes it; English answers do not change,
-- the binding notice and the default "no answer" text: an `LLL:` reference is looked up with `.informal` appended
-  to its key first (`chat.xlf:notice.informal`) and falls back to the reference itself,
+- the binding notice and the "no answer" text: an `LLL:` reference is looked up with `.informal` appended to its
+  key first (`chat.xlf:notice.informal`) and falls back to the reference itself; the shipped "no answer" text does
+  not address the visitor and has no informal variant,
 - the widget labels that address the visitor (`input`, `error`, `rateLimited`, `busy`), which the site set's
   TypoScript then takes from `widget.xlf:widget.<label>.informal`.
 
-For a notice of your own, give its label an `.informal` variant in every language that has one. A plain text in
-`noticeText` or `noAnswerText` is used as it is, in both forms. If you replace the widget labels by TypoScript,
-the informal variants are yours to set as well.
+For a notice of your own, give its label an `.informal` variant in every language file that has the label. TYPO3
+falls back to the default language for a missing translation, so an `.informal` variant that exists only in the
+default file shows its English text on a page in another language. A plain text in `noticeText` or `noAnswerText`
+is used as it is, in both forms. If you replace the widget labels by TypoScript, the informal variants are yours to
+set as well.
+
+Every site now gets an instruction on the form of address in its prompt, `formal` by default. A site whose own
+`systemPrompt` asks for "du" sets `addressForm: informal`, otherwise the formal instruction follows its prompt.
 
 ```yaml
 solrChatbot:
@@ -428,8 +434,9 @@ language of the page. This holds for the default colours and texts; for your acc
 yours to check.
 
 Its texts come from `EXT:solr_chatbot/Resources/Private/Language/widget.xlf` (English, German) in the language of
-the page and the [form of address](#form-of-address) of the site; override them like any XLIFF label. The element's attributes, filled by the site set's TypoScript, are
-`endpoint`, `history-turns`, `maximum-length` and one `label-*` per text.
+the page and the [form of address](#form-of-address) of the site; override them like any XLIFF label. The
+element's attributes, filled by the site set's TypoScript, are `endpoint`, `history-turns`, `maximum-length` and one
+`label-*` per text.
 
 **Theming.** Set custom properties on the element, for example in the site's CSS:
 
