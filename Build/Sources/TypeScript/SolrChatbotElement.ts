@@ -17,6 +17,8 @@ export class SolrChatbotElement extends HTMLElement {
   private labels: WidgetLabels | null = null;
   private answer: HTMLElement | null = null;
   private latestQuestion: HTMLElement | null = null;
+  /** Scroll position the list was last moved to; a different position means the visitor scrolled themselves */
+  private followedTo: number | null = null;
   private question = '';
   private readonly root: ShadowRoot;
 
@@ -164,7 +166,7 @@ export class SolrChatbotElement extends HTMLElement {
       this.panel.hidden = false;
       this.launcher.setAttribute('aria-expanded', 'true');
       this.launcher.hidden = true;
-      this.follow();
+      this.follow(true);
       this.input.focus();
       return;
     }
@@ -188,13 +190,14 @@ export class SolrChatbotElement extends HTMLElement {
     if (question === '' || this.client === null) {
       return;
     }
+    this.finish();
     this.question = question;
     this.input.value = '';
     this.addMessage('question', question, []);
     this.answer = this.addMessage('answer', '', []);
     this.answer.setAttribute('aria-busy', 'true');
     this.byPart('stop').hidden = false;
-    this.follow();
+    this.follow(true);
     void this.client.ask(question);
   }
 
@@ -211,6 +214,7 @@ export class SolrChatbotElement extends HTMLElement {
     this.finish();
     this.messages.replaceChildren();
     this.latestQuestion = null;
+    this.followedTo = null;
     this.input.focus();
   }
 
@@ -238,16 +242,24 @@ export class SolrChatbotElement extends HTMLElement {
 
   /**
    * Scrolls the message list, never the page, towards its end, but not beyond the top of the latest question, so the
-   * question stays visible while a long answer grows below it.
+   * question stays visible while a long answer grows below it. Once the visitor scrolls the list themselves, it is
+   * left where they put it until the next question; `restart` starts following again.
    */
-  private follow(): void {
+  private follow(restart = false): void {
     const list = this.messages;
     if (this.latestQuestion === null || this.panel.hidden) {
+      return;
+    }
+    if (!restart && this.followedTo !== null && Math.abs(list.scrollTop - this.followedTo) > 1) {
+      this.followedTo = null;
+    }
+    if (!restart && this.followedTo === null) {
       return;
     }
     const padding = Number.parseFloat(getComputedStyle(list).paddingTop) || 0;
     const questionTop = list.scrollTop + this.latestQuestion.getBoundingClientRect().top - list.getBoundingClientRect().top - padding;
     list.scrollTop = Math.min(list.scrollHeight - list.clientHeight, Math.max(0, questionTop));
+    this.followedTo = list.scrollTop;
   }
 
   private restoreQuestion(): void {
